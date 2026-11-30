@@ -20,3 +20,9 @@
 - One curated knight/pawn exercise demonstrates a known legal capture, retry, and a locally saved replay. Other legal alternatives remain ungraded.
 - Opening arrow prototype uses explicitly synthetic starting-position data, matching Explorer's count-based row shape, with plays, wins, score and rating modes. Live Explorer and Learner integration remain future work.
 - Added six focused tests. Run tests and phone-width browser checks before further integration.
+
+## Local engine (2026-11-30)
+- Owner explicitly requires Stockfish to run on the customer device, not a LobbyChess server.
+- Reuse the existing browser adapter and pinned downloader; prototype one Stockfish instance, one thread, 32 MB hash, serialized UCI searches, full game move history, 300 ms unrestricted-strength opponent search. The budget is a chosen prototype setting, not a measured latency or rating.
+- Local reply mode is distinct from the existing mock level settings and curated lesson. Learner parity requires a subsequent port of the Python selector and calibration against the website.
+- Guard against stale moves after reset/undo/navigation; fail closed on engine errors and validate replies with chess.js. No production connections. Actual WASM and iPhone testing pending.

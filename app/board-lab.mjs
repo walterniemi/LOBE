@@ -2,6 +2,8 @@ import { startingBoard } from "../shared/board-preview.mjs";
 import { LESSON, legalChoices, playUci, lessonOutcome } from "../shared/teaching.mjs";
 import { OPENING_DEMO, DEMO_POSITION_GAMES, ARROW_MODES, arrowRows, squareCenter } from "../shared/opening-arrows.mjs";
 
+import { localEngine } from "./services/local-engine.mjs";
+
 const Chess = globalThis.Chess;
 const FILE_KEY = "lobe.practice.v1";
 const PIECES = { p:"pawn", n:"knight", b:"bishop", r:"rook", q:"queen", k:"king" };
@@ -71,11 +73,34 @@ function saveLesson(){
 }
 export function mountPractice(host,{lesson=false}={}){
   let game=new Chess(lesson?LESSON.fen:undefined);
-  let isLesson=lesson, flipped=false, selected=null, pending=null, last=null, state="ready", message="", saved=savedLesson();
-  function reset(asLesson){
-    isLesson=asLesson;game=new Chess(asLesson?LESSON.fen:undefined); selected=null;pending=null;last=null;state="ready";message="";render();
+  let isLesson=lesson, versusEngine=false, flipped=false, selected=null, pending=null, last=null, state="ready", message="", saved=savedLesson();
+  let generation=0, thinking=false, engineError="";
+  function reset(asLesson, engine=false){
+    generation++;thinking=false;engineError="";
+    isLesson=asLesson;versusEngine=engine;game=new Chess(asLesson?LESSON.fen:undefined);
+    selected=null;pending=null;last=null;state="ready";message="";render();
+  }
+  async function engineReply(){
+    if(!versusEngine||thinking||game.game_over()||game.turn()!=="b")return;
+    const token=++generation, position=game.fen();
+    const history=game.history({verbose:true}).map(m=>m.from+m.to+(m.promotion||""));
+    const current=()=>host.isConnected&&token===generation&&versusEngine&&game.fen()===position;
+    thinking=true;engineError="";render();
+    try{
+      const uci=await localEngine.play(history);
+      if(!current())return;
+      const reply=uci&&playUci(game,uci);
+      if(!reply)throw Error("Stockfish returned no legal reply.");
+      last=reply;
+      thinking=false;render();
+    }catch(error){
+      if(!current())return;
+      engineError=error.message||String(error);
+      thinking=false;render();
+    }
   }
   function move(m){
+    if(thinking||(versusEngine&&game.turn()!=="w"))return;
     const played=playUci(game,m.from+m.to+(m.promotion||""));
     if(!played)return;
     selected=null;pending=null;last=played;
@@ -84,9 +109,10 @@ export function mountPractice(host,{lesson=false}={}){
       message=state==="mistake"?LESSON.explanation:state==="success"?LESSON.success:"Legal move. This exercise checks only the pawn capture and the demonstrated mistake, not all alternatives.";
     }
     render();
+    if(versusEngine)void engineReply();
   }
   function click(sq){
-    if(pending||game.game_over()||(isLesson&&state!=="ready"))return;
+    if(thinking||pending||game.game_over()||(versusEngine&&game.turn()!=="w")||(isLesson&&state!=="ready"))return;
     if(selected&&selected!==sq){
       const choices=legalChoices(game,selected,sq);
       if(choices.length>1){pending=choices;render();return;}
@@ -100,10 +126,11 @@ export function mountPractice(host,{lesson=false}={}){
     const focused=host.contains(document.activeElement)?document.activeElement.dataset.square:null;
     host.replaceChildren();
     const tools=el("div",null,"lab-tools");
-    tools.append(button("Free board",()=>reset(false),!isLesson?"active-choice":""),button("Try a lesson",()=>reset(true),isLesson?"active-choice":""),button("Flip",()=>{flipped=!flipped;render();},"flip"));
+    tools.append(button("Free board",()=>reset(false),!isLesson&&!versusEngine?"active-choice":""),button("Stockfish",()=>reset(false,true),versusEngine?"active-choice":""),button("Try a lesson",()=>reset(true),isLesson?"active-choice":""),button("Flip",()=>{flipped=!flipped;render();},"flip"));
     host.append(tools);
     const status=el("p",null,"lab-status");
-    status.textContent=isLesson?"Guided exercise · not engine graded":game.in_checkmate()?"Checkmate":game.in_draw()?"Draw (chess.js rules)":(game.turn()==="w"?"White":"Black")+" to move · local two-player";
+    status.setAttribute("role","status");
+    status.textContent=isLesson?"Guided exercise · not engine graded":game.in_checkmate()?"Checkmate · "+(game.turn()==="w"?"Black":"White")+" wins":game.in_draw()?"Draw (chess.js rules)":versusEngine?(thinking?"Stockfish is thinking on this device…":game.turn()==="w"?"Your move · White":"Stockfish reply pending"):(game.turn()==="w"?"White":"Black")+" to move · local two-player";
     host.append(status);
     const targets=selected?game.moves({square:selected,verbose:true}).map(m=>m.to):[];
     host.append(boardView(game,{flipped,selected,targets,last,onSquare:click}));
@@ -115,9 +142,9 @@ export function mountPractice(host,{lesson=false}={}){
     }
     const controls=el("div",null,"lab-tools");
     if(!isLesson){
-      const undo=button("Undo",()=>{if(game.undo()){selected=null;pending=null;last=game.history({verbose:true}).at(-1)||null;render();}});
+      const undo=button("Undo",()=>{generation++;thinking=false;engineError="";if(game.undo()){if(versusEngine&&game.turn()==="b")game.undo();selected=null;pending=null;last=game.history({verbose:true}).at(-1)||null;render();}});
       undo.disabled=game.history().length===0;
-      controls.append(undo,button("Reset",()=>reset(false)));
+      controls.append(undo,button("Reset",()=>reset(false,versusEngine)));
       const history=game.history();
       if(history.length)host.append(el("p",history.map((m,i)=>i%2===0?(Math.floor(i/2)+1)+". "+m:m).join(" "),"lab-history"));
     }else{
@@ -141,6 +168,10 @@ export function mountPractice(host,{lesson=false}={}){
       coach.append(controls);host.append(coach);
     }
     if(!isLesson)host.append(controls);
+    if(versusEngine){
+      host.append(el("p","Local Stockfish 19 preview · unrestricted strength, 300 ms search. Learner tuning and live grading are not connected yet.","preview-note"));
+      if(engineError){const error=el("p","Engine: "+engineError+" If assets are missing, stop the dev server, run npm run fetch-engine, restart and reload.","lab-engine-error");error.setAttribute("role","alert");host.append(error,button("Retry reply",()=>void engineReply()));}
+    }
     if(focused)host.querySelector('[data-square="'+focused+'"]')?.focus({preventScroll:true});
   }
   render();
