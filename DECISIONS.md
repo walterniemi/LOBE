@@ -6,3 +6,10 @@
 - **Boundary:** no live account, engine, database, production API or purchases. The preview adapter cannot create a real game.
 - **Proposed, not settled:** Capacitor for iOS; exact service interfaces and account model after inspecting LobbyChess.
 - **Verification:** `npm test` and `npm run dev` are the local checks. Record actual results when run; their presence alone is not evidence of a passing test.
+
+## Board-first visual iteration (2026-11-30)
+- Owner requested the real LobbyChess board and pieces, removal of web-style headers, and a clearer mobile view.
+- Copied the twelve owner artwork SVGs unchanged; used exact LobbyChess square colors. Kept the original rules/engine unintegrated.
+- Removed visible brand header and footer, placed navigation at the bottom, added board flip and algebraic coordinates. The desktop preview is constrained to a phone-like width.
+- Settings are retained in memory across tabs; no account or persisted student data.
+- Added orientation tests; runtime and device verification remain required.

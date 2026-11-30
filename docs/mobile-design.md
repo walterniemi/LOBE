@@ -1,5 +1,7 @@
 # Mobile design
 
-Start with Play as the default view. Prioritize a spacious board, touch-sized targets, clear feedback and optional assistance. A future game screen should separate the board, clock, move history and teaching controls without burying the student's next action.
+The board-first preview uses the owner's original LobbyChess SVG pieces at full square size and exact light/dark colors. No web-style brand header or promotional footer. The Play screen retains an accessible, visually hidden heading. Flip and algebraic coordinates assist visual inspection. Seven compact bottom tabs preserve access to planned learning areas; safe-area padding avoids the home-indicator area.
 
-The current shell has responsive navigation, keyboard-accessible controls, safe-area padding and a visual-only board preview. It is not an implemented native app. Test on actual iPhone devices, including rotation, text scaling, interruption/resume, network loss, VoiceOver and promotion selection before release.
+Desktop view is capped at 480 CSS pixels to approximate a phone-sized composition. This is not a native device simulator.
+
+The board is visual only; the session form configures a mock preview. Future gameplay must reuse vetted chess rules and maintain clocks, history, feedback and promotion choices. Test iPhone devices for text scaling, rotation, VoiceOver, interruption and network recovery before release.

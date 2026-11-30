@@ -8,7 +8,12 @@ const files = new Map([
   ["/app/main.mjs", ["../app/main.mjs", "text/javascript"]],
   ["/app/services/mock-lobe.mjs", ["../app/services/mock-lobe.mjs", "text/javascript"]],
   ["/shared/contracts.mjs", ["../shared/contracts.mjs", "text/javascript"]],
+  ["/shared/board-preview.mjs", ["../shared/board-preview.mjs", "text/javascript"]],
 ]);
+for (const name of ["wK","wQ","wR","wB","wN","wP","bK","bQ","bR","bB","bN","bP"]) {
+  files.set("/app/assets/chesspieces/" + name + ".svg",
+    ["../app/assets/chesspieces/" + name + ".svg", "image/svg+xml"]);
+}
 const port = Number(process.env.PORT || 8851);
 const server = http.createServer(async (req, res) => {
   if (!["GET", "HEAD"].includes(req.method)) {
