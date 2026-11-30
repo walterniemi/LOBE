@@ -1,24 +1,6 @@
-# LOBE Engine Research
+# Operation Christmas Gambit — research charter
+Updated 2026-11-30 with owner approval. Objective: stronger short-budget chess decisions than official Stockfish 19 at equal computational cost, for on-device LOBE and LobbyChess. No requirement for long matches.
 
-## E000 — frozen baseline
+Research branch: research/stockfish-e000. Official upstream submodule pin: edb0d9db6731067ec50ce619ff372b463bc4dd5d (sf_19). Preserve source, gitlink, copyright and GPL-3.0-or-later obligations. No production or main branch edits, merges, deployment or upstream pushes. Preserve original executable and network. Separate compiler and search effects. Owner and ChatGPT design; Claude audits; Sol tests product behavior. Native research is not proof of mobile performance. Release requires correctness, reproducible evidence, independent review, device validation, licensing and explicit approval.
 
-Owner-approved research branch: research/stockfish-e000. The application main branch is not part of this experiment. Never deploy or merge without separate owner approval.
-
-- Reference: official Stockfish 19, tag sf_19, commit edb0d9db6731067ec50ce619ff372b463bc4dd5d.
-- Source is an upstream Git submodule; retain all copyright, AUTHORS and GPL-3.0-or-later notices. Any distributed modified engine must satisfy its license. Application licensing and App Store compatibility are separate review gates.
-- Engine computation runs on the customer's device. No production service or account access for experiments.
-- E000 changes no engine source. Build, record and test first. Each future experiment changes one defined hypothesis, preserves the baseline and reports regressions.
-- Owner and ChatGPT learn/design/implement together; Claude independently audits code, correctness and performance. Sol may evaluate user-facing behavior.
-- No claim of stronger play, lower energy or Elo without comparative evidence. Do not begin expensive benchmark runs without explicit approval.
-
-## Sequence
-
-E000: native build, correctness smoke, fixed-depth search signature, build provenance.
-E001: educational opponent profiles (reuse Learner design; separate analytical strength).
-E002: mobile search budgeting.
-E003: educational evidence.
-E004: candidate selection.
-E005: search efficiency.
-E006: reproducible WebAssembly build and device validation.
-
-Release gate: independent audit, regression testing, repeatable comparison, documented license compliance and explicit owner approval.
+ROADMAP.md supersedes the original educational roadmap. No candidate engine code implemented yet. No expensive tests without approval.
