@@ -1,0 +1,9 @@
+# E017 — Predict costly short-budget decisions
+
+Collect trajectories during E010. Train on a later, larger game corpus. The target is the loss in the frozen referee's evaluation from choosing the shallow move. The benchmark records the unrestricted reference choice, both forced-root scores, score types, bounds and signed CP difference. Keep negative differences visible as evidence of reference instability. Handle mates and inexact bounds separately.
+
+Use only data available before the intervention would have to start. Candidate inputs include completed-depth move changes, score swings, replacement of the expected opponent reply and nodes spent so far. The optional benchmark field `result.uci_lines` contains individually reported shallow PV lines; a depth can report multiple windows or end on a bound. Group by iteration and keep bounds explicit. For a 200 ms policy that reserves 20 ms, truncate the trajectory at or before 180 ms. Exclude all deep reference and forced fields, outcome annotations, future iterations, subsequent game moves and identifiers from features. Predict the cost of the original deadline decision from the truncated prefix.
+
+Compare a single move-change or score-swing rule with a small predictor. Split by opening pair or game family before feature selection and preserve an independent holdout. Report error detection at a fixed alert rate and the cost of false alarms. Learning a useful trigger requires a larger corpus than the ten-position discovery screen.
+
+E018 is a separate intervention test. On the same frozen alert set, compare standard search with a specific recheck inside the original deadline. Evaluate the selected move with the common referee, then test competitive play and device latency if it advances. Predictive success alone does not establish that the intervention helps.

@@ -1,0 +1,130 @@
+{
+  "binary_sha256": "1e38a612b4cc8ae94dc94b65bded9a3b0ba2777ec79e5e41b1eb98cc183f514d",
+  "position": "r3r1k1/5ppp/p2P3q/8/p2Q4/P7/1P1R2PP/2K4R b - - 0 28",
+  "history": [
+    "c6e5",
+    "f3e5",
+    "d6e5",
+    "d1f3",
+    "e8g8",
+    "c1f4",
+    "e5d4",
+    "f3g3",
+    "b6a5",
+    "g3d3",
+    "d4f6",
+    "f4d2",
+    "e7g6",
+    "e1c1",
+    "c8d7",
+    "d3g3",
+    "a5b4",
+    "c3b5",
+    "b4d2",
+    "d1d2",
+    "d7b5",
+    "f1b5",
+    "f6d6",
+    "c2c4",
+    "a7a6",
+    "b5a4",
+    "g6e5",
+    "g3c3",
+    "e5c4",
+    "c3c4",
+    "b7b5",
+    "c4d4",
+    "b5a4",
+    "e4e5",
+    "d6h6",
+    "a2a3",
+    "f8e8",
+    "d5d6",
+    "c7d6",
+    "e5d6"
+  ],
+  "root_fen": "r1b1k2r/ppp1nppp/1bnq4/3P4/4P3/2N2N2/PPP3PP/R1BQKB1R b KQkq - 0 8",
+  "move": "h6g6",
+  "cp": -116,
+  "nodes": 100025,
+  "reported_pv": [
+    "h6g6",
+    "d2d3"
+  ],
+  "event_counts": {
+    "enter": 105,
+    "tt_hit": 102,
+    "ordered": 61,
+    "lmr": 44,
+    "lmr_research": 1,
+    "returned": 61,
+    "beta_cutoff": 24,
+    "tt_cutoff": 1,
+    "skip_remaining_quiets": 36,
+    "pv_search": 12
+  },
+  "excerpt": [
+    "LOBE_TRACE ordered iteration=14 depth=13 nodes=83919 rank=6 tt_first=0",
+    "LOBE_TRACE lmr iteration=14 depth=13 nodes=83920 nominal=12 searched=13",
+    "LOBE_TRACE returned iteration=14 depth=13 nodes=83920 value=315 alpha=334 beta=362 bound=upper"
+  ],
+  "deep_reference": {
+    "move": "e8e2",
+    "cp": -117,
+    "mate": null,
+    "lowerbound": false,
+    "upperbound": false,
+    "depth": 30,
+    "nodes": 10000503
+  },
+  "forced_10m": {
+    "e8e2": {
+      "move": "e8e2",
+      "cp": -97,
+      "mate": null,
+      "lowerbound": true,
+      "upperbound": false,
+      "depth": 30,
+      "nodes": 10000136
+    },
+    "h6g6": {
+      "move": "h6g6",
+      "cp": -453,
+      "mate": null,
+      "lowerbound": false,
+      "upperbound": false,
+      "depth": 26,
+      "nodes": 10000020
+    }
+  },
+  "white_reply_check_10m": {
+    "reference": {
+      "move": "d6d7",
+      "cp": 475,
+      "mate": null,
+      "depth": 27,
+      "nodes": 10000085,
+      "lowerbound": false,
+      "upperbound": false
+    },
+    "forced": {
+      "move": "d2d3",
+      "cp": 97,
+      "mate": null,
+      "depth": 29,
+      "nodes": 10000022,
+      "lowerbound": false,
+      "upperbound": false
+    },
+    "reference_forced": {
+      "move": "d6d7",
+      "cp": 448,
+      "mate": null,
+      "depth": 27,
+      "nodes": 10000459,
+      "lowerbound": false,
+      "upperbound": false
+    },
+    "reference_loss_cp": 351
+  }
+}

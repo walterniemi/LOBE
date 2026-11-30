@@ -10,3 +10,5 @@ Deep-reference regret: compare unrestricted reference move to candidate move ind
 Provisional screening targets: 20% fewer critical errors, 10% less mean reference regret, 25% fewer nodes to stable discovery, <=2% repeatable throughput regression, no legality/latency regression. These are not promises. Audit correctness, TT semantics, score bounds, memory lifetime, stop handling and patch scope. Sol validates device latency, memory and user experience.
 
 Store compact evidence, code, manifests and representative PGN in Git; large binaries, NNUE, bulk telemetry and generated output in ignored results/ or local arena. Check installed Fastchess help before enabling optional telemetry flags.
+
+F004 uses the same frozen executable as referee for every build and scores the common reference move and each distinct short-budget choice in separate, fresh forced-root searches. Preserve signed differences, bounds and mate values. E017 features must precede the intervention deadline; deeper reference scores are training targets. Compare E018 intervention outcomes independently.

@@ -1,2 +1,3 @@
-# Candidate specifications (all planned)
-Each directory has a specification, not a patch. One change per candidate; record upstream pin, exact diff, build hash, fixed-budget results, paired matches, audit and disposition. Reject if no reproducible benefit; no cherry-picking. E002 compilation is separate.
+# Candidate specifications
+
+E003–E009 have specifications. [E010](E010/SPEC.md) has separate additive and interaction patches and a short-budget comparison against E000. [E017](E017/SPEC.md) defines offline targets and shallow features. Record the upstream pin, patch, build hash, budgets and disposition for each candidate. Combined patches need separate evaluation.
