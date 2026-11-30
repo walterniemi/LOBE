@@ -13,3 +13,6 @@ Choose Play, select a level and assistance, and press Preview session. The adapt
 
 ## Board preview update
 The preview now serves all 12 original piece SVGs locally. Flip board rotates the visual position and coordinates; it does not make a move. Navigation sits at the bottom and the marketing header/footer are removed. Use browser device emulation at common widths (320, 375, 390, 430 CSS px). Tests cover board orientation and the existing mock contract; browser and real-device testing are separate.
+
+## Interactive increment
+Play defaults to a local two-player legal board. Tap a piece and a highlighted destination; promotion offers four choices. Undo, Reset and Flip are available. Try a lesson opens a curated knight-and-pawn exercise: try Ne4 (or Show mistake), Watch, Try again and capture on d5. Save replay stores the exercise ID only in localStorage; Replays can reopen it. Openings demonstrates four arrow modes with synthetic first-move counts. No engine, production API or real learner-level behavior yet. The original session settings are still a mock.

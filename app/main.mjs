@@ -1,11 +1,11 @@
 import { LEVELS, MODULES } from "../shared/contracts.mjs";
-import { startingBoard } from "../shared/board-preview.mjs";
+import { mountPractice, mountOpeningPreview, savedLesson } from "./board-lab.mjs";
 import { createMockLobeService } from "./services/mock-lobe.mjs";
 
 const service = createMockLobeService();
 const nav = document.querySelector("#navigation");
 const main = document.querySelector("#content");
-let active = "play", flipped = false;
+let active = "play", openSaved = false;
 let settings = { level: "novice", assistance: true };
 const icons = {
   play: '<path d="M5 3l13 13M3 5l13 13M14 17l3-3 4 4-3 3zM3 3l4 1-3 3z"/>',
@@ -16,34 +16,6 @@ const icons = {
   endgames: '<path d="M3 9l9-5 9 5-9 5zM7 12v5c3 3 7 3 10 0v-5m4-3v7"/>',
   journey: '<circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>',
 };
-function makeBoard() {
-  const board = document.createElement("div");
-  board.className = "board";
-  board.setAttribute("role", "img");
-  board.setAttribute("aria-label", "Chess starting position, visual preview only. " + (flipped ? "Black" : "White") + " at the bottom.");
-  for (const cell of startingBoard(flipped)) {
-    const square = document.createElement("span");
-    square.className = "square " + (cell.light ? "light" : "dark");
-    square.dataset.square = cell.square;
-    square.setAttribute("aria-hidden", "true");
-    if (cell.piece) {
-      const img = document.createElement("img");
-      img.src = "/app/assets/chesspieces/" + cell.piece + ".svg";
-      img.alt = "";
-      img.draggable = false;
-      square.append(img);
-    }
-    for (const [kind, value] of [["rank", cell.rankLabel], ["file", cell.fileLabel]]) {
-      if (!value) continue;
-      const label = document.createElement("span");
-      label.className = "coord " + kind;
-      label.textContent = value;
-      square.append(label);
-    }
-    board.append(square);
-  }
-  return board;
-}
 function show(id, moveFocus = false) {
   const area = MODULES.find(m => m.id === id);
   if (!area) return;
@@ -58,26 +30,10 @@ function show(id, moveFocus = false) {
   if (id === "play") heading.className = "sr-only";
   main.append(heading);
   if (id === "play") {
-    const toolbar = document.createElement("div");
-    toolbar.className = "board-toolbar";
-    const orientation = document.createElement("span");
-    orientation.className = "muted";
-    const flip = document.createElement("button");
-    flip.type = "button";
-    flip.className = "flip";
-    flip.textContent = "Flip board";
-    toolbar.append(orientation, flip);
-    let board = makeBoard();
-    function updateOrientation() { orientation.textContent = flipped ? "Black at bottom" : "White at bottom"; }
-    updateOrientation();
-    flip.addEventListener("click", () => {
-      flipped = !flipped;
-      const next = makeBoard();
-      board.replaceWith(next);
-      board = next;
-      updateOrientation();
-    });
-    main.append(toolbar, board);
+    const practice = document.createElement("section");
+    main.append(practice);
+    mountPractice(practice,{lesson:openSaved});
+    openSaved = false;
     const form = document.createElement("form");
     form.className = "settings";
     form.innerHTML = '<div class="setting-row"><label for="level">LOBE level</label><select id="level" name="level"></select></div><label class="check"><span>Teaching assistance</span><input type="checkbox" name="assistance"></label><button class="primary" type="submit">Preview session</button><p id="session-status" role="status" aria-live="polite"></p>';
@@ -104,8 +60,24 @@ function show(id, moveFocus = false) {
     });
     const note = document.createElement("p");
     note.className = "preview-note";
-    note.textContent = "Development preview · Board and settings only. Engine play is not connected.";
+    note.textContent = "Development preview · Local legal play and one guided exercise. Learner engine strength is not connected.";
     main.append(form, note);
+  } else if (id === "openings") {
+    const explorer = document.createElement("section");
+    main.append(explorer);
+    mountOpeningPreview(explorer);
+  } else if (id === "replays") {
+    const info = document.createElement("p");
+    info.textContent = savedLesson() ? "One locally saved practice exercise." : "No saved exercise yet. Try the lesson in Play and save the mistake.";
+    main.append(info);
+    if (savedLesson()) {
+      const replay = document.createElement("button");
+      replay.type = "button";
+      replay.textContent = "Revisit: knight and pawn";
+      replay.className = "primary";
+      replay.addEventListener("click",()=>{openSaved=true;show("play",true);});
+      main.append(replay);
+    }
   } else {
     const summary = document.createElement("p");
     summary.className = "muted";

@@ -13,3 +13,10 @@
 - Removed visible brand header and footer, placed navigation at the bottom, added board flip and algebraic coordinates. The desktop preview is constrained to a phone-like width.
 - Settings are retained in memory across tabs; no account or persisted student data.
 - Added orientation tests; runtime and device verification remain required.
+
+## First interactive practice increment (2026-11-30)
+- Owner selected LOBE Learner as a behavioral baseline and proposed opening arrows sized by popularity, win percentage or rating.
+- Reused the website's chess.js library for local legal play, full in-memory history, undo and all four promotion choices. Free board is two-player local; no engine strength or AI reply is claimed.
+- One curated knight/pawn exercise demonstrates a known legal capture, retry, and a locally saved replay. Other legal alternatives remain ungraded.
+- Opening arrow prototype uses explicitly synthetic starting-position data, matching Explorer's count-based row shape, with plays, wins, score and rating modes. Live Explorer and Learner integration remain future work.
+- Added six focused tests. Run tests and phone-width browser checks before further integration.
