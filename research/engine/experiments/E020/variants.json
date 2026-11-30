@@ -1,0 +1,51 @@
+[
+  {
+    "id": "A-baseline",
+    "promotion": 0,
+    "attack": 0,
+    "interaction": 0,
+    "patch": null
+  },
+  {
+    "id": "B-promotion",
+    "promotion": 256,
+    "attack": 0,
+    "interaction": 0,
+    "patch": "../../patches/E020-B-promotion.patch"
+  },
+  {
+    "id": "C-attack",
+    "promotion": 0,
+    "attack": 256,
+    "interaction": 0,
+    "patch": "../../patches/E020-C-attack.patch"
+  },
+  {
+    "id": "D-additive",
+    "promotion": 256,
+    "attack": 256,
+    "interaction": 0,
+    "patch": "../../patches/E020-D-additive.patch"
+  },
+  {
+    "id": "E-qimo",
+    "promotion": 256,
+    "attack": 256,
+    "interaction": 256,
+    "patch": "../../patches/E020-E-qimo.patch"
+  },
+  {
+    "id": "F-magnitude",
+    "promotion": 384,
+    "attack": 384,
+    "interaction": 0,
+    "patch": "../../patches/E020-F-magnitude.patch"
+  },
+  {
+    "id": "G-destructive",
+    "promotion": 256,
+    "attack": 256,
+    "interaction": -256,
+    "patch": "../../patches/E020-G-destructive.patch"
+  }
+]

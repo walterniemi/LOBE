@@ -1,0 +1,56 @@
+diff --git a/src/movepick.cpp b/src/movepick.cpp
+--- a/src/movepick.cpp
++++ b/src/movepick.cpp
+@@ -25,6 +25,7 @@
+ #include "bitboard.h"
+ #include "misc.h"
+ #include "position.h"
++#include "qimo.h"
+ 
+ namespace Stockfish {
+ 
+@@ -236,6 +237,17 @@
+             m.value += (*continuationHistory[3])[pc][to];
+             m.value += (*continuationHistory[5])[pc][to];
+ 
++            // E020: same quiet pawn features as E010; vary only weights.
++            if (pt == PAWN && move.type_of() == NORMAL)
++            {
++                const Bitboard targets = Attacks::attacks_bb<PAWN>(to, us);
++                const bool attacksMajor = bool(targets & pos.pieces(~us, ROOK, QUEEN));
++                const bool passedSeventh = relative_rank(us, to) == RANK_7
++                    && !(Attacks::attacks_bb<PAWN>(from, us) & pos.pieces(~us, PAWN));
++                constexpr Qimo::Weights weights{0, 256, 0};
++                m.value += Qimo::bonus(passedSeventh, attacksMajor, weights);
++            }
++
+             // bonus for checks
+             m.value += ((pos.check_squares(pt) & to) && pos.see_ge(m, -75)) * 16384;
+ 
+diff --git a/src/qimo.h b/src/qimo.h
+new file mode 100644
+--- /dev/null
++++ b/src/qimo.h
+@@ -0,0 +1,22 @@
++// SPDX-License-Identifier: GPL-3.0-or-later
++#ifndef LOBE_QIMO_H_INCLUDED
++#define LOBE_QIMO_H_INCLUDED
++
++namespace Stockfish::Qimo {
++
++struct Weights {
++    int promotion;
++    int attack;
++    int interaction;
++};
++
++// Ordering points, not centipawns. Features are binary.
++constexpr int bonus(bool passedSeventh, bool attacksMajor, Weights w) noexcept {
++    const int x1 = int(passedSeventh);
++    const int x2 = int(attacksMajor);
++    return w.promotion * x1 + w.attack * x2 + w.interaction * x1 * x2;
++}
++
++}  // namespace Stockfish::Qimo
++
++#endif

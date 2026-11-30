@@ -7,6 +7,7 @@
 - F003: trace a focused root/reply line in a separate diagnostic build.
 - F004: use a frozen common referee with matched forced-root searches.
 - E010: [additive and interaction pawn-ordering trials](experiments/E010/SPEC.md), with a fixed discovery screen.
+- E020: [QIMO ablation](experiments/E020/SPEC.md); six isolated patches and a seven-configuration truth-table test; full engine tests pending.
 - E017: [collect shallow search trajectories](experiments/E017/SPEC.md) now. Deep evaluation loss is the offline target. Evaluate E018 intervention value separately.
 - E004-A: standalone promotion priority remains a possible single-feature comparison.
 - E003: threat persistence memory, including the proposed E013 decay variant.
