@@ -5,12 +5,11 @@ Board recomputation is an oracle for future native deltas, NOT a speed claim.
 No opening symmetry or king-bucket equivalence is assumed.
 """
 from dataclasses import dataclass
-import chess
 from .isa001 import Delta
 
 PIECE_FEATURES = 12*64
-PIECE_VALUE = {chess.PAWN:100,chess.KNIGHT:320,chess.BISHOP:330,
-               chess.ROOK:500,chess.QUEEN:900,chess.KING:0}
+# Stable standard piece-type IDs (pawn through king).
+PIECE_VALUE = {1:100,2:320,3:330,4:500,5:900,6:0}
 
 
 def piece_id(piece, square):
@@ -32,6 +31,7 @@ def geometry(board, color):
     """Pseudo-attacks (not legal moves); pins counted separately.
     Overlap counts are coordination proxies, not tactical labels.
     """
+    import chess  # legal-board feature extraction only
     out = dict(mobility=0, defended=0, attacked_enemy=0, king_ring_hits=0,
                overlap=0,pins=0,pawn_chain=0, passed_pawns=0,
                promotion_ready=0, pawn_attacks_major=0)

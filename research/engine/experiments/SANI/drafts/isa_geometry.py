@@ -11,7 +11,6 @@ No engine, training or tests run on import.
 """
 from dataclasses import dataclass, field
 from itertools import combinations
-import chess
 from .geo001 import piece_id, state_key
 from .isa001 import exact_half
 

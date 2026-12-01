@@ -13,7 +13,6 @@ from dataclasses import dataclass
 from collections import Counter
 from math import isfinite, fsum
 from itertools import combinations
-import chess
 import numpy as np
 from .isa001 import Delta, exact_half
 from .geo001 import piece_features, piece_id, state_key, PIECE_VALUE
@@ -62,6 +61,7 @@ def checked_move_layout(board,move,child):
     Not a second legal move generator; the caller still uses Board.is_legal.
     Returns the moved piece and actual captured piece (None on noncaptures).
     """
+    import chess  # board-level move semantics only
     before=board.piece_map()
     expected=dict(before)
     piece=expected.pop(move.from_square,None)
@@ -120,8 +120,20 @@ class RootProjection:
     def __init__(self,board,state):
         self.board=board.copy(stack=True)
         self.key=state_key(self.board)
-        self.ids=piece_features(self.board)
+        self._initialize(piece_features(self.board),state)
+
+    @classmethod
+    def from_features(cls,ids,state):
+        """Board-free projection arithmetic; candidate() requires a real board."""
+        obj=cls.__new__(cls)
+        obj.board=None
+        obj.key=None
+        obj._initialize(ids,state)
+        return obj
+
+    def _initialize(self,ids,state):
         self.model=state.model
+        self.ids=self.model.checked(ids)
         if len(self.model.embeddings)!=768:
             raise ValueError("absolute 768-row piece-square embedding required")
         if Counter(self.ids)!=state.active:
@@ -166,6 +178,9 @@ class RootProjection:
 
     def candidate(self,move):
         """Use pre-search information only, including legal child piece layout."""
+        import chess  # real legal candidate path only
+        if self.board is None:
+            raise ValueError("feature-only projection has no legal board")
         if state_key(self.board)!=self.key or piece_features(self.board)!=self.ids:
             raise RuntimeError("root board was mutated")
         if not self.board.is_legal(move):
