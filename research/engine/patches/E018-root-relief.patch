@@ -1,0 +1,154 @@
+diff --git a/src/search.cpp b/src/search.cpp
+--- a/src/search.cpp
++++ b/src/search.cpp
+@@ -35,7 +35,8 @@
+ 
+ #include "bitboard.h"
+ #include "evaluate.h"
+-#include "history.h"
++#include "history.h"
++#include "lobe_verification.h"
+ #include "misc.h"
+ #include "movegen.h"
+ #include "movepick.h"
+@@ -68,7 +69,9 @@
+ 
+ namespace {
+ 
+-constexpr u64 NODES_LIMIT_OUTPUT = 10'000'000;
++constexpr u64 NODES_LIMIT_OUTPUT = 10'000'000;
++
++thread_local LobeVerification::State lobeVerification;
+ 
+ constexpr int SEARCHEDLIST_CAPACITY = 32;
+ using SearchedList                  = ValueList<Move, SEARCHEDLIST_CAPACITY>;
+@@ -318,7 +321,15 @@
+     if (skill.enabled())
+         multiPV = std::max(multiPV, usize(4));
+ 
+-    multiPV = std::min(multiPV, rootMoves.size());
++    multiPV = std::min(multiPV, rootMoves.size());
++
++    const char* lobeMode = std::getenv("LOBE_E018");
++    lobeVerification = {};
++    lobeVerification.enabled = lobeMode && std::string(lobeMode) == "1" && mainThread
++      && int(options["Threads"]) == 1 && multiPV == 1 && !skill.enabled()
++      && limits.nodes >= 50000 && !limits.movetime && !limits.use_time_management()
++      && !limits.depth && !limits.mate && !limits.infinite && !limits.ponderMode
++      && limits.searchmoves.empty() && !tbConfig.rootInTB && rootMoves.size() > 1;
+ 
+     int  searchAgainCounter = 0;
+     bool uciPvSent          = false;
+@@ -546,7 +557,15 @@
+                 rootMoves[0].inexactLower = true;
+         }
+ 
+-        // Have we found a "mate in x" after a completed iteration?
++        if (lobeVerification.enabled && !threads.stop && !forgottenMate)
++        {
++            const auto& rm = rootMoves[0];
++            const bool qualified = rm.score != -VALUE_INFINITE && is_valid(rm.score)
++                                && !is_decisive(rm.score) && !rm.is_inexact();
++            lobeVerification.observe(unsigned(rm.pv[0].raw()), rootDepth, qualified);
++        }
++
++        // Have we found a "mate in x" after a completed iteration?
+         if (limits.mate && !threads.stop && is_mate_or_mated(rootMoves[0].score)
+             && VALUE_MATE - std::abs(rootMoves[0].score) <= 2 * limits.mate)
+             threads.stop = true;
+@@ -1358,8 +1377,9 @@
+         if (allNode)
+             r += r * 276 / (256 * depth + 268);
+ 
+-        // Apply the computed LMR
+-        if (depth >= 2 && moveCount > 1)
++        bool lobeBoosted = false;
++        // Apply the computed LMR
++        if (depth >= 2 && moveCount > 1)
+         {
+             // In general we want to cap the LMR depth search at newDepth, but when
+             // reduction is negative, we allow this move a limited search extension
+@@ -1366,7 +1386,18 @@
+             // beyond the first move depth.
+             // To prevent problems when the max value is less than the min value,
+             // std::clamp has been replaced by a more robust implementation.
+-            Depth d = std::max(1, std::min(newDepth - r / 1024, newDepth + 2)) + PvNode;
++            Depth d = std::max(1, std::min(newDepth - r / 1024, newDepth + 2)) + PvNode;
++
++            if (rootNode && lobeVerification.enabled
++                && lobeVerification.take(unsigned(move.raw()), rootDepth, d, newDepth,
++                                         u64(nodes), limits.nodes))
++            {
++                ++d;
++                lobeBoosted = true;
++                sync_cout << "info string LOBE_E018 trigger " << move.raw()
++                          << " iteration " << rootDepth << " nodes " << u64(nodes)
++                          << " from " << d - 1 << " to " << d << sync_endl;
++            }
+ 
+             ss->reduction = newDepth - d;
+             value         = -search<NonPV>(pos, ss + 1, -(alpha + 1), -alpha, d, true);
+@@ -1422,8 +1453,14 @@
+             value = -search<PV>(pos, ss + 1, -beta, -alpha, newDepth, false);
+         }
+ 
+-        // Step 21. Undo move
+-        undo_move(pos, move);
++        // Step 21. Undo move
++        undo_move(pos, move);
++
++        if (lobeBoosted)
++            sync_cout << "info string LOBE_E018 visit " << UCIEngine::move(move, pos.is_chess960())
++                      << " nodes " << u64(nodes) - nodeCount
++                      << " stopped " << threads.stop.load(std::memory_order_relaxed)
++                      << sync_endl;
+ 
+         assert(value > -VALUE_INFINITE && value < VALUE_INFINITE);
+ 
+diff --git a/src/lobe_verification.h b/src/lobe_verification.h
+new file mode 100644
+--- /dev/null
++++ b/src/lobe_verification.h
+@@ -0,0 +1,42 @@
++// SPDX-License-Identifier: GPL-3.0-or-later
++#ifndef LOBE_VERIFICATION_H_INCLUDED
++#define LOBE_VERIFICATION_H_INCLUDED
++#include <cstdint>
++namespace Stockfish::LobeVerification {
++// Admission gate, not a strict verification cost cap.
++struct State {
++    bool enabled = false, used = false;
++    unsigned leader = 0, support = 0, candidate = 0;
++    int lastDepth = 0, armedDepth = 0;
++    void observe(unsigned move, int depth, bool qualified) noexcept {
++        if (!enabled || used) return;
++        if (!qualified || !move) {
++            leader = support = candidate = 0;
++            lastDepth = armedDepth = 0;
++            return;
++        }
++        if (depth <= lastDepth) return;
++        if (candidate && depth >= armedDepth) candidate = 0;
++        if (leader == move && depth == lastDepth + 1) ++support;
++        else {
++            if (leader && leader != move && support >= 2 && depth >= 4
++                && depth == lastDepth + 1) {
++                candidate = leader;
++                armedDepth = depth + 1;
++            }
++            leader = move;
++            support = 1;
++        }
++        lastDepth = depth;
++    }
++    bool take(unsigned move, int iteration, int reduced, int nominal,
++              std::uint64_t nodes, std::uint64_t budget) noexcept {
++        if (!enabled || used || !candidate || move != candidate || iteration != armedDepth
++            || reduced >= nominal || budget < 50000 || nodes >= budget
++            || budget - nodes < budget / 10 || budget - nodes < 5000) return false;
++        used = true;
++        return true;
++    }
++};
++}
++#endif
