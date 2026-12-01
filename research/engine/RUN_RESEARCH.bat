@@ -17,9 +17,11 @@ echo T - E018: fixed-node competition (8-game pilot, then resume batches)
 echo P - Magnitude-P: 100 fixed-node games vs frozen Magnitude
 echo S - Magnitude family: 40 games each vs Stockfish19
 echo I - E048: Magnitude intensity (40 games each vs Stockfish19)
+echo N - N002: smallnet learning and recovery laboratory
 echo Q - Exit
-choice /c 123456789TPSIQ /n /m "Select experiment: "
-if errorlevel 14 exit /b 0
+choice /c 123456789TPSINQ /n /m "Select experiment: "
+if errorlevel 15 exit /b 0
+if errorlevel 14 goto n002
 if errorlevel 13 goto e048
 if errorlevel 12 goto e047sf
 if errorlevel 11 goto e047
@@ -75,6 +77,9 @@ goto menu
 :e048
 python -u "%~dp0experiments\E047\run_promotion.py" --intensity
 pause
+goto menu
+:n002
+call "%~dp0experiments\N002\RUN_N002.bat"
 goto menu
 :failed
 echo Could not enter repository root.

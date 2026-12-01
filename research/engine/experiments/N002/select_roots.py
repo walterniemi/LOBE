@@ -73,11 +73,15 @@ def main():
             row["puzzle_id"] = r["PuzzleId"]
             pool[group].append(row)
     forbidden = set()
+    excluded_games = set()
     for path in a.exclude:
         for line in path.read_text().splitlines():
             if line.strip():
-                forbidden.add(" ".join(json.loads(line)["fen"].split()[:4]))
-    games = set()
+                prior=json.loads(line)
+                forbidden.add(" ".join(prior["fen"].split()[:4]))
+                if prior.get("game"):
+                    excluded_games.add(prior["game"])
+    games = set(excluded_games)
     selected = []
     for group in GROUPS:
         def order(row):

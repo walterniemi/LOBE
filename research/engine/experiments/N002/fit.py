@@ -59,7 +59,7 @@ def dataset(groups, n0):
                 boards=boards, by_root=counts)
 
 
-def fit(data, with_ranking):
+def fit(data, with_ranking, *, initial=None, regularization=0., quant_aware=False):
     x, base, y = data["x"], data["base"], data["y"]
     left, right = data["pairs"].T
     sign = data["sign"]
@@ -67,13 +67,22 @@ def fit(data, with_ranking):
         raise ValueError("Insufficient qualified value or sibling labels for a matched experiment")
     diff = x[left] - x[right]
     delta, m, v = (np.zeros(1024) for _ in range(3))
+    if regularization < 0:
+        raise ValueError("Negative regularization")
+    if quant_aware and initial is None:
+        raise ValueError("Quantization-aware training requires original weights")
     for step in range(1, STEPS + 1):
-        pred = base + x @ delta
+        effective = delta
+        if quant_aware:
+            # Straight-through estimator: integer forward, continuous update.
+            effective = np.clip(np.rint(initial + delta), -128, 127) - initial
+        pred = base + x @ effective
         # Huber on errors scaled by tau. Both conditions see identical examples/steps.
         grad = x.T @ np.clip((pred-y)/TAU, -1, 1) / (len(y)*TAU)
         margin = sign * (pred[left]-pred[right]) / TAU
         rank_grad = diff.T @ (-sign * np.exp(-np.logaddexp(0, margin))) / (len(sign)*TAU)
         grad += float(with_ranking) * rank_grad
+        grad += regularization * delta / len(delta)
         m = .9*m + .1*grad
         v = .999*v + .001*grad*grad
         delta = np.clip(delta - LR*(m/(1-.9**step))/(np.sqrt(v/(1-.999**step))+1e-8),
@@ -98,6 +107,7 @@ def score(data, model, exe, net):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--guarded", action="store_true", help="Separate matched pair: integer-forward proxy and L2 weight-drift penalty")
     for key in ("study", "small-net", "small", "out"):
         p.add_argument("--" + key, type=Path, required=True)
     a = p.parse_args()
@@ -112,10 +122,15 @@ def main():
             g["root"]["game"] for g in groups if g["root"]["split"] == "holdout"}:
         raise ValueError("Shared game between splits")
     # Fixed before scoring either candidate. No stopping/selection using held-out labels.
-    weights = {key: fit(sets["train"], ranking) for key, ranking in (("value", False), ("rank", True))}
+    initial = np.concatenate([stack[-1][1][0] for stack in n0.stacks])
+    regularization = .01 if a.guarded else 0.
+    weights = {key: fit(sets["train"], ranking, initial=initial,
+                        regularization=regularization, quant_aware=a.guarded)
+               for key, ranking in (("value", False), ("rank", True))}
     a.out.mkdir(parents=True, exist_ok=False)
     summary = dict(n0_sha256=SMALL["sha256"], corpus_sha256=manifest["roots_sha256"], steps=STEPS,
                    lr=LR, tau_cp=TAU, max_weight_delta=MAX_CHANGE, trainable_weights=1024,
+                   guarded=a.guarded, regularization=regularization, quant_aware=a.guarded,
                    by_root={s:d["by_root"] for s,d in sets.items()}, models={})
     for name in ("n0","value","rank"):
         net = a.small_net
@@ -123,7 +138,13 @@ def main():
             net = a.out / (name + ".nnue")
             net.write_bytes(n0.export(weights[name]))
         model = SmallNet(net.read_bytes())
+        changes = np.stack([stack[-1][1][0] - original[-1][1][0]
+                            for stack, original in zip(model.stacks, n0.stacks)])
         summary["models"][name] = dict(sha256=file_hash(net), bytes=net.stat().st_size,
+            changed_weights=int(np.count_nonzero(changes)),
+            changed_by_bucket=np.count_nonzero(changes, axis=1).tolist(),
+            max_abs_weight_change=int(np.max(abs(changes))),
+            rms_weight_change=float(np.sqrt(np.mean(changes.astype(float)**2))),
             bytes_changed=sum(a != b for a,b in zip(n0.data,model.data)),
             metrics={s:score(d,model,a.small,net) for s,d in sets.items()})
     (a.out/"fit.json").write_text(json.dumps(summary, indent=2)+"\n")

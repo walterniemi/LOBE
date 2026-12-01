@@ -40,3 +40,25 @@ python "$D/search_candidates.py" --study $W --models $M --full $A --small $S --f
 Run the screen on an idle machine. A restart reuses completed roots with the same manifest and keeps complete sibling groups together. If the machine lost power, clear the stale `.running` file only after verifying the earlier process is gone. New randomly scheduled multithreaded referee runs and fixed-time searches can differ. The two training arms are deterministic for the same archive.
 
 Provenance: [TWIC 1600](https://theweekinchess.com/zips/twic1600g.zip), [Lichess open puzzle database](https://database.lichess.org/#puzzles), [native Stockfish source](https://github.com/official-stockfish/Stockfish/tree/edb0d9db6731067ec50ce619ff372b463bc4dd5d), [smallnet trainer and feature specification](https://github.com/sscg13/nnue-pytorch/tree/1a81735b332898ad0ffc73021b1842a729fc2973).
+
+
+## Windows launcher and optional guarded pair
+
+From the repository root, double-click `research/engine/RUN_RESEARCH.bat` and select **N**. Or run `research/engine/experiments/N002/RUN_N002.bat`.
+
+1. **Prepare**: downloads only the hash-pinned smallnet and Lichess source patch to ignored results, builds in a detached Stockfish worktree using UCRT64 and the recorded E000 x86-64-avxvnni target, checks both engines' perft4, and checks Python/native raw equality on the frozen roots and eligible recorded children. An exact zero-update export is required. This is a source/build compatibility gate, not an official trainer round trip or proof of equivalent compiler versions.
+2. **Batch**: screens all 40 roots, then adds up to four new complete teacher groups. Repeat to resume. After group 40, trains and validates the original matched pair. The first batch includes the 400 baseline searches; teacher grading can dominate runtime.
+3. **All**: explicit opt-in to finish remaining teacher groups, fit both candidates, generate correction maps and run held-out searches. At most 50M nominal nodes per teacher search; not a wall-clock cap.
+4. **Guarded**: optional separate matched pair, using a straight-through integer-weight forward proxy and an L2 drift penalty (coefficient .01, normalized by 1024). Neither hyperparameter has been tuned. Both arms share this regime; only ranking coefficient differs. Do not compare it as an isolated quantization ablation.
+
+Requires Python 3.11+ with numpy and python-chess (install into your existing research environment if absent), the existing frozen full binary and net, and MSYS2 UCRT64 compiler tools. Direct CLI accepts `--small PATH` for a compatible existing native smallnet build. A different compiler version may confound the full/small build comparison. No application asset writes or replacement of frozen binaries. Run on an idle machine; do not launch other benchmarks during N002. The N002 lock guards its own launcher; other legacy launchers may not recognize it.
+
+The study is resumable under `research/engine/results/n002-study`. Each invocation after setup emits a timestamped ZIP containing available screen, teacher, fit, candidate-search, correction and preflight records and any error report. The two model pairs have separate output directories. If a partial model folder exists, preserve/rename it before retrying. Clear a stale lock only after checking processes. No automatic selection, deployment or training-data expansion.
+
+The correction report gives individual parent-perspective raw/adjusted values, teacher scores, bucket coverage (including empty buckets), ranking corrections and regressions by train/holdout split. Fit also records actual changed int8 weights and drift. The integer-forward proxy still linearizes output scaling; exact parity is tested on exported networks, not during every optimizer step. No generalization claim from this small corpus; broader representative replay and fresh independent games remain future experiments.
+
+### Separate independent evaluation (manual, optional)
+
+Do not train on a second cohort used to confirm the original candidate. Use `select_roots.py` with the original `roots.jsonl` in `--exclude` (now excludes both game IDs and board keys), plus any other prior cohorts. Use a new output directory and pass the new roots to `recover.py` using the same frozen binaries and networks. Then invoke `search_candidates.py` with the new study, original model folder, and `--independent-from PATH_TO_ORIGINAL_STUDY`. This evaluates all 40 new roots and rejects overlap with the original game IDs or exact board keys. It does not guarantee opening-family independence or a representative game distribution. This additional expensive run is not launched automatically. Use independent games and matched-clock replication before promotion.
+
+The launcher runs four synthetic regression tests (optimizer direction/determinism/bounds, reliable ranking pairs, correction counters and integer truncation) before the engine parity gate. Broader representative training replay requires a separately sourced, training-only corpus and is intentionally not included in this first controlled pilot.

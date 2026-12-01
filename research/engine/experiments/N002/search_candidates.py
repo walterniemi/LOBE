@@ -14,6 +14,7 @@ def main():
     p = ArgumentParser(description=__doc__)
     for arg in ("study","models","full","small","full-net","small-net","out"):
         p.add_argument("--"+arg,type=Path,required=True)
+    p.add_argument("--independent-from",type=Path,help="Original training study; evaluate all 40 new roots without training")
     a = p.parse_args()
     config = json.loads((a.study/"manifest.json").read_text())
     fit = json.loads((a.models/"fit.json").read_text())
@@ -25,7 +26,21 @@ def main():
         if file_hash(net)!=fit["models"][key]["sha256"]:
             raise ValueError(f"Wrong {key} network")
     groups=[json.loads((a.study/f"group-{i:02}.json").read_text()) for i in range(40)]
-    selected=[g for g in groups if g["root"]["split"]=="holdout"]
+    if a.independent_from:
+        original=json.loads((a.independent_from/"manifest.json").read_text())
+        if fit["corpus_sha256"]!=original["roots_sha256"]:
+            raise ValueError("Model not trained on supplied original study")
+        prior=[json.loads((a.independent_from/f"group-{i:02}.json").read_text())["root"]
+               for i in range(40)]
+        roots=[g["root"] for g in groups]
+        for key in (lambda r:r["game"], lambda r:" ".join(r["fen"].split()[:4])):
+            if {key(r) for r in prior} & {key(r) for r in roots}:
+                raise ValueError("Independent corpus overlaps original study")
+        selected=groups
+    else:
+        if fit["corpus_sha256"]!=config["roots_sha256"]:
+            raise ValueError("Model/study corpus mismatch; use explicit independent mode")
+        selected=[g for g in groups if g["root"]["split"]=="holdout"]
     results=[]
     with ExitStack() as st:
         engines={k:configure(st,a.small,net) for k,net in nets.items()}
@@ -61,7 +76,8 @@ def main():
                 counts["different_from_n0"]+=hit["move"]!=r["runs"][b]["n0"]["move"]
             by_budget[b][name]=dict(counts)
     with a.out.open("x") as f:
-        print(json.dumps(dict(holdout=results,summary=by_budget)),file=f)
+        print(json.dumps(dict(holdout=results,summary=by_budget,independent=bool(a.independent_from),
+                              corpus_sha256=config["roots_sha256"],model_source_sha256=fit["corpus_sha256"])),file=f)
 
 
 if __name__ == "__main__":

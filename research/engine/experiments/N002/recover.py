@@ -64,10 +64,11 @@ def grade(board, row, screen_row, teacher, args):
         child = board.copy()
         child.push_uci(move)
         forced = compact(limited_search(teacher, board, move, 30, args.cap))
-        siblings[move] = dict(child_fen=child.fen(), terminal=child.is_game_over(),
+        terminal = child.is_game_over()
+        siblings[move] = dict(child_fen=child.fen(), terminal=terminal,
                               teacher=forced, teacher_parent_cp=exact_cp(forced, 30),
-                              full_static_child_stm=static_eval(args.full, args.full_net, child),
-                              small_static_child_stm=static_eval(args.small, args.small_net, child))
+                              full_static_child_stm={"status":"terminal"} if terminal else static_eval(args.full, args.full_net, child),
+                              small_static_child_stm={"status":"terminal"} if terminal else static_eval(args.small, args.small_net, child))
     return dict(root=row, reference=free, siblings=siblings, **screen_row)
 
 
@@ -77,10 +78,12 @@ def main():
         p.add_argument("--" + key, type=Path, required=True)
     p.add_argument("--full-sha256", required=True)
     p.add_argument("--cap", type=int, default=50000000)
+    p.add_argument("--screen-only", action="store_true")
+    p.add_argument("--max-new-groups", type=int, default=40, help="Bound new teacher groups per invocation")
     a = p.parse_args()
     require_net(a.full_net, NATIVE)
     require_net(a.small_net, SMALL)
-    if a.cap < 1 or file_hash(a.full) != a.full_sha256:
+    if min(a.cap, a.max_new_groups) < 1 or file_hash(a.full) != a.full_sha256:
         p.error("Invalid node cap or frozen referee binary")
     rows = [json.loads(l) for l in a.roots.read_text().splitlines() if l.strip()]
     if len(rows) != 40 or len({r["game"] for r in rows}) != 40:
@@ -107,14 +110,21 @@ def main():
                 target = a.out / f"screen-{i:02}.json"
                 if not target.exists():
                     dump(target, screen(replay(row), engines, i, row))
+                    print(f"Screened {i+1}/40 {row['id']}", flush=True)
+        if a.screen_only:
+            return
         with ExitStack() as stack:
             teacher = configure(stack, a.full, a.full_net, 4, 512)
+            new_groups = 0
             for i, row in enumerate(rows):
                 target = a.out / f"group-{i:02}.json"
                 if not target.exists():
                     screened = json.loads((a.out / f"screen-{i:02}.json").read_text())
                     dump(target, grade(replay(row), row, screened, teacher, a))
                     print(f"Graded {i+1}/40 {row['id']}", flush=True)
+                    new_groups += 1
+                    if new_groups >= a.max_new_groups:
+                        break
     finally:
         lock.unlink()
 
