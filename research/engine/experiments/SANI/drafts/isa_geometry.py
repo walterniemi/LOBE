@@ -9,7 +9,7 @@ recomputes attack edges to catch discovered attacks and special moves.
 Only changed edge contributions and dirty target scores are updated.
 No engine, training or tests run on import.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from itertools import combinations
 import chess
 from .geo001 import piece_id, state_key
@@ -53,6 +53,8 @@ class EdgeDelta:
     def __post_init__(self):
         object.__setattr__(self,"removed",frozenset(self.removed))
         object.__setattr__(self,"added",frozenset(self.added))
+        if any(not isinstance(e,Edge) for e in self.removed|self.added):
+            raise TypeError("Edge instances required in delta")
         if self.removed & self.added:
             raise ValueError("edge delta contains unchanged edges")
 
@@ -76,6 +78,7 @@ class GeometryISA:
     white_weights: tuple
     contest_weights: tuple
     max_attackers: int = 32
+    corrections: tuple = field(init=False, repr=False, compare=False)
 
     def __post_init__(self):
         phi=tuple(tuple(row) for row in self.embeddings)
@@ -113,38 +116,85 @@ class GeometryISA:
             raise ValueError("target attacker bound exceeded")
         return edges
 
-    def state(self,edges=()):
-        return GeometryState(self,edges)
+    def state(self,edges=(),*,debug=False):
+        return GeometryState(self,edges,debug=debug)
 
-    def pairwise(self,edges):
-        """Explicit reference: enumerate unordered pairs with the same target."""
+    def pairwise_targets(self,edges):
+        """Independent explicit enumeration, with one score per target."""
         bins=[[] for _ in range(64)]
         for e in self.checked_edges(edges):
             bins[e.target].append(e)
-        total=0
+        scores=[]
         for group in bins:
+            value=0
             for a,b in combinations(group,2):
                 w=(self.contest_weights if a.color!=b.color else
                    self.white_weights if a.color else self.black_weights)
-                total+=sum(c*u*v for c,u,v in
+                value+=sum(c*u*v for c,u,v in
                            zip(w,self.embeddings[a.feature],self.embeddings[b.feature]))
-        return total
+            scores.append(value)
+        return tuple(scores)
+
+    def pairwise(self,edges):
+        return sum(self.pairwise_targets(edges))
 
     def bounds(self):
-        """Conservative absolute bounds, not a native-width selection."""
+        """Conservative absolute bounds for the declared graph domain.
+
+        s=max_attackers is a combined-color cap per target; r=rank,
+        q=max absolute embedding, W=max absolute readout weight.
+        projection is per coordinate/color/target; scalar_correction is
+        per color/target. within_color_numerator is BEFORE division by two.
+        cross_dot bounds the cross-color sum, including prefix sums.
+        target_score is the final sum of all three interaction classes.
+        board_score bounds the sum across 64 targets (also mixed old/new
+        target scores during an update). The local score difference may
+        be twice target_score, and intermediate products need widening.
+        These bounds apply to synthetic valid edge sets as well as boards;
+        they do not assert that the cap is attainable in legal chess.
+        They are sufficient magnitude bounds, not native width selections.
+        """
         q=max(abs(v) for row in self.embeddings for v in row)
         W=max(abs(v) for w in (self.black_weights,self.white_weights,self.contest_weights) for v in w)
         s,r=self.max_attackers,self.rank
-        return dict(projection=s*q,scalar_correction=s*r*W*q*q,
-                    within_color_numerator=r*W*q*q*(s*s+s),
-                    cross_dot=r*W*q*q*s*s,
-                    target_score=r*W*q*q*s*(s-1)//2,
-                    board_score=64*r*W*q*q*s*(s-1)//2)
+        pair=r*W*q*q
+        local=pair*s*(s-1)//2
+        return dict(projection=s*q,scalar_correction=s*pair,
+                    within_color_numerator=pair*(s*s+s),
+                    cross_dot=pair*s*s,
+                    target_score=local,board_score=64*local,
+                    feature_square=q*q,feature_correction=pair,
+                    projection_square=(s*q)**2,
+                    weighted_square_prefix=pair*s*s,
+                    target_score_difference=2*local)
+
+    def reference_snapshot(self,edges):
+        """Independent recomputation; does not call GeometryState.apply.
+
+        Compute scalar corrections directly from embeddings and weights,
+        not from the precomputed correction table. Compute local scores
+        by explicit pair enumeration, not the factorized readout.
+        """
+        edges=self.checked_edges(edges)
+        z=[[[0]*self.rank for _ in range(2)] for _ in range(64)]
+        D=[[0,0] for _ in range(64)]
+        for e in edges:
+            row=self.embeddings[e.feature]
+            weights=self.white_weights if e.color else self.black_weights
+            for k,v in enumerate(row):
+                z[e.target][e.color][k]+=v
+            D[e.target][e.color]+=sum(w*v*v for w,v in zip(weights,row))
+        local=self.pairwise_targets(edges)
+        return (edges,tuple(tuple(tuple(v) for v in t) for t in z),
+                tuple(map(tuple,D)),local,sum(local))
 
 
 class GeometryState:
-    def __init__(self,model,edges):
+    def __init__(self,model,edges,*,debug=False):
+        if type(debug) is not bool:
+            raise TypeError("debug must be boolean")
         self.model=model
+        self.debug=debug
         self.edges=frozenset()
         self.z=[[[0]*model.rank for _ in range(2)] for _ in range(64)]
         self.D=[[0,0] for _ in range(64)]
@@ -152,47 +202,93 @@ class GeometryState:
         self.total=0
         self.apply(EdgeDelta(frozenset(),frozenset(edges)))
 
-    def target_score(self,t):
+    def _readout(self,z,D):
         m=self.model
-        a,b=self.z[t]
-        black=exact_half(sum(w*v*v for w,v in zip(m.black_weights,a))-self.D[t][0])
-        white=exact_half(sum(w*v*v for w,v in zip(m.white_weights,b))-self.D[t][1])
+        a,b=z
+        black=exact_half(sum(w*v*v for w,v in zip(m.black_weights,a))-D[0])
+        white=exact_half(sum(w*v*v for w,v in zip(m.white_weights,b))-D[1])
         cross=sum(w*u*v for w,u,v in zip(m.contest_weights,a,b))
         return black+white+cross
 
+    def target_score(self,t):
+        if type(t) is not int or not 0<=t<64:
+            raise ValueError("invalid target square")
+        return self._readout(self.z[t],self.D[t])
+
+    @staticmethod
+    def _differences(actual,expected):
+        return dict(edges=actual[0]!=expected[0],
+                    projection_targets=tuple(t for t in range(64) if actual[1][t]!=expected[1][t]),
+                    correction_targets=tuple(t for t in range(64) if actual[2][t]!=expected[2][t]),
+                    local_score_targets=tuple(t for t in range(64) if actual[3][t]!=expected[3][t]),
+                    total=actual[4]!=expected[4])
+
+    def diagnostics(self):
+        """Identify divergent accumulators and targets using the independent oracle."""
+        return self._differences(self.snapshot(),self.model.reference_snapshot(self.edges))
+
     def apply(self,delta):
+        """Validate and stage dirty targets before committing any mutation.
+
+        Invalid input or an arithmetic/debug-check failure leaves the
+        original snapshot untouched. This is single-threaded reference
+        code; not a concurrency or process-failure atomicity guarantee.
+        """
+        if not isinstance(delta,EdgeDelta):
+            raise TypeError("EdgeDelta required")
         if not delta.removed<=self.edges or delta.added & self.edges:
             raise ValueError("invalid removal or duplicate addition")
         target=self.model.checked_edges((self.edges-delta.removed)|delta.added)
-        # Validate complete resulting graph before changing any state.
+        dirty=delta.dirty_targets
+        staged_z={t:[list(v) for v in self.z[t]] for t in dirty}
+        staged_D={t:list(self.D[t]) for t in dirty}
         for sign,edges in ((-1,delta.removed),(1,delta.added)):
             for e in edges:
                 row=self.model.embeddings[e.feature]
-                z=self.z[e.target][e.color]
+                z=staged_z[e.target][e.color]
                 for k,v in enumerate(row):
                     z[k]+=sign*v
-                self.D[e.target][e.color]+=sign*self.model.corrections[e.feature]
-        for t in delta.dirty_targets:
-            value=self.target_score(t)
-            self.total+=value-self.local[t]
-            self.local[t]=value
+                staged_D[e.target][e.color]+=sign*self.model.corrections[e.feature]
+        staged_local={t:self._readout(staged_z[t],staged_D[t]) for t in dirty}
+        total=self.total+sum(v-self.local[t] for t,v in staged_local.items())
+        inverse=delta.inverse()
+        if self.debug:
+            proposed=(target,
+                      tuple(tuple(tuple(v) for v in staged_z.get(t,self.z[t])) for t in range(64)),
+                      tuple(tuple(staged_D.get(t,self.D[t])) for t in range(64)),
+                      tuple(staged_local.get(t,self.local[t]) for t in range(64)),
+                      total)
+            differences=self._differences(proposed,self.model.reference_snapshot(target))
+            if any(differences.values()):
+                raise ArithmeticError("geometry consistency failure: "+repr(differences))
+        for t in dirty:
+            self.z[t]=staged_z[t]
+            self.D[t]=staged_D[t]
+            self.local[t]=staged_local[t]
+        self.total=total
         self.edges=target
-        return delta.inverse()
+        return inverse
 
     def snapshot(self):
         return (self.edges,tuple(tuple(tuple(v) for v in t) for t in self.z),
                 tuple(map(tuple,self.D)),tuple(self.local),self.total)
 
     def verify(self):
-        return (self.snapshot()==self.model.state(self.edges).snapshot()
-                and self.total==self.model.pairwise(self.edges))
+        """Current-state parity only; does not certify saved rollback history."""
+        return not any(self.diagnostics().values())
 
 
 class BoardGeometryISA:
-    """Caller-driven legal make/unmake and complete attack-graph oracle."""
-    def __init__(self,board,model):
+    """Caller-driven legal make/unmake and complete attack-graph oracle.
+
+    state_key includes Chess960 mode, root/current FEN (including raw EP,
+    rights and clocks) and available UCI move history. Those fields guard
+    rollback identity, not the geometry function itself. This is not a
+    guarantee of detecting arbitrary mutation of private Board internals.
+    """
+    def __init__(self,board,model,*,debug=False):
         self.board=board.copy(stack=True)
-        self.state=model.state(attack_edges(self.board))
+        self.state=model.state(attack_edges(self.board),debug=debug)
         self._history=[]
         self._key=state_key(self.board)
 
@@ -206,11 +302,12 @@ class BoardGeometryISA:
             raise ValueError("illegal move")
         child=self.board.copy(stack=True)
         child.push(move)
+        child_key=state_key(child)
         delta=EdgeDelta.between(self.state.edges,attack_edges(child))
         inverse=self.state.apply(delta)
         self._history.append((self.board,inverse,self._key))
         self.board=child
-        self._key=state_key(child)
+        self._key=child_key
         return dict(score=self.state.total,removed=len(delta.removed),
                     added=len(delta.added),dirty_targets=len(delta.dirty_targets))
 
@@ -227,6 +324,11 @@ class BoardGeometryISA:
         return self.state.total
 
     def verify(self):
+        """Check current board/key and geometry; not every saved undo entry.
+
+        Caller must exercise multi-push/multi-pop histories to establish
+        restoration of clocks, rights, en passant and available history.
+        """
         self._check()
         return self.state.edges==attack_edges(self.board) and self.state.verify()
 
@@ -240,7 +342,13 @@ class BoardGeometryISA:
 
 
 def transition_cost(delta,rank):
-    """Logical counts, excluding graph extraction, validation and cache effects."""
+    """Logical counts; all three readouts traverse the full rank.
+
+    Excludes graph extraction, validation, staging/copying, debug checks
+    and cache effects. Not a speed estimate.
+    """
+    if not isinstance(delta,EdgeDelta):
+        raise TypeError("EdgeDelta required")
     if type(rank) is not int or rank<=0:
         raise ValueError("positive rank required")
     k=len(delta.removed)+len(delta.added)
