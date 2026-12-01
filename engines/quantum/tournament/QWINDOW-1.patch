@@ -1,0 +1,19 @@
+diff --git a/src/search.cpp b/src/search.cpp
+--- a/src/search.cpp
++++ b/src/search.cpp
+@@ -374,8 +374,13 @@
+ 
+             // Reset aspiration window starting size
+             delta     = 5 + threadIdx % 8 + std::abs(rootMoves[pvIdx].meanSquaredScore) / 10193;
+-            Value avg = rootMoves[pvIdx].averageScore;
+-            alpha     = std::max(avg - delta, -VALUE_INFINITE);
++            Value avg = rootMoves[pvIdx].averageScore;
++            // QWINDOW-1: adapt only the initial window to prior score drift.
++            const auto& rm = rootMoves[pvIdx];
++            if (rootDepth >= 5 && rm.previousScoreExact && is_valid(rm.previousScore)
++                && is_valid(avg) && !is_decisive(rm.previousScore) && !is_decisive(avg))
++                delta += std::min(64, std::abs(int(rm.previousScore) - int(avg)) / 2);
++            alpha     = std::max(avg - delta, -VALUE_INFINITE);
+             beta      = std::min(avg + delta, VALUE_INFINITE);
+ 
+             // Adjust optimism based on root move's averageScore
