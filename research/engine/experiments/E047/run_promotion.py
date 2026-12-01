@@ -16,7 +16,8 @@ from run_e018 import perft
 
 def build(variant="P"):
     here=Path(__file__).parent
-    patch={"P":"E047-P-promotion-ready.patch","Attack":"E047-A-attack-filter.patch","PA":"E047-PA-combined.patch"}[variant]
+    patch={"P":"E047-P-promotion-ready.patch","Attack":"E047-A-attack-filter.patch","PA":"E047-PA-combined.patch",
+           "M320":"E048-M320.patch","M448":"E048-M448.patch","M512":"E048-M512.patch"}[variant]
     script="build.sh" if variant=="P" else "build_variant.sh"
     inputs=[here/script,m.R/"patches"/patch]
     hashes={p.name:m.sha(p) for p in inputs}
@@ -56,8 +57,10 @@ def build(variant="P"):
     return exe
 
 def main():
-    against_sf="--stockfish" in sys.argv[1:]
-    if any(x!="--stockfish" for x in sys.argv[1:]):raise SystemExit("Unknown argument")
+    args=sys.argv[1:]
+    if args not in ([],["--stockfish"],["--intensity"]):raise SystemExit("Unknown argument")
+    intensity=args==["--intensity"]
+    against_sf=bool(args)
     m.RESULTS.mkdir(parents=True,exist_ok=True)
     if any((m.RESULTS/n).exists() for n in ("e018.lock","e025-auto.lock","magnitude.lock","referee.lock")):
         raise SystemExit("Another research experiment is active")
@@ -72,7 +75,8 @@ def main():
         if against_sf and m.sha(arena/"stockfish-e000.exe")!=m.A_SHA:
             raise ValueError("Frozen Stockfish hash mismatch")
         candidates={}
-        for variant in (("P","Attack","PA") if against_sf else ("P",)):
+        variants=("M320","M448","M512") if intensity else ("P","Attack","PA") if against_sf else ("P",)
+        for variant in variants:
             candidate=build(variant);candidates[variant]=candidate
             print(f"Checking Magnitude-{variant} legal move generation...",flush=True)
             gate_log=perft(candidate,net,{**os.environ,"LOBE_E018":"0"})
@@ -81,12 +85,13 @@ def main():
     finally:lock.rmdir()
 
     def inputs(arena,net,book):
-        paths=({"A":arena/"stockfish-e000.exe","F0":arena/"lobe-magnitude.exe",**candidates}
+        control="M384" if intensity else "F0"
+        paths=({"A":arena/"stockfish-e000.exe",control:arena/"lobe-magnitude.exe",**candidates}
                if against_sf else {"A":arena/"lobe-magnitude.exe",**candidates})
         hashes={name:m.sha(p) for name,p in paths.items()}
         hashes.update(nnue=m.sha(net),book=m.sha(book))
         if (hashes["A"]!=(m.A_SHA if against_sf else m.F_SHA) or hashes["nnue"]!=m.NET_SHA
-                or (against_sf and hashes["F0"]!=m.F_SHA)):
+                or (against_sf and hashes[control]!=m.F_SHA)):
             raise ValueError("Frozen inputs mismatch")
         return paths,hashes
 
@@ -116,6 +121,11 @@ def main():
         m.ROUNDS=20;m.SEED=20261206;m.BLOCK_ROUNDS=1
         m.SCHEMA="e047-stockfish-factorial-v1";m.MATCH_PREFIX="e047-sf-match-"
         m.FROZEN_FOLDER="e047-sf-fixed-match-frozen";m.OPPONENT="Stockfish19";m.MENU_KEY="S"
+    if intensity:
+        m.MODES={"M320":"0","M384":"0","M448":"0","M512":"0"}
+        m.ROUNDS=20;m.SEED=20261207;m.BLOCK_ROUNDS=1
+        m.SCHEMA="e048-intensity-v1";m.MATCH_PREFIX="e048-match-"
+        m.FROZEN_FOLDER="e048-fixed-match-frozen";m.OPPONENT="Stockfish19";m.MENU_KEY="I"
     m.main(inputs=inputs,gate=gate)
 
 if __name__=="__main__":main()

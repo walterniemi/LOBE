@@ -110,7 +110,8 @@ def make_plan(arena,book,hashes):
                  set(RESULTS.glob("magnitude-*/games.pgn"))|
                  set(RESULTS.glob("e018-match-*/games.pgn"))|
                  set(RESULTS.glob("e047-match-*/games.pgn"))|
-                 set(RESULTS.glob("e047-sf-match-*/games.pgn")))
+                 set(RESULTS.glob("e047-sf-match-*/games.pgn"))|
+                 set(RESULTS.glob("e048-match-*/games.pgn")))
     required=[R/"evidence"/"E001-control.pgn",arena/"E020-Magnitude-vs-SF19.pgn"]
     if any(not p.is_file() for p in required):raise ValueError("Required prior match archive missing")
     log(f"[Setup] Checking {len(files)} prior match archives...")
@@ -129,7 +130,7 @@ def make_plan(arena,book,hashes):
             if line.strip():used.add(opening_key(replay(json.loads(line))))
     # Exclude the frozen E018 opening plan even if a batch ended before playing it.
     if MATCH_PREFIX!="e018-match-":
-        for folder_name in ("e018-fixed-match-frozen","e047-fixed-match-frozen","e047-sf-fixed-match-frozen"):
+        for folder_name in ("e018-fixed-match-frozen","e047-fixed-match-frozen","e047-sf-fixed-match-frozen","e048-fixed-match-frozen"):
             if folder_name==FROZEN_FOLDER:continue
             prior=RESULTS/folder_name/"plan.json"
             if prior.is_file():
