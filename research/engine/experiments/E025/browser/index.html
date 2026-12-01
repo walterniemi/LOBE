@@ -1,0 +1,10 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LOBE E025-B research pilot</title>
+<style>body{font:16px system-ui;margin:2rem auto;max-width:720px;padding:0 1rem}button,input{font:inherit;margin:.5rem 0}pre{white-space:pre-wrap;overflow-wrap:anywhere}label{display:block}button{padding:.5rem 1rem}</style>
+<h1>E025-B · browser warm-state pilot</h1><p>Research only. One engine per page. Select the original E025 referee corpus, then run a bounded 200-search pilot. Keep this tab visible. Reload before any retry.</p>
+<label>Corpus <input id="corpus" type="file" accept=".jsonl"></label>
+<label>Shared host deadline (ms) <input id="deadline" type="number" value="220" min="200" max="2500"></label>
+<label>Adaptive reserve (ms) <input id="margin" type="number" value="5" min="0"></label>
+<button id="run">Run pilot</button> <button id="save" disabled>Export JSONL</button><pre id="status"></pre>
+<script src="/app/vendor/engine-adapter.js"></script>
+<script type="module" src="./page.mjs"></script></html>
