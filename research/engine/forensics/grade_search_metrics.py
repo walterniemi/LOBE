@@ -13,24 +13,30 @@ BUDGETS = (50000, 100000, 250000, 500000)
 
 def load_screen(raw):
     records = [json.loads(line) for line in raw.splitlines() if line.strip()]
-    if len(records) != 44 or records[0]['type'] != 'manifest' or records[-1]['type'] != 'summary':
+    if len(records) < 5 or records[0]['type'] != 'manifest' or records[-1]['type'] != 'summary':
         raise ValueError('Expected complete F003 screen')
     manifest = records[0]
-    if manifest['threads'] != 1 or manifest['hash_mib'] != 32 or tuple(manifest['budgets']) != BUDGETS or manifest['gate_only']:
+    budgets = tuple(manifest['budgets'])
+    count = manifest.get('position_count', 10)
+    if (manifest['threads'] != 1 or manifest['hash_mib'] != 32 or not budgets
+            or len(set(budgets)) != len(budgets) or any(b <= 0 for b in budgets)
+            or count <= 0 or manifest['gate_only']):
         raise ValueError('Unexpected screen settings')
-    gates = records[1:3]
-    if {g['variant'] for g in gates} != {'a', 'f'} or any(
-            g['type'] != 'gate' or not g['passed']
-            or g['frozen']['signature'] != g['diagnostic']['signature'] for g in gates):
+    gates = [r for r in records[1:-1] if r['type'] == 'gate']
+    pairs = [r for r in records[1:-1] if r['type'] == 'pair']
+    gate_keys = {(g['position']['id'], g['variant']) for g in gates}
+    if (len(gates) != len(gate_keys) or len(gates) != (2 * count if manifest.get('gate_all') else 2)
+            or any(g['variant'] not in ('a', 'f') or not g['passed']
+                   or g['frozen']['signature'] != g['diagnostic']['signature'] for g in gates)
+            or len(gates) + len(pairs) != len(records) - 2):
         raise ValueError('Equivalence gate not passed')
-    pairs = records[3:-1]
     positions, choices, seen = {}, defaultdict(set), set()
     for pair in pairs:
         if pair['type'] != 'pair':
             raise ValueError('Unexpected record')
         row = pair['position']
         pid, budget = row['id'], pair['budget']
-        if budget not in BUDGETS or (pid, budget) in seen:
+        if budget not in budgets or (pid, budget) in seen:
             raise ValueError('Unexpected or duplicate position/budget')
         seen.add((pid, budget))
         if positions.setdefault(pid, row) != row:
@@ -42,8 +48,12 @@ def load_screen(raw):
             if signature['nodes'] < budget or not signature['move']:
                 raise ValueError('Incomplete search')
             choices[pid].add(signature['move'])
-    if len(positions) != 10 or seen != {(pid, b) for pid in positions for b in BUDGETS}:
+    if len(positions) != count or seen != {(pid, b) for pid in positions for b in budgets}:
         raise ValueError('Incomplete position/budget grid')
+    gate_ids = set(positions) if manifest.get('gate_all') else {pairs[0]['position']['id']}
+    if gate_keys != {(pid, v) for pid in gate_ids for v in ('a', 'f')} or any(
+            g['position'] != positions[g['position']['id']] for g in gates):
+        raise ValueError('Gate roots do not match screen')
     return manifest, pairs, positions, choices
 
 
@@ -143,7 +153,7 @@ def main():
             comparisons.append(row)
             emit(row)
         # Repeated budgets reuse the same evaluations and are not independent.
-        summary = {str(b): summarize([r for r in comparisons if r['budget'] == b]) for b in BUDGETS}
+        summary = {str(b): summarize([r for r in comparisons if r['budget'] == b]) for b in manifest['budgets']}
         unique = {}
         for row in comparisons:
             unique.setdefault((row['position_id'], row['move_a'], row['move_f']), row)
