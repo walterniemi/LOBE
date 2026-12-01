@@ -1,3 +1,349 @@
+## UPDATE
+
+I would choose the **consolidated&#x20;**`research2.md`**&#x20;plan first, followed immediately by ISA-001 mathematical verification.**
+
+The proposed structure is excellent for coordinating our complementary research tracks. I would, however, make `research2.md` our **master scientific and engineering control document**, rather than another literature review.
+
+We already have the scientific literature. Now we need a system that turns that knowledge into experiments, experiments into evidence, and evidence into competitive advantage.
+
+## **Three refinements I would introduce**
+
+- **Independent intervention testing:** Do not introduce selective tactical extensions and quiet-branch pruning simultaneously. We must isolate their respective contributions before combining them.
+- **Counterfactual computational value:** Measure whether redirecting computation improves the final decision under an unchanged total budget, rather than merely demonstrating that additional search helps.
+- **Integration by evidence:** LOBE-NX should emerge from individually validated mechanisms, rather than being constructed as a large architecture whose individual contributions become difficult to identify.
+
+## **Consolidated development architecture**
+
+## **LOBE Research II**
+
+research2.md — Master research control document
+
+Track A
+
+**Neural intelligence**
+
+N003 · N004 · N010 · N011
+
+Track B
+
+**Search intelligence**
+
+VOC · POL · E050
+
+Track C
+
+**Mathematical intelligence**
+
+ISA · GEO
+
+Track D
+
+**Computational efficiency**
+
+COMP · HPC · Memory · Endgames
+
+**Independent scientific validation**
+
+Smoke → Screening → Holdout → Definitive test
+
+### **LOBE-NX/A → LOBE-NX/B → LOBE-NX/C**
+
+Progressive integration of validated mechanisms
+
+## **Proposed master document**
+
+# LOBE Research II
+
+## Master Scientific and Engineering Development Plan
+
+### 1. Mission and Governing Principles
+
+Develop a competitive chess engine that maximizes consequential decision quality under equivalent computational resources.
+
+LOBE shall investigate four complementary dimensions of improvement:
+
+- Learning: acquiring more useful chess knowledge.
+- Representation: encoding that knowledge efficiently.
+- Search: prioritizing consequential calculations.
+- Computation: executing calculations economically.
+
+Scientific evidence shall govern architectural development.
+
+Maintain frozen Stockfish 19 (`edb0d9d`) and dated current-master reference baselines. Record complete commit hashes, network hashes, compiler settings, hardware, memory allocations and search configurations.
+
+### 2. Research Foundations
+
+Preserve and reference:
+
+- `research1.md`
+- `researchII1-6.md`
+- `researchII7-12.md`
+- `researchII13-16.md`
+- `planresearchII`
+- `followupresearch1.md`
+- `e18.md`
+- `quantum.md`
+- `quantumideas2.md`
+- `quantumideas3`
+
+This document governs experimental development. The original research documents remain the supporting scientific literature.
+
+### 3. Track A — Decision-Aware Neural Intelligence
+
+**Objective:** Improve decision quality without increasing deployed inference costs.
+
+Projects:
+
+- N003: Teacher calibration and reliable reference generation.
+- N004: Consequence-weighted ranking and regret-aware learning.
+- N010: Tactical continuation learning.
+- N011: Neural knowledge preservation and gradient-interference diagnostics.
+
+Prioritize unchanged inference architectures, training-only auxiliary objectives, bounds-aware supervision, quantization-aware training and strict data separation.
+
+Advance only when improvements survive integer export and independent evaluation.
+
+### 4. Track B — Selective Search and Learned Computational Allocation
+
+**Objective:** Improve the distribution of finite search resources.
+
+Projects:
+
+- VOC-001: Predict the signed value of computational interventions.
+- POL-001: Compact learned move ordering.
+- E050: Matched-budget computational allocation.
+- Selective tactical and endgame verification.
+- Adaptive evaluation cascades.
+- Search trajectory and tactical-risk prediction.
+
+Test additional verification, reductions, pruning and learned ordering independently.
+
+Include unrestricted search, restart controls and intervention-frequency-matched controls.
+
+Never treat neural predictions as exact search bounds.
+
+Exact tablebase results retain precedence.
+
+### 5. Track C — Relational and Spectral Mathematics
+
+**Objective:** Increase useful representational capacity per byte and CPU cycle.
+
+Projects:
+
+- ISA-001: Incremental Spectral Accumulation.
+- GEO-001: Economical attack-defense and geometric relationships.
+- Structured quadratic interactions.
+- Harmonic and spectral representations.
+- Shared incremental feature embeddings.
+
+Begin with mathematical identities, full-recomputation references, incremental equivalence, integer overflow bounds and quantization analysis.
+
+Compare every proposed representation against classical factorization machines, existing NNUE product/square pooling and ordinary NNUE architectures.
+
+Require comparisons at equivalent memory and measured computational cost.
+
+### 6. Track D — Compression and Computational Engineering
+
+**Objective:** Reduce the total computational cost of chess intelligence.
+
+Projects:
+
+- COMP-001: Activation-sensitive neural compression.
+- HPC-001: Hardware-specific integer inference.
+- Tablebase knowledge distillation.
+- Computational memory and transposition reuse.
+- Cache-aware data structures.
+- ARM and WebAssembly optimization.
+
+Distinguish archival compression from resident memory and runtime bandwidth.
+
+Compare compressed architectures against directly trained smaller networks.
+
+Measure sustained performance, including mobile thermal behavior.
+
+Preserve numerical equivalence where an optimization claims to be bit-exact.
+
+### 7. Experimental Validation Ladder
+
+**Stage 1 — Smoke testing**
+
+Verify correctness, numerical parity, legal-state handling, deterministic behavior where applicable, and resource limits.
+
+Any unexplained correctness failure blocks advancement.
+
+**Stage 2 — Exploratory screening**
+
+Conduct short, controlled experiments using development data. Estimate computational overhead and directional decision improvement.
+
+Do not interpret small samples as conclusive Elo evidence.
+
+**Stage 3 — Locked holdout**
+
+Freeze parameters, models and acceptance criteria. Evaluate independent opening families, tactical structures, endgames and representative positions.
+
+No tuning on the locked holdout.
+
+**Stage 4 — Definitive competitive validation**
+
+Use separately authorized fixed-node and equal-wall-clock competition, paired reversed-color openings, confidence intervals, pentanomial statistics and prespecified sequential tests where appropriate.
+
+### 8. Experiment Registry
+
+Every experiment shall document:
+
+- Research identifier and hypothesis.
+- Scientific foundation.
+- Parent experiment and dependencies.
+- Frozen baseline.
+- Proposed intervention.
+- Computational budget.
+- Mathematical correctness requirements.
+- Training and test data.
+- Primary and secondary metrics.
+- Advance, revise and reject criteria.
+- Observed results and uncertainty.
+- Implementation and result commit hashes.
+- Final disposition.
+
+Preserve negative results and abandoned approaches.
+
+### 9. LOBE-NX Architectural Progression
+
+**LOBE-NX/A — Conservative**
+
+Unchanged NNUE inference architecture, decision-aware training, narrowly scoped learned ordering and search interventions.
+
+**LOBE-NX/B — Integrated**
+
+Shared neural representations, selectively activated auxiliary heads, adaptive evaluation and computational allocation.
+
+**LOBE-NX/C — Experimental**
+
+Incremental spectral and relational representations, compressed shared intelligence and unified adaptive computational control.
+
+No mechanism enters the integrated architecture solely because it is mathematically interesting.
+
+### 10. Development Sequence
+
+1. Continue N003 and N004 independently.
+2. Establish ISA-001 mathematical correctness.
+3. Extend VOC-001 and E050 experimental controls.
+4. Construct POL-001 offline ranking prototypes.
+5. Investigate GEO-001 relational features.
+6. Expand N011 gradient diagnostics.
+7. Evaluate COMP-001 and HPC-001.
+8. Integrate independently successful mechanisms into LOBE-NX/A.
+9. Test component interactions and architectural alternatives.
+10. Advance toward LOBE-NX/B and LOBE-NX/C only when supported by evidence.
+
+### 11. Resource Governance
+
+Preserve isolated research branches and frozen baselines.
+
+Prefer short exploratory batches of approximately five minutes. Maintain the existing four-worker offline research allocation and avoid competing computational workloads.
+
+Long training runs, large competitive experiments, production modifications and architectural integrations require separate authorization.
+
+### 12. Governing Scientific Standard
+
+An improvement is valuable only when it produces measurable decision benefit, computational savings or representational efficiency without unacceptable losses elsewhere.
+
+Mathematical elegance is a motivation for investigation, not a substitute for competitive evidence.
+
+Truth before elegance.
+
+Evidence before certainty.
+
+Intelligence before brute force.
+
+## **Where I would begin experimentally**
+
+I would establish the following division of work:
+
+| Project  | Initial deliverable                                             | Requires engine searches?     |
+| -------- | --------------------------------------------------------------- | ----------------------------- |
+| ISA-001  | Mathematical equivalence and incremental integer implementation | No                            |
+| GEO-001  | Compact geometric feature definitions                           | No                            |
+| VOC-001  | Counterfactual experiment specification                         | Not initially                 |
+| POL-001  | Offline candidate-ranking model                                 | Existing archives may suffice |
+| N011     | Gradient interference diagnostics                               | No new searches initially     |
+| COMP-001 | Parameter redundancy analysis                                   | No                            |
+| HPC-001  | Arithmetic and memory microbenchmarks                           | Not initially                 |
+
+This allows us to make meaningful progress without interrupting the existing neural training track.
+
+## **ISA-001: The first mathematical target**
+
+I would generalize our earlier pairwise interaction identity to support both positive and negative learned relationships.
+
+Let
+
+\\[ z=\sum\_{i=1}^{n}\phi_i,\qquad h=\sum\_{i=1}^{n}\phi_i\odot\phi_i. \\]
+
+Then define the relational channels:
+
+\\[ g=\frac12(z\odot z-h). \\]
+
+A signed weighted readout gives:
+
+\\[ E\_{\mathrm{ISA}}=w^\top g. \\]
+
+For an ordinary piece relocation, removing feature \\(a\\) and introducing feature \\(b\\), we can update:
+
+\\[ z'=z-\phi_a+\phi_b \\]
+
+\\[ h'=h-\phi_a^2+\phi_b^2 \\]
+
+where the squares are elementwise.
+
+This formulation permits exact incremental computation of the specified factorized interactions, subject to correct arithmetic and sufficient integer precision.
+
+It does not prove that those interactions encode useful chess knowledge. That is the subsequent learning experiment.
+
+### **ISA-001 proposed acceptance gates**
+
+**Mathematical equivalence**
+
+Zero discrepancies against explicit pairwise computation.
+
+**Incremental correctness**
+
+Zero discrepancies after legal moves, special moves and make/unmake operations.
+
+**Numerical safety**
+
+Proven integer bounds and verified quantized arithmetic.
+
+**Computational viability**
+
+Competitive latency and memory consumption against equivalent classical representations.
+
+**Representational usefulness**
+
+Independent evidence of improved consequential chess decisions before competitive integration.
+
+These are proposed acceptance gates, not completed tests.
+
+Ultimately, I see five central intelligence systems emerging from our research:
+
+| System   | Function                                    |
+| -------- | ------------------------------------------- |
+| NNUE     | Understand the position                     |
+| ISA      | Represent relationships economically        |
+| POL      | Identify promising moves                    |
+| VOC      | Determine which calculations are worthwhile |
+| COMP/HPC | Minimize the cost of intelligence           |
+
+**My ambition is to make these systems mutually reinforcing rather than computationally additive.** That is where our research into mathematics, compression and chess intelligence could converge into a genuinely differentiated engine.
+
+I would preserve the three original Deep Research reports and adopt the proposed `research2.md` as their operational companion. I have drafted the plan here but have not modified GitHub or launched experiments.
+
+♾️🔬🧠♟️❤️
+
+
+
+-------------------------------------------------------------------------------------------
+
 😂☕⛏️🔬🧠♟️❤️ I particularly like the emerging **LOBE-NX architecture**, because it provides a path from our current Stockfish experiments toward a more distinctive chess intelligence system.
 
 Based on the research summary you shared, I would expand my complementary development track in several directions. I would avoid duplicating your other assistant's neural training work and concentrate on mathematical representation, computational allocation and economical inference.
