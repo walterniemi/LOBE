@@ -32,7 +32,11 @@ V2 default --grading primary: force only different QUANTUM/additive choices.
 reserve their nominal cap, and completed searches charge actual nodes.
 No downloads, builds, training or automatic next experiment. Preview is
 read-only; --run records bounded, resumable search actions in the Arena.
-V1 state is not resumable in V2. Use a separate output directory.
+Live console: per-search depth, provisional score/PV, nodes, NPS, heartbeat,
+qualified checkpoint results, running comparisons, budget and next action.
+Each accepted batch includes a timestamped console log in its ZIP.
+Earlier source-pinned studies cannot resume with changed source. Use a new
+output directory (default oct008-study-v2-live), or retain the old commit.
 """
 import argparse
 from collections import Counter, defaultdict
@@ -47,6 +51,7 @@ import re
 import statistics
 import sys
 import time
+import threading
 import zipfile
 
 import chess
@@ -297,6 +302,7 @@ def make_plan(args, a, raw):
                     "Only legal non-evasion QUANTUM turns sampled; strata are pre-move feature proxies.",
                     "Cold 100K or 200ms replays are not equivalent to actual timed warm decisions.",
                     "Timed mode has a 1M-node safeguard; report cap hits separately.",
+                    "Live console observers add host-side measurement overhead; deep progress is provisional.",
                     "Node budget is an admission limit, not a hard engine-side cap; overshoot is charged.",
                     "Interrupted costs are unknown; their nominal cap is reserved for admission.",
                     "Missing/bounded/mate scores stay unresolved for numeric comparison.",
@@ -321,6 +327,208 @@ def engine(stack, a, arm, deep=False):
     e.configure(options)
     e.ping()
     return e
+
+
+PHASE_NAMES = ("DISCOVERY", "TIMED", "INTERACTION", "PLAYED/BASELINE",
+               "AUDIT", "FREE REFERENCE", "ABSOLUTE REFERENCE")
+
+
+class Console:
+    """Line-oriented PowerShell output and a per-batch plain-text log."""
+    def __init__(self):
+        self.file = None
+        self.path = None
+        self.lock = threading.Lock()
+
+    def attach(self, folder):
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+        self.path = folder / ("console-" + stamp + ".log")
+        self.file = self.path.open("x", encoding="utf-8", newline="\n")
+
+    def say(self, message):
+        with self.lock:
+            line = datetime.now().strftime("%H:%M:%S") + " | " + str(message)
+            print(line, flush=True)
+            if self.file is not None:
+                self.file.write(line + "\n")
+                self.file.flush()
+
+    def close(self):
+        with self.lock:
+            if self.file is not None:
+                self.file.close()
+                self.file = None
+
+
+def number(v):
+    return f"{v:,}" if type(v) is int else "?"
+
+
+def score_text(info):
+    if not info:
+        return "unreported"
+    bound = ("lower bound " if info.get("lowerbound") else
+             "upper bound " if info.get("upperbound") else "")
+    if info.get("mate") is not None:
+        return bound + f"mate {info['mate']:+d}"
+    if type(info.get("cp")) is int:
+        return bound + f"{info['cp']:+d} cp"
+    return "unreported"
+
+
+class LiveSearch:
+    """Observe the existing UCI iterator without modifying any search option,
+    game token, limit, root move, report or checkpoint qualification.
+
+    Heartbeats report the last observed UCI event, never estimated search
+    progress. The thread only reads copied telemetry; it never calls UCI.
+    """
+    def __init__(self, console, board, deep, cap):
+        self.console, self.board, self.deep, self.cap = console, board, deep, cap
+        self.start = time.monotonic()
+        self.last_emit = self.start
+        self.latest = {}
+        self.depth_seen = set()
+        self.stop = threading.Event()
+        self.guard = threading.Lock()
+        self.thread = threading.Thread(target=self.heartbeat, daemon=True)
+
+    def __enter__(self):
+        self.thread.start()
+        return self
+
+    def __exit__(self, *_):
+        self.stop.set()
+        self.thread.join()
+
+    def line(self, tag, info, elapsed):
+        depth = info.get("depth", "?")
+        nodes = info.get("nodes")
+        nps = info.get("nps")
+        pv = info.get("pv", [])
+        self.console.say(f"{tag} D{depth} | {score_text(info)} | "
+                         f"nodes={number(nodes)}/{self.cap:,} | "
+                         f"NPS={number(nps)} | {elapsed:.1f}s | "
+                         f"PV={' '.join(pv[:6]) or '-'} (provisional)")
+
+    def observe(self, info):
+        now = time.monotonic()
+        # Copy only displayed primitives; do not mutate the UCI information
+        # consumed by benchmark_runner.analyse().
+        copy = {k: info[k] for k in ("depth", "nodes", "nps", "lowerbound",
+                                      "upperbound") if k in info}
+        if "pv" in info:
+            copy["pv"] = [m.uci() for m in info["pv"]]
+        if "score" in info:
+            value = info["score"].pov(self.board.turn)
+            copy.update(cp=value.score(), mate=value.mate())
+            copy.setdefault("lowerbound", False)
+            copy.setdefault("upperbound", False)
+        with self.guard:
+            self.latest.update(copy)
+            depth = copy.get("depth")
+            scored = "score" in info and bool(info.get("pv"))
+            checkpoint = (self.deep and scored and depth in DEPTHS
+                          and depth not in self.depth_seen)
+            if checkpoint:
+                self.depth_seen.add(depth)
+            periodic = self.deep and scored and now-self.last_emit >= 5
+            if checkpoint or periodic:
+                self.last_emit = now
+                snapshot = dict(self.latest)
+            else:
+                snapshot = None
+        if snapshot is not None:
+            self.line("CHECKPOINT" if checkpoint else "SEARCH", snapshot, now-self.start)
+
+    def heartbeat(self):
+        while not self.stop.wait(1):
+            now = time.monotonic()
+            with self.guard:
+                if now-self.last_emit < 10:
+                    continue
+                self.last_emit = now
+                snapshot = dict(self.latest)
+            self.line("HEARTBEAT (last UCI event)", snapshot, now-self.start)
+
+
+class ObservedAnalysis:
+    """Delegate python-chess's context manager and iterator unchanged."""
+    def __init__(self, analysis, observer):
+        self.analysis, self.observer = analysis, observer
+        self.active = None
+
+    def __enter__(self):
+        self.active = self.analysis.__enter__()
+        return self
+
+    def __exit__(self, *args):
+        return self.analysis.__exit__(*args)
+
+    def __iter__(self):
+        for info in self.active:
+            self.observer.observe(info)
+            yield info
+
+    def wait(self):
+        return self.active.wait()
+
+
+class ObservedEngine:
+    """Minimal adapter for the existing benchmark_runner.analyse contract."""
+    def __init__(self, engine, observer):
+        self.engine, self.observer = engine, observer
+
+    def analysis(self, *args, **kwargs):
+        return ObservedAnalysis(self.engine.analysis(*args, **kwargs), self.observer)
+
+
+def show_comparison(console, label, result):
+    status = result["status"]
+    if status == "awaiting_choices":
+        return
+    if status == "identical":
+        console.say(f"  {label}: same move, relative gain 0 cp (no absolute grade implied)")
+        return
+    gaps = " / ".join("?" if x is None else f"{x:+d}" for x in result["gaps"])
+    flags = []
+    if result["stable_25cp"]:
+        flags.append("consistent >=25cp")
+    if result["converged"]:
+        flags.append("converged <=15cp drift")
+    if result["gap_range_cp"] is not None:
+        flags.append(f"range={result['gap_range_cp']}cp")
+    console.say(f"  {label}: {status}; D26/D28/D30 gaps {gaps} cp"
+                + (" | " + ", ".join(flags) if flags else ""))
+
+
+def show_progress(console, plan, states):
+    result = summary(plan, states)
+    counts = result["counts"]
+    metric = result["metrics"]["interaction"]
+    mean = metric["mean_signed_available_cp"]
+    mean_text = "n/a" if mean is None else f"{mean:+.1f} cp (available only)"
+    console.say(f"PROGRESS roots complete {result['completed']}/{result['planned']} | "
+                f"100K {counts['short_complete']}/{3*result['planned']} | "
+                f"D30 calls completed/attempted {counts['deep_complete']}/{counts['deep_attempted']} "
+                f"(CP-qualified {counts.get('deep_target_cp',0)})")
+    console.say(f"  interaction changed {metric['changed']}/{metric['choice_pairs_observed']} "
+                f"| qualified changes {metric['changed_qualified']} | "
+                f"+/-/0 {metric['positive']}/{metric['negative']}/{metric['zero']} | "
+                f"mean {mean_text}")
+    console.say(f"  nodes actual {result['actual_recorded_nodes']:,} | "
+                f"unknown-cost reserve {result['unknown_cost_nominal_reserve']:,} | "
+                f"remaining admission budget {result['remaining_admission_nodes']:,}")
+    item = schedule(plan, states)
+    if item is not None:
+        _, idx, task = item
+        phase, key, arm, move, cap = task
+        console.say(f"NEXT root {idx+1}/{len(states)} "
+                    f"[{plan['roots'][idx]['stratum']}] {PHASE_NAMES[phase]} {key} | "
+                    f"nominal cap {cap:,}")
+    else:
+        console.say("NEXT none; frozen task schedule complete (not all grades necessarily qualified)")
+    return result
 
 
 def canonical_hash(value):
@@ -699,6 +907,7 @@ def run(args,plan,raw):
     with lock.open("x",encoding="utf-8") as f:
         f.write("oct008-v2 "+str(folder)+"\n")
     status={"status":"error","accepted_plan":False}
+    console=Console()
     states=None
     try:
         folder.mkdir(parents=True,exist_ok=True)
@@ -714,7 +923,20 @@ def run(args,plan,raw):
                 f.write(raw)
             dump(manifest,plan)
         status["accepted_plan"]=True
+        console.attach(folder)
+        console.say(f"OCT-008 | {plan['parameters']['grading']} | "
+                    f"timed replay={plan['parameters']['timed']} | "
+                    f"{len(plan['games'])} games | {len(plan['roots'])} frozen roots")
+        console.say("Plan hash "+canonical_hash(plan)+" | output "+str(folder))
+        console.say("Strata: "+", ".join(f"{k}={v}" for k,v in
+                    Counter(r["stratum"] for r in plan["roots"]).items()))
+        if not plan["pool_counts"]["overlap"]:
+            console.say("WARNING: no overlap roots; primary root-overlap hypothesis not exercised")
+        console.say(f"Budget {plan['parameters']['node_budget']:,} nodes; "
+                    f"maximum {args.max_searches} search actions this invocation; "
+                    "soft admission deadline 240s")
         states=read_states(plan,folder)
+        show_progress(console,plan,states)
         # Unknown prior cost is never silently dropped; explicit retries keep
         # the nominal reserve in accounting and may exhaust the frozen budget.
         if any(a["status"]=="pending" for st in states for a in st["attempts"]):
@@ -745,40 +967,68 @@ def run(args,plan,raw):
                 charge=accounting(states)["admission_charge"]
                 if charge+cap>plan["parameters"]["node_budget"]:
                     stop="budget_blocked"
+                    console.say(f"BUDGET BLOCK: {key} needs {cap:,} reserved nodes; "
+                                f"{plan['parameters']['node_budget']-charge:,} remain")
                     break
                 path=folder/(row["id"]+".json")
                 board=replay(row)
                 deep=phase>=2
                 ek=(arm,deep)
                 if ek not in engines:
+                    console.say(f"STARTUP {arm}, hash={512 if deep else 32} MiB; verifying assets")
                     # Recheck before process startup; keep external assets immutable.
                     for name in (arm,"net","small_net"):
                         if file_sha(Path(plan["assets"][name]["path"]))!=plan["assets"][name]["sha256"]:
                             raise ValueError("asset changed during run: "+name)
                     engines[ek]=engine(stack,plan["assets"],arm,deep)
+                    console.say(f"READY {arm} | {engines[ek].id.get('name','unknown')}")
                 attempt=dict(phase=phase,key=key,arm=arm,forced_move=move,
                              status="pending",nominal_nodes=cap)
                 state["attempts"].append(attempt)
                 dump(path,state)
-                print(row["id"][:12],row["stratum"],key,flush=True)
-                e=engines[ek]
-                if deep:
-                    report=limited_search(e,board,move,30,DEEP_NODES)
-                else:
-                    limit=(chess.engine.Limit(time=TIMED_SECONDS,nodes=TIMED_NODE_CAP)
-                           if phase==1 else chess.engine.Limit(nodes=SHORT_NODES))
-                    report=analyse(e,board,limit,iterations=True)
+                console.say(f"START {i+1}/{args.max_searches} | root {idx+1}/{len(states)} "
+                            f"{row['id'][:12]} [{row['stratum']}] | {PHASE_NAMES[phase]} "
+                            f"{key} | mover={'White' if board.turn else 'Black'} | "
+                            f"played={row['played']} | cap={cap:,}")
+                flags=[m for m,v in row["feature_moves"].items() if v=="11"]
+                if flags:
+                    console.say("  overlap candidate(s): "+", ".join(flags))
+                with LiveSearch(console,board,deep,cap) as live:
+                    e=ObservedEngine(engines[ek],live)
+                    if deep:
+                        report=limited_search(e,board,move,30,DEEP_NODES)
+                    else:
+                        limit=(chess.engine.Limit(time=TIMED_SECONDS,nodes=TIMED_NODE_CAP)
+                               if phase==1 else chess.engine.Limit(nodes=SHORT_NODES))
+                        report=analyse(e,board,limit,iterations=True)
                 validate_report(report,board,task)
                 state["results"][key]=report
                 attempt.update(status="complete",nodes=report["nodes"],
                                report_sha256=canonical_hash(report))
                 dump(path,state)
                 completed_this_call+=1
+                console.say(f"DONE {key} | best={report['move']} | "
+                            f"nodes={report['nodes']:,} | elapsed={report['elapsed_seconds']:.3f}s | "
+                            f"NPS={number(report.get('nps'))} | achieved D{report.get('depth')}")
+                if deep:
+                    for d in DEPTHS:
+                        ck=report["checkpoints"][str(d)]
+                        console.say(f"  D{d}: {ck['status']} | {score_text(ck.get('report'))}")
+                else:
+                    console.say("  short score: "+score_text(report)+" (not a deep grade)")
+                current=row_result(row,state,plan)
+                for label in ("interaction","actual_vs_sf","quantum_vs_sf","interaction_timed"):
+                    if label in current:
+                        show_comparison(console,label,current[label])
+                show_progress(console,plan,states)
             if schedule(plan,states) is None:
                 stop="complete"
         status.update(status=stop,searches_completed_this_call=completed_this_call)
+        console.say(f"BATCH STOP: {stop} | {completed_this_call} searches | "
+                    f"{time.monotonic()-started:.1f}s since search phase began")
     except BaseException as exc:
         status.update(status="error",error_type=type(exc).__name__,error=str(exc))
+        console.say(f"ERROR {type(exc).__name__}: {exc}")
         raise
     finally:
         try:
@@ -786,27 +1036,40 @@ def run(args,plan,raw):
                 # Rebuild summary from durable records, not possibly unflushed memory.
                 try:
                     durable=read_states(plan,folder)
-                    result=summary(plan,durable)
+                    result=show_progress(console,plan,durable)
                     dump(folder/"summary.json",result)
-                    print(json.dumps({k:v for k,v in result.items()
-                                      if k not in ("rows","strata")},indent=2),flush=True)
+                    console.say("Saved summary.json (full metrics and per-root details)")
                     status["summary_current"]=True
                 except Exception as exc:
                     status.update(summary_current=False,summary_error=str(exc))
+                    console.say("WARNING summary unavailable: "+str(exc))
                 stamp=datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
                 bundle=folder.parent/("oct008-v2-"+stamp+".zip")
+                console.say("Archive: "+str(bundle))
+                if status["status"] in ("batch_limit","soft_deadline"):
+                    console.say("Resume using the identical command and frozen settings.")
+                elif status["status"]=="budget_blocked":
+                    console.say("Frozen admission budget exhausted; no automatic increase.")
+                elif status["status"]=="error":
+                    console.say("Inspect the error and pending attempt before any explicit retry.")
+                console.close()
                 with zipfile.ZipFile(bundle,"x",compression=zipfile.ZIP_DEFLATED) as z:
                     z.writestr("run-status.json",json.dumps(status,allow_nan=False))
                     paths=[folder/"plan.json",folder/"games.pgn",
                            *(folder/(row["id"]+".json") for row in plan["roots"])]
                     if status.get("summary_current"):
                         paths.append(folder/"summary.json")
+                    if console.path is not None:
+                        paths.append(console.path)
                     for path in paths:
                         if path.is_file():
                             z.write(path,path.name)
                 print("Upload:",bundle,flush=True)
         finally:
-            lock.unlink()
+            try:
+                console.close()
+            finally:
+                lock.unlink()
 
 
 def main():
@@ -815,7 +1078,7 @@ def main():
     p.add_argument("--assets",required=True,type=Path)
     p.add_argument("--quantum-name",default="QUANTUM")
     p.add_argument("--stockfish-name",default="Stockfish19")
-    p.add_argument("--out",type=Path,default=ARENA/"oct008-study-v2")
+    p.add_argument("--out",type=Path,default=ARENA/"oct008-study-v2-live")
     p.add_argument("--grading",choices=("primary","paired","reference"),default="primary")
     p.add_argument("--audit-played",type=int,default=0)
     p.add_argument("--timed",action="store_true",help="additional 200ms cold replay with node safeguard")
@@ -831,6 +1094,7 @@ def main():
         p.error("nonnegative audit count and positive node budget required")
     if a.retry_interrupted and not a.run:
         p.error("--retry-interrupted requires --run")
+    print("OCT-008 | reading PGN, validating binary and NNUE hashes...",flush=True)
     raw=a.pgn.read_bytes()
     plan=make_plan(a,assets(a.assets.resolve()),raw)
     print(json.dumps(dict(schema=SCHEMA,games=len(plan["games"]),pools=plan["pool_counts"],
