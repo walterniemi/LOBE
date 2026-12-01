@@ -1,0 +1,56 @@
+{
+  "schema": "lobe-octet-engine-v1",
+  "id": "LOBE-03",
+  "name": "KRAKEN",
+  "common": "../common.json",
+  "version": "0.1-design",
+  "hypothesis": "Moderately greater quiet-pawn threat priority improves discovery of consequential threats before a short search expires.",
+  "control": "M384 and M320; compare only on common opening pairs and same hardware.",
+  "primary_metric": "Early leader discovery, qualified sibling ranking, harmful changes and equal-time score.",
+  "initial": {
+    "id": "M448",
+    "status": "patch_available_unverified",
+    "source": {
+      "path": "research/engine/patches/E048-M448.patch",
+      "git_blob_sha": "e6405d0a18ab28c28d192aacaae4ddac58e2a132"
+    },
+    "upstream_commit": "edb0d9db6731067ec50ce619ff372b463bc4dd5d",
+    "weights": {
+      "promotion": 448,
+      "attack": 448,
+      "interaction": 0
+    },
+    "predicates": {
+      "promotion": "original_seventh_proxy",
+      "attack": "major_attack"
+    },
+    "scope": "quiet normal pawn move ordering only"
+  },
+  "variations": [
+    {
+      "id": "M416",
+      "status": "proposed_not_implemented",
+      "weights": {
+        "promotion": 416,
+        "attack": 416,
+        "interaction": 0
+      },
+      "hypothesis": "Intermediate intensity."
+    },
+    {
+      "id": "M480",
+      "status": "proposed_not_implemented",
+      "weights": {
+        "promotion": 480,
+        "attack": 480,
+        "interaction": 0
+      },
+      "hypothesis": "Higher intensity without changing features."
+    },
+    {
+      "id": "KRAKEN-N004-RANK",
+      "status": "proposed_not_implemented",
+      "hypothesis": "Conditional future uniform sibling-ranking NNUE successor; same architecture and frozen accepted dataset. Needs training/export/native parity."
+    }
+  ]
+}

@@ -1,0 +1,74 @@
+{
+  "schema": "lobe-octet-engine-v1",
+  "id": "LOBE-08",
+  "name": "QUANTUM",
+  "common": "../common.json",
+  "version": "0.1-design",
+  "hypothesis": "A classical nonlinear interaction between two binary features can improve ordering relative to additive weights.",
+  "control": "M384 (same both-active bonus), E020-D (same individual weights, zero interaction), E020-G negative-interaction control. No quantum computation claim.",
+  "primary_metric": "Four feature strata (00/01/10/11), interaction contrast, signed ranking and runtime cost.",
+  "initial": {
+    "id": "QIMO",
+    "status": "patch_available_unverified",
+    "source": {
+      "path": "research/engine/patches/E020-E-qimo.patch",
+      "git_blob_sha": "972700c34e37380ea078cdc1267dbda18b0f6e4e"
+    },
+    "upstream_commit": "edb0d9db6731067ec50ce619ff372b463bc4dd5d",
+    "weights": {
+      "promotion": 256,
+      "attack": 256,
+      "interaction": 256
+    },
+    "predicates": {
+      "promotion": "original_seventh_proxy",
+      "attack": "major_attack"
+    },
+    "scope": "quiet normal pawn move ordering only"
+  },
+  "variations": [
+    {
+      "id": "QIMO-D",
+      "status": "patch_available_unverified",
+      "weights": {
+        "promotion": 256,
+        "attack": 256,
+        "interaction": 0
+      },
+      "patch": {
+        "path": "research/engine/patches/E020-D-additive.patch",
+        "git_blob_sha": "2468aadf62f11fe7ba247388f70d50ca5489544f"
+      },
+      "hypothesis": "Isolate interaction from single-feature weights."
+    },
+    {
+      "id": "QIMO-G",
+      "status": "patch_available_unverified",
+      "weights": {
+        "promotion": 256,
+        "attack": 256,
+        "interaction": -256
+      },
+      "patch": {
+        "path": "research/engine/patches/E020-G-destructive.patch",
+        "git_blob_sha": "9e9c4acfc752273ae4565dce551d539f16907d3f"
+      },
+      "hypothesis": "Negative interaction control; not assumed stronger."
+    },
+    {
+      "id": "QIMO-I128",
+      "status": "proposed_not_implemented",
+      "weights": {
+        "promotion": 256,
+        "attack": 256,
+        "interaction": 128
+      },
+      "hypothesis": "Smaller positive interaction."
+    },
+    {
+      "id": "QUANTUM-ISA-R8",
+      "status": "proposed_not_implemented",
+      "hypothesis": "Conditional signed rank-8 relational model; compare ordinary factorized/product-pooling controls at matched bytes and cycles."
+    }
+  ]
+}

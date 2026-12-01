@@ -1,0 +1,62 @@
+{
+  "schema": "lobe-octet-roster-v1",
+  "common": "common.json",
+  "engines": [
+    {
+      "id": "LOBE-01",
+      "name": "MAGNITUDE",
+      "folder": "magnitude",
+      "configuration": "magnitude/engine.json",
+      "initial_variant": "M384"
+    },
+    {
+      "id": "LOBE-02",
+      "name": "VELOCITY",
+      "folder": "velocity",
+      "configuration": "velocity/engine.json",
+      "initial_variant": "M320"
+    },
+    {
+      "id": "LOBE-03",
+      "name": "KRAKEN",
+      "folder": "kraken",
+      "configuration": "kraken/engine.json",
+      "initial_variant": "M448"
+    },
+    {
+      "id": "LOBE-04",
+      "name": "TITAN",
+      "folder": "titan",
+      "configuration": "titan/engine.json",
+      "initial_variant": "M512"
+    },
+    {
+      "id": "LOBE-05",
+      "name": "KHEPRI",
+      "folder": "khepri",
+      "configuration": "khepri/engine.json",
+      "initial_variant": "P384"
+    },
+    {
+      "id": "LOBE-06",
+      "name": "SENTINEL",
+      "folder": "sentinel",
+      "configuration": "sentinel/engine.json",
+      "initial_variant": "A384"
+    },
+    {
+      "id": "LOBE-07",
+      "name": "NEXUS",
+      "folder": "nexus",
+      "configuration": "nexus/engine.json",
+      "initial_variant": "PA384"
+    },
+    {
+      "id": "LOBE-08",
+      "name": "QUANTUM",
+      "folder": "quantum",
+      "configuration": "quantum/engine.json",
+      "initial_variant": "QIMO"
+    }
+  ]
+}
