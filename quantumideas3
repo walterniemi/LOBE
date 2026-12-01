@@ -1,0 +1,783 @@
+# **LOBE — Next development and experimental roadmap**
+
+I have checked the latest committed [LOBE research branch](https://github.com/walterniemi/LOBE/tree/research/stockfish-e000?utm_source=chatgpt.com), including the experimental protocol, E020 specification, comparison runner and E017 specification.
+
+We have reached a point where I would organize development into **three parallel objectives:**
+
+- **Validation:** establish whether Magnitude genuinely improves Stockfish.
+- **Parameter intelligence:** discover better tactical feature weights.
+- **Search intelligence:** discover better ways to allocate computation.
+
+I would keep our advanced quantum mathematical research in reserve while developing these three objectives.
+
+## **1. Development priorities**
+
+**01**
+
+**Freeze and archive Magnitude**
+
+Preserve the winning configuration, binaries and experimental evidence.
+
+Immediate
+
+**02**
+
+**Independent Magnitude validation**
+
+Fresh openings, larger tournaments and statistical confirmation.
+
+Immediate
+
+**03**
+
+**Search efficiency telemetry**
+
+Discover why Magnitude changes Stockfish's decisions.
+
+Next
+
+**04**
+
+**Magnitude coefficient optimization**
+
+Controlled symmetric and asymmetric parameter tests.
+
+After confirmation
+
+**05**
+
+**E025 — Warm search memory**
+
+Reuse relevant computation across game moves.
+
+Independent experiment
+
+**06**
+
+**E003 — Threat persistence**
+
+Preserve and reassess previously discovered tactical threats.
+
+Later
+
+**07**
+
+**E017 — Search trajectory prediction**
+
+Predict consequential search errors using existing telemetry.
+
+Later
+
+**08**
+
+**E018 — Adaptive computational reflex**
+
+Selectively redirect search effort within the existing budget.
+
+Later
+
+The current GitHub specification still records E020's full comparative engine tests as pending. Your locally completed tournaments therefore need to be incorporated into the research evidence before we move much further.
+
+# **2. First experiment — independently validate Magnitude**
+
+Do not change Magnitude's existing scoring function:
+
+\\[ M(x,y)=384x+384y \\]
+
+We want to determine whether its observed +26.11 Elo performance survives independent testing.
+
+### **Test 1A — Preserve the experimental configuration**
+
+From your existing PowerShell arena environment:
+
+```
+cd C:\Users\walte\chessprogram\LOBE-Arena
+
+Get-FileHash .\lobe-magnitude.exe -Algorithm SHA256
+Get-FileHash .\stockfish-e000.exe -Algorithm SHA256
+Get-FileHash .\UHO_Lichess_4852_v1.epd -Algorithm SHA256
+```
+
+Also preserve the NNUE hash, compiler version, build flags, source commit, patch and complete tournament records.
+
+### **Test 1B — Correctness verification**
+
+Run perft on both engines.
+
+| Position          | Depth | Expected nodes |
+| ----------------- | ----- | -------------- |
+| Starting position | 1     | 20             |
+| Starting position | 2     | 400            |
+| Starting position | 3     | 8,902          |
+| Starting position | 4     | 197,281        |
+| Starting position | 5     | 4,865,609      |
+| Kiwipete          | 3     | 97,862         |
+| Kiwipete          | 4     | 4,085,603      |
+
+For example:
+
+```
+@(
+    "position startpos"
+    "go perft 5"
+    "quit"
+) | .\lobe-magnitude.exe
+```
+
+Both engines should return identical correct results. Perft checks move generation; separate legality, UCI and stop-handling tests are still necessary.
+
+### **Test 1C — Prepare genuinely fresh openings**
+
+Create an independent opening book:
+
+```
+UHO_Magnitude_Holdout.epd
+```
+
+Exclude the openings used in all previous discovery tournaments. Deduplicate equivalent positions and, where possible, separate closely related opening families.
+
+Simply changing the random seed is not sufficient to guarantee independent openings.
+
+### **Test 1D — Statistical confirmation**
+
+I would use Fastchess's Sequential Probability Ratio Test (SPRT), which is also the general statistical approach employed by Stockfish's Fishtest infrastructure.&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://official-stockfish.github.io\&sz=32)
+
+Stockfish Docs+1
+
+
+
+First verify the options supported by your installed Fastchess executable:
+
+```
+.\fastchess\fastchess-windows-x86-64\fastchess.exe -help
+```
+
+Then, after approving the computational budget, run:
+
+```
+.\fastchess\fastchess-windows-x86-64\fastchess.exe `
+-engine cmd=lobe-magnitude.exe name=LOBE-Magnitude dir=. `
+-engine cmd=stockfish-e000.exe name=Stockfish19 dir=. `
+-each proto=uci tc=10+0.1 option.Threads=1 option.Hash=32 `
+-openings file=UHO_Magnitude_Holdout.epd format=epd order=sequential `
+-rounds 2000 -games 2 -repeat `
+-concurrency 4 `
+-sprt elo0=0 elo1=10 alpha=0.05 beta=0.05 model=logistic `
+-ratinginterval 20 `
+-pgnout file=E020-F-Confirmation.pgn nodes=true nps=true seldepth=true
+```
+
+The proposed SPRT bounds are 0 and +10 logistic Elo, with a maximum of 4,000 games. Fastchess supports these settings and additional PGN telemetry in its documented interface, although your installed version must be checked.&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://github.com\&sz=32)
+
+GitHub+1
+
+
+
+| SPRT outcome                                            | Decision                             |
+| ------------------------------------------------------- | ------------------------------------ |
+| Accept upper hypothesis                                 | Advance Magnitude                    |
+| Accept lower hypothesis                                 | Do not claim improvement; reassess   |
+| Reach game limit without conclusion                     | Report inconclusive                  |
+| Crashes, illegal moves or configuration inconsistencies | Investigate before accepting results |
+
+This does not require playing all 4,000 games. SPRT can terminate earlier when its evidence threshold is reached.
+
+Do not stop simply because Magnitude happens to be ahead.
+
+# **3. Second experiment — investigate search efficiency**
+
+**This is the first substantial new C++ development I would undertake.**
+
+We have evidence that Magnitude changes Stockfish's behavior. We now want to discover the mechanism.
+
+### **What happens inside the search?**
+
+Conceptual illustration, not measured Stockfish or Magnitude search trees.
+
+### **Extend F003 — Internal Search Telemetry**
+
+I would create the following files within the research environment:
+
+```
+research/engine/
+├── telemetry/
+│   ├── search_metrics.h
+│   ├── search_metrics.cpp
+│   ├── analyze_search_metrics.py
+│   └── compare_search_efficiency.py
+├── patches/
+│   └── F003-search-efficiency.patch
+└── results/
+    └── search-telemetry/
+```
+
+These are proposed additions to the existing F003 infrastructure, not new experiment identifiers.
+
+### **Measurements to collect**
+
+| Metric                           | Importance |
+| -------------------------------- | ---------- |
+| First-move beta cutoffs          | Very high  |
+| Moves searched before cutoff     | Very high  |
+| Promotion feature activations    | Very high  |
+| Major-piece attack activations   | Very high  |
+| Simultaneous feature activations | High       |
+| LMR searches and re-searches     | High       |
+| TT hits and cutoffs              | High       |
+| Principal variation changes      | High       |
+| NNUE evaluation calls            | High       |
+| Actual search depth              | High       |
+| Nodes and elapsed time           | Essential  |
+
+### **Suggested C++ structure**
+
+`search_metrics.h`
+
+```
+#pragma once
+
+#include <cstdint>
+
+namespace LobeResearch {
+
+struct SearchMetrics {
+    uint64_t nodes = 0;
+
+    uint64_t betaCutoffs = 0;
+    uint64_t firstMoveCutoffs = 0;
+    uint64_t searchedMovesAtCutoffs = 0;
+
+    uint64_t promotionOnly = 0;
+    uint64_t attackOnly = 0;
+    uint64_t bothFeatures = 0;
+    uint64_t neitherFeature = 0;
+
+    uint64_t lmrSearches = 0;
+    uint64_t lmrResearches = 0;
+
+    uint64_t ttHits = 0;
+    uint64_t ttCutoffs = 0;
+
+    uint64_t nnueCalls = 0;
+
+    void reset() noexcept {
+        *this = SearchMetrics{};
+    }
+
+    void recordCutoff(
+        unsigned searchedMoves
+    ) noexcept {
+        ++betaCutoffs;
+        searchedMovesAtCutoffs += searchedMoves;
+
+        if (searchedMoves == 1)
+            ++firstMoveCutoffs;
+    }
+
+    void recordFeatures(
+        bool promotion,
+        bool attack
+    ) noexcept {
+        if (promotion && attack)
+            ++bothFeatures;
+        else if (promotion)
+            ++promotionOnly;
+        else if (attack)
+            ++attackOnly;
+        else
+            ++neitherFeature;
+    }
+};
+
+}
+```
+
+This is an initial header design, not a complete Stockfish patch.
+
+Integrate counters into the relevant diagnostic versions of `search.cpp` and `movepick.cpp`. Keep them in per-worker state, reset them at the beginning of each root search, and export aggregated statistics after the search completes.
+
+Do not print individual events for every node.
+
+Use a compile-time flag:
+
+```
+#ifdef LOBE_SEARCH_TELEMETRY
+    metrics.recordFeatures(
+        passedSeventh,
+        attacksMajor
+    );
+#endif
+```
+
+When the flag is disabled, the release build should contain no telemetry operations.
+
+For the baseline diagnostic build, evaluate the same feature predicates without adding any ordering bonus.
+
+### **Mathematical performance measurements**
+
+**First-move cutoff rate:**
+
+\\[ C_1= \frac{N\_{\text{first-move cutoffs}}} {N\_{\text{beta cutoffs}}} \\]
+
+**Average moves searched before cutoff:**
+
+\\[ \bar M= \frac{\sum M\_{\text{cutoff}}} {N\_{\text{beta cutoffs}}} \\]
+
+**LMR re-search rate:**
+
+\\[ R\_{\text{LMR}}= \frac{N\_{\text{LMR re-searches}}} {N\_{\text{LMR searches}}} \\]
+
+Define searched moves consistently: count actual searched moves, not merely generated or ordered moves. Report cutoff statistics separately from TT cutoffs and stratify by node type and depth.
+
+### **Test matrix**
+
+| Engine      | 50K nodes | 100K nodes | 250K nodes | 500K nodes |
+| ----------- | --------- | ---------- | ---------- | ---------- |
+| Stockfish A | Test      | Test       | Test       | Test       |
+| Magnitude F | Test      | Test       | Test       | Test       |
+
+Use approximately 100 independent positions initially.
+
+The objective is to discover whether Magnitude finds important information earlier and reduces unnecessary exploration.
+
+# **4. Third experiment — Magnitude coefficient optimization**
+
+Once Magnitude has completed independent validation, investigate its parameter landscape.
+
+I would generalize the scoring header already present in E020.
+
+\\[ S(x,y)=\alpha x+\beta y+\gamma xy \\]
+
+Magnitude fixes \\(\gamma=0\\).
+
+We should retain this general structure for experimentation while initially optimizing only the two additive coefficients.
+
+### **Suggested C++ scoring kernel**
+
+```
+#pragma once
+
+namespace LobeResearch {
+
+template<int PromotionWeight,
+         int AttackWeight,
+         int InteractionWeight = 0>
+constexpr int tacticalBonus(
+    bool promotion,
+    bool attack
+) noexcept {
+    return PromotionWeight * int(promotion)
+         + AttackWeight * int(attack)
+         + InteractionWeight
+             * int(promotion && attack);
+}
+
+static_assert(
+    tacticalBonus<384, 384>(true, true) == 768
+);
+
+static_assert(
+    tacticalBonus<384, 384>(true, false) == 384
+);
+
+static_assert(
+    tacticalBonus<384, 384>(false, false) == 0
+);
+
+}
+```
+
+For the frozen Magnitude configuration:
+
+```
+m.value += LobeResearch::tacticalBonus<384, 384>(
+    passedSeventh,
+    attacksMajor
+);
+```
+
+Compile-time coefficients allow the compiler to specialize each configuration without introducing runtime parameter-management overhead.
+
+Reuse the existing E020 `qimo.h` and truth-table tests wherever possible rather than creating duplicate scoring mechanisms.
+
+## **Stage A — Symmetric coefficient scaling**
+
+### **Magnitude scaling laboratory**
+
+**Individual feature weight**
+
+# **384**
+
+0
+
+384
+
+768
+
+Neither
+
+0
+
+Promotion only
+
+384
+
+Attack only
+
+384
+
+Both
+
+768
+
+Proposed scoring expression
+
+\\[ 384x+384y \\]
+
+Reset to MagnitudeIllustrates ordering points only, not predicted chess strength.
+
+I would start with just two additional builds.
+
+| Build         | Promotion | Attack  | Interaction |
+| ------------- | --------- | ------- | ----------- |
+| Lower         | 256       | 256     | 0           |
+| **Magnitude** | **384**   | **384** | **0**       |
+| Higher        | 512       | 512     | 0           |
+
+We already have the 256/256 Additive configuration, so that leaves only **one genuinely new engine build** for this initial comparison.
+
+If the results warrant finer exploration, then introduce 320 and 448.
+
+## **Stage B — Asymmetric coefficients**
+
+### **Magnitude parameter space**
+
+Colored points are existing configurations. Grey points are proposed configurations. No measured Elo surface is implied.
+
+The first asymmetric comparisons should be:
+
+| Variant            | Promotion | Attack |
+| ------------------ | --------- | ------ |
+| Frozen Magnitude   | 384       | 384    |
+| Promotion emphasis | 384       | 256    |
+| Attack emphasis    | 256       | 384    |
+
+This isolates one coefficient at a time.
+
+Only introduce more configurations if the results justify them. Select candidates using development positions and openings, not the frozen confirmation set.
+
+# **5. Fourth experiment — E025 Warm Search Memory**
+
+This remains one of my favorite practical opportunities for LOBE.
+
+Our previously inspected `local-engine.mjs` sends `ucinewgame` before every move search.
+
+Instead of repeatedly discarding search state, we should test retaining useful information within an ongoing game.
+
+**Current cold search**
+
+Move 1
+
+Reset memory
+
+Move 2
+
+Reset memory
+
+Move 3
+
+Reset memoryRepeated state resets
+
+**Proposed warm search**
+
+Move 1
+
+Retain memory
+
+Move 2
+
+Retain memory
+
+Move 3
+
+Retain memoryReset for unrelated games
+
+### **Proposed application-side code**
+
+This is the core session-management logic I would integrate into the existing serialized UCI service.
+
+```
+let activeGameId = null;
+let previousHistory = null;
+
+function requiresReset(gameId, moves) {
+    if (!gameId || gameId !== activeGameId)
+        return true;
+
+    if (!previousHistory)
+        return true;
+
+    if (moves.length < previousHistory.length)
+        return true;
+
+    return previousHistory.some(
+        (move, i) => moves[i] !== move
+    );
+}
+
+function rememberGame(gameId, moves) {
+    activeGameId = gameId;
+    previousHistory = [...moves];
+}
+```
+
+Inside the serialized search operation:
+
+```
+const reset = requiresReset(gameId, moves);
+
+await waitFor(
+    line => line === "readyok"
+        ? true
+        : undefined,
+    () => {
+        if (reset)
+            worker.postMessage("ucinewgame");
+
+        worker.postMessage("isready");
+    }
+);
+```
+
+Record the successful search's session state with `rememberGame()` after receiving a valid result.
+
+Additional resets must occur when required by configuration changes, engine failures or new puzzle sessions. This is a conservative prototype, not a complete replacement for the existing service.
+
+### **E025 comparative test**
+
+| Configuration | Engine    | Search state    |
+| ------------- | --------- | --------------- |
+| A-Cold        | Stockfish | Reset each move |
+| A-Warm        | Stockfish | Retained        |
+| F-Cold        | Magnitude | Reset each move |
+| F-Warm        | Magnitude | Retained        |
+
+This factorial comparison separates the effect of Magnitude from the effect of warm search memory.
+
+Test actual sequential game histories, not unrelated FEN positions. Standard engine tournaments generally retain state across moves already, so a custom cold-reset control is required to isolate the application behavior.
+
+### **Measurements**
+
+- Move quality at 50, 100, 200 and 500 ms.
+- TT reuse and useful search history.
+- Nodes to discovery of strong moves.
+- End-to-end response latency.
+- Memory consumption.
+- Actual iPhone performance.
+
+Warm memory might improve the customer-facing LOBE engine even if it produces no additional advantage over ordinary Stockfish tournament behavior.
+
+# **6. Fifth experiment — improve E017 data collection**
+
+We already have substantial PGN and search trajectory data.
+
+Rather than introduce a neural predictor immediately, I would improve the existing Python benchmark infrastructure.
+
+The current `benchmark_runner.py` records engine-reported timing, but E017 would benefit from timestamps measured using a monotonic host clock.
+
+Add the following when collecting each scored UCI event:
+
+```
+search_start_ns = time.perf_counter_ns()# Within the existing UCI analysis loop:line = scored_line(info, board.turn)line["host_elapsed_ms"] = (    time.perf_counter_ns() - search_start_ns) / 1_000_000
+```
+
+Record the start before the analysis request to measure end-to-end time, including reset and transport. If studying internal engine time separately, also record the actual `go` dispatch timestamp.
+
+### **Initial prediction variables**
+
+| Variable                              | Purpose                                    |
+| ------------------------------------- | ------------------------------------------ |
+| Best-move changes                     | Identify unstable decisions                |
+| Evaluation oscillation                | Identify unstable search evidence          |
+| PV replacement                        | Identify changing tactical interpretations |
+| Time to first reported reference move | Measure discovery efficiency               |
+| Time to stable move selection         | Measure recovery                           |
+| Score bounds                          | Distinguish incomplete evidence            |
+| Nodes consumed                        | Quantify computational allocation          |
+
+Initially compare simple threshold rules and a small logistic regression model.
+
+The target should be deeper-reference regret, not merely whether the shallow evaluation fluctuates.
+
+Train and test on separate game families, and never expose future search information to the predictor.
+
+# **7. Sixth experiment — adaptive tactical coefficients**
+
+Only after static optimization and mechanism analysis would I introduce search-state-dependent weights.
+
+\\[ S(m,s)=\alpha(s)x+\beta(s)y \\]
+
+Where \\(s\\) represents the available search state.
+
+An initial implementation could be extremely inexpensive:
+
+```
+struct TacticalWeights {
+    int promotion;
+    int attack;
+};
+
+constexpr TacticalWeights selectWeights(
+    bool endgame
+) noexcept {
+    return endgame
+        ? TacticalWeights{512, 256}
+        : TacticalWeights{384, 384};
+}
+```
+
+These numbers are illustrative hypotheses—not optimized weights.
+
+We would compare this against frozen Magnitude and the best validated static model.
+
+| Possible context        | Potential adjustment     |
+| ----------------------- | ------------------------ |
+| Pawn-heavy endgame      | Promotion emphasis       |
+| Tactical middlegame     | Attack emphasis          |
+| Low remaining depth     | Adjust ordering priority |
+| High search instability | Selective verification   |
+| Ordinary position       | Default static weights   |
+
+This is the first transition from parameter intelligence toward contextual search intelligence.
+
+Do not introduce multiple contextual rules simultaneously.
+
+# **8. Build a proper LOBE research analytics system**
+
+We are accumulating enough data that manually interpreting every tournament is becoming inefficient.
+
+I would develop the following Python tools:
+
+| Script                      | Responsibility                                     |
+| --------------------------- | -------------------------------------------------- |
+| `freeze_experiment.py`      | Generate reproducibility manifests and hashes      |
+| `validate_pgn.py`           | Check legal moves, results and opening pairs       |
+| `prepare_holdout.py`        | Exclude previously used openings and deduplicate   |
+| `paired_statistics.py`      | W/D/L, pentanomial counts and confidence intervals |
+| `analyze_search_metrics.py` | Compare internal search behavior                   |
+| `coefficient_screen.py`     | Manage controlled parameter configurations         |
+| `trajectory_features.py`    | Extract E017 predictive variables                  |
+| `experiment_report.py`      | Generate standardized comparative reports          |
+
+These tools would extend the existing F001–F004 and F006 infrastructure.
+
+Reuse the existing benchmark runner rather than rebuilding it from scratch.
+
+### **The proposed research pipeline**
+
+**Stockfish A + Frozen Magnitude F**
+
+Permanent reference engines
+
+**Parameter tests**
+
+Static coefficients
+
+**Search tests**
+
+Memory and allocation
+
+**Independent chess-position screening**
+
+Correctness · Regret · Nodes · Latency
+
+**Competitive validation**
+
+Paired openings · SPRT · Elo
+
+**Validated LOBE engine**
+
+Native C++ → WASM → Customer hardware
+
+# **9. Your development checklist**
+
+### **Operation Christmas Gambit — next stage**
+
+0/13
+
+Preserve and hash Magnitude binaries
+
+Immediate
+
+Archive all Triple Crown and Stockfish PGNs
+
+Immediate
+
+Run complete perft and UCI tests
+
+Immediate
+
+Prepare fresh independent opening book
+
+Immediate
+
+Run Magnitude statistical confirmation
+
+Validation
+
+Implement F003 search efficiency counters
+
+C++
+
+Implement paired statistics and telemetry analysis
+
+Python
+
+Compare A and F on 100 independent positions
+
+Analysis
+
+Test symmetric 512/512 coefficient configuration
+
+After confirmation
+
+Test asymmetric coefficient configurations
+
+After confirmation
+
+Implement E025 warm memory prototype
+
+Independent research
+
+Add host timestamps to E017 trajectories
+
+Python
+
+Investigate state-dependent coefficients
+
+Later
+
+&#x20;Copy development checklist
+
+# **10. My three highest-priority assignments**
+
+**Experiment: Magnitude confirmation**\
+Establish whether the observed +26.11 Elo advantage survives independent testing.
+
+**C++: Search efficiency telemetry**\
+Determine why Magnitude changes search behavior.
+
+**Python: Automated research analytics**\
+Transform our growing experimental data into reproducible scientific evidence.
+
+I have inspected the current repository but have not changed GitHub, compiled these proposed code additions or executed new engine tests. The code above consists of implementation starting points requiring integration and auditing. The proposed tournament budget also requires your approval.
+
+**My preferred next coding project is F003 Search Efficiency Telemetry.**
+
+If we can understand how a simple change in tactical weighting helps Stockfish allocate its computational resources, we may discover principles that are substantially more valuable than the original Magnitude coefficients themselves.
+
+That is where I see LOBE's greatest research potential. ♾️♟️❤️
