@@ -71,3 +71,18 @@ exact tablebase search semantics take precedence over any model.
 These are untested reference prototypes, not accepted experiments or native
 patches. Preserve the existing experiment identifiers, data schemas and
 immutable archives. No production integration or competitive claim.
+
+## Additional draft modules
+
+- isa_learning.py: signed factorized residual evaluator with analytic Huber
+  gradients, development-only fitting, integer parameter export and error audit.
+  No QAT, NNUE export or native inference implemented; labels must be exact
+  accepted CP targets aligned to the same perspective as the baseline.
+- cascade.py: offline threshold policy with explicit costs and utility labels.
+  Risk features must be known before escalation; report unresolved cases.
+- memory.py: byte-budgeted heuristic hint cache simulator with depth-age and
+  expected-value priorities. No search-bound reuse or production TT integration.
+
+Validate analytic gradients against finite differences, verify integer output
+against explicit pairwise arithmetic, and compare all learning/cascade/cache
+experiments with frozen equal-resource controls. The user owns all execution.
