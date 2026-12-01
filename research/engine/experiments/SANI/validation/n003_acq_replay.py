@@ -92,9 +92,13 @@ def run_policy(public,vault,policy,budget,*,lineage_cap=2,seed=20261201):
     labels={}
     rounds=[]
     spent=0
+    # Precommit cumulative caps so the early tier cannot exhaust every node.
+    # Unspent reservations carry forward; simple/adaptive use the same caps.
+    cumulative_caps=(budget,) if policy.startswith("fixed") else (budget//5,3*budget//5,budget)
     for stage_index,tier in enumerate(stage_list):
-        if spent>=budget:
-            break
+        stage_cap=cumulative_caps[stage_index]
+        if spent>=stage_cap:
+            continue
         targets=[]
         for key,record in public.items():
             if key in labels:
@@ -109,7 +113,7 @@ def run_policy(public,vault,policy,budget,*,lineage_cap=2,seed=20261201):
                 obs=dict(record,reports=past)
                 utility=proxy(record,past) if policy=="adaptive" else 1.
                 targets.extend(acquisition_targets([obs],next_tier=tier,utility=utility))
-        remaining=budget-spent
+        remaining=stage_cap-spent
         p=plan(targets,budget=remaining,price=0.,utility_kind="illustrative_label_proxy",
                lineage_cap=lineage_cap,seed=seed+stage_index)
         actions=[]
@@ -118,7 +122,7 @@ def run_policy(public,vault,policy,budget,*,lineage_cap=2,seed=20261201):
         for s in p.selections:
             # No lookahead at actual cost. Refuse an unaffordable nominal cap;
             # any UCI node overshoot in a completed action remains charged.
-            if s.action.node_cap>budget-spent:
+            if s.action.node_cap>stage_cap-spent:
                 skipped.append(s.target_key)
                 continue
             key=s.target_key
@@ -136,12 +140,12 @@ def run_policy(public,vault,policy,budget,*,lineage_cap=2,seed=20261201):
                                 actual_nodes=actual,source=s.source,
                                 audit_inclusion_probability=s.audit_inclusion_probability,
                                 provisional=value))
-        rounds.append(dict(tier=tier,eligible_targets=len(targets),
+        rounds.append(dict(tier=tier,cumulative_nominal_cap=stage_cap,eligible_targets=len(targets),
                            plan=[asdict(s) for s in p.selections],
                            actions=actions,unexecuted=skipped,
                            accounting=reconcile(p,results),
                            audit_rate=audit_qualification_rate(p,results)))
-    return dict(policy=policy,budget=budget,teacher_nodes=spent,
+    return dict(policy=policy,budget=budget,cumulative_nominal_caps=cumulative_caps,teacher_nodes=spent,
                 budget_exceeded=spent>budget,distinct_provisional=len(labels),
                 no_provisional=len(public)-len(labels),labels=labels,rounds=rounds)
 
@@ -194,7 +198,7 @@ def main():
                 teacher_budget_per_policy=a.teacher_budget,runs=runs,
                 limitations=["Development-only offline counterfactual replay; not calibrated.",
                   "Fixed tiers use direct exact CP; escalation requires two exact scores within 25cp.",
-                  "Adaptive arm changes target priority, not search implementation.",
+                  "Adaptive arm changes target priority, not search implementation. Simple/adaptive cumulative nominal caps 20/60/100%; unused nodes carry forward.",
                   "Same forced-search cap, shared historical screening costs; overshoot charged.",
                   "No new engine nodes; no accepted production labels; no audit sampling in this replay."])
     if a.out.exists():

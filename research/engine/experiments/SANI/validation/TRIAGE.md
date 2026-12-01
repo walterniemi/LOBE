@@ -99,7 +99,8 @@ replay is available for saved N003 v2 ZIPs (including partial snapshots):
     py -3 -u research/engine/experiments/SANI/validation/n003_acq_replay.py --archive PATH_TO_N003_ZIP --teacher-budget 25000000 --out acq-replay.json
 
 All five policies use the same nominal forced-node allowance and per-round
-lineage cap. Actual archived node overshoot is charged and stops further
+lineage cap. Both escalation policies use cumulative 20/60/100% caps to
+reserve later-tier resources (unspent nodes carry forward). Actual archived node overshoot is charged and stops further
 unaffordable actions. Adaptive uses a fixed pre-action static/teacher-gap
 priority proxy; no fitting, audits used only afterward for evaluation.
 No audit sampling in this replay; the planner's random audit behavior is

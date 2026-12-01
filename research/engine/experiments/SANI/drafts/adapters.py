@@ -5,7 +5,6 @@ as ordering points. ACQ consumes ONLY already revealed teacher reports.
 """
 from collections import Counter
 from math import isfinite
-from .nx_controller import Candidate
 from .acquisition import Action,Target
 from .evidence import Identity,check_splits
 
@@ -27,6 +26,7 @@ def ordering_rows(rows,*,legal_moves,magnitude=False):
     Caller must export exactly the actual E020-F flags (not true passed pawn).
     Missing/duplicate/illegal candidates fail closed; no pruning.
     """
+    from .nx_controller import Candidate  # ordering-only dependency
     if type(magnitude) is not bool:
         raise ValueError("explicit magnitude switch required")
     legal=tuple(legal_moves)

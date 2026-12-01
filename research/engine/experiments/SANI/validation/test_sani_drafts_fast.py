@@ -26,6 +26,7 @@ from drafts.acquisition import Action, Target, Result, plan, reconcile, audit_qu
 from drafts.voc001 import Outcome, fit
 from drafts.nx_controller import Controller, Candidate
 from drafts.adapters import magnitude_bonus, ordering_rows, acquisition_targets
+from n003_acq_replay import run_policy, evaluate
 
 
 def layout(fen):
@@ -192,6 +193,37 @@ class AcquisitionFast(AcquisitionVOCChecks):
         observed[0]["reports"]["1000000"]={"score_reported":True,"cp":90}
         with self.assertRaises(ValueError):
             acquisition_targets(observed,next_tier=200000,utility=1.)
+
+    def test_offline_replay_budget_and_audit_separation(self):
+        # An adaptive priority can only use the static estimate and PAID
+        # preceding report. A guarded vault records exactly which tiers
+        # are revealed. Deep grades are absent until evaluate().
+        public={key:dict(target_key=key,identity=identity(key),static_eligible=True,
+                         static_parent_cp=0) for key in ("a","b")}
+        accesses=[]
+        class Vault:
+            def __init__(self,key): self.key=key
+            def __getitem__(self,tier):
+                accesses.append((self.key,tier))
+                cp=20 if self.key=="a" else 250
+                return dict(cp=cp,nodes=int(tier),score_reported=True)
+        vault={k:Vault(k) for k in public}
+        # At 1M, 50K for both fits; 200K for both fits, no 1M needed.
+        a=run_policy(public,vault,"adaptive",1000000)
+        self.assertEqual(a["teacher_nodes"],500000)
+        self.assertEqual(a["distinct_provisional"],2)
+        self.assertEqual(Counter(accesses),Counter((k,t) for k in public for t in ("50000","200000")))
+        self.assertNotIn("audited_mae_cp",a)
+        evaluate([a],{"a":20,"b":240},0,0)
+        self.assertEqual(a["audited_mae_cp"],5)
+        self.assertFalse(a["budget_exceeded"])
+        # Tight 400K allowance: one 50K fits first cumulative cap and no
+        # 200K can fit the second cap, so no future tier is read.
+        accesses.clear()
+        b=run_policy(public,vault,"simple",400000)
+        self.assertEqual(b["teacher_nodes"],50000)
+        self.assertEqual(accesses,[("a","50000")])
+        self.assertEqual(b["distinct_provisional"],0)
 
 
 class ControllerFast(NXChecks):
