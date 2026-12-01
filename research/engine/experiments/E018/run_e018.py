@@ -62,7 +62,9 @@ def search(engine,board,nodes):
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--build-only",action="store_true")
+    p.add_argument("--holdout",action="store_true",help="Frozen candidate on 24 engine-blind new positions")
     a=p.parse_args()
+    if a.holdout and a.build_only:p.error("Holdout requires full screen")
     RESULTS.mkdir(parents=True,exist_ok=True)
     if any((RESULTS/n).exists() for n in ("e025-auto.lock","magnitude.lock","referee.lock")):
         p.error("Another research experiment is active")
@@ -70,7 +72,7 @@ def main():
     try:lock.mkdir()
     except FileExistsError:p.error("E018 lock exists; check active processes")
     stamp=datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
-    run=RESULTS/("e018-"+stamp)
+    run=RESULTS/(("e018-holdout-" if a.holdout else "e018-")+stamp)
     run.mkdir()
     try:
         baseline=ROOT.parent/"LOBE-Arena"/"lobe-magnitude.exe"
@@ -87,6 +89,10 @@ def main():
             if marker.is_file() and candidate.is_file():
                 v=json.loads(marker.read_bytes())
                 if v.get("key")==buildkey and v.get("binary_sha256")==sha(candidate):valid.append(folder)
+        if a.holdout:
+            frozen="134b7ea246615c6201960f1567c3b2244da8e8fe5ffd4fd6f734a7de8fe67509"
+            valid=[w for w in valid if sha(w/"src"/"stockfish.exe")==frozen]
+            if not valid:raise ValueError("Frozen first-pilot binary not found; do not rebuild or substitute for holdout")
         if valid:
             work=valid[-1];print("Reusing verified build:",work,flush=True)
         else:
@@ -116,6 +122,10 @@ def main():
             controls={"holdout-009-r04","holdout-007-r02","holdout-002-r03"}
             rows.extend(x for l in browser.read_text(encoding="utf8").splitlines() if l.strip()
                         for x in [json.loads(l)] if x["id"] in controls)
+        if a.holdout:
+            from holdout import prepare_holdout
+            rows,selection=prepare_holdout(R,ROOT,RESULTS)
+            dump(run/"selection.json",selection)
         if len({r["id"] for r in rows})!=len(rows):raise ValueError("Duplicate position IDs")
         env0={**os.environ,"LOBE_E018":"0"};env1={**os.environ,"LOBE_E018":"1"}
         corpus_copy=run/"positions.jsonl"
@@ -126,7 +136,8 @@ def main():
                       corpus_sha256=sha(corpus_copy),positions=[r["id"] for r in rows],
                       budgets=list(BUDGETS),threads=1,hash_mib=32,
                       policy="one ply root LMR relief; at most one visit, admission only; fixed nodes",
-                      note="Development corpus, not independent holdout; no fixed percent verification cap.")
+                      cohort="holdout24" if a.holdout else "development",
+                      note="Engine-blind new roots; known prior overlap excluded, not independent opening families." if a.holdout else "Development corpus, not independent holdout; no fixed percent verification cap.")
         dump(run/"manifest.json",manifest)
         (run/"perft.log").write_text(perft(candidate,net,env0),encoding="utf8")
         changed=triggers=0
