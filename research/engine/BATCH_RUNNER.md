@@ -1,5 +1,11 @@
 # Dedicated research console
 
+PowerShell entry point (defaults to all remaining N003 roots):
+
+    & .\research\engine\RUN_LAB.ps1
+
+Optional: `-Roots 25` for up to 25 new roots or `-NormalPriority` for idle-machine timing. The entry point checks the existing Python environment and forwards the exit code; it never installs packages or pulls code. If local script execution policy prevents running the entry point, use the Python command below instead.
+
 From the LOBE repository root, after one-time N003 input freezing and a successful pilot:
 
     py -3 -u research/engine/run_batch.py n003 --roots 100
