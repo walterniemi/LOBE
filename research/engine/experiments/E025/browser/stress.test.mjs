@@ -43,7 +43,9 @@ test("identical opening new ID, single/multi undo, alternate branch, switches, c
   const f=mock(),s=make(f);
   const seq=[
     request("a",8),request("b",8),request("b",10),request("b",9),
-    request("b",4),{...request("b",6),moves:["e2e4","e7e5","g1f3","b8c6","f1c4","g8f6"]},
+    request("b",4),
+    // A genuine divergence: the earlier third ply differs, despite length +2.
+    {...request("b",6),moves:["e2e4","e7e5","f1c4","g8f6","g1f3","b8c6"]},
     request("a",8),request("a",10,"puzzle"),request("a",12,"game"),
     request("a",14,"settings-v2"),request("a",16,"settings-v2",{mode:"adaptive"})];
   const results=[];for(const r of seq)results.push(await s.search(r));
