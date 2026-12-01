@@ -119,15 +119,15 @@ def plan(grid, grades, cap=MAX_NEW):
                 selected.append((pid,move))
     return wanted,selected
 
-def report_grid(grid, grades):
+def report_grid(grid, grades, budgets=BUDGETS, pairs=PAIRS, unit="ms"):
     result=[];counts=defaultdict(Counter)
-    for budget in BUDGETS:
+    for budget in budgets:
         for pid in sorted({k[1] for k in grid}):
-            for first,second in PAIRS:
+            for first,second in pairs:
                 a,b=grid[budget,pid,first],grid[budget,pid,second]
                 row=(dict(verdict="missing_search",delta_cp=None,gaps_cp=[None]*3,direction=None)
                      if a is None or b is None else compare(pid,a,b,grades))
-                tag=f"{budget}ms:{second} vs {first}"
+                tag=f"{budget}{unit}:{second} vs {first}"
                 counts[tag][row["verdict"]]+=1
                 result.append(dict(budget=budget,position_id=pid,pair=tag,first=a,second=b,**row))
     return dict(counts={k:dict(v) for k,v in counts.items()},comparisons=result)
@@ -177,7 +177,7 @@ def forced_targets(wanted, references):
     return {(pid,m) for pid,moves in wanted.items() for m in moves} | {
         (pid,references[pid,None]["move"]) for pid in wanted if (pid,None) in references}
 
-def move_report(grid, grades):
+def move_report(grid, grades, unit="ms"):
     output=[];groups=defaultdict(list)
     for (budget,pid,mode),move in sorted(grid.items()):
         ref=grades.get((pid,None))
@@ -219,7 +219,7 @@ def move_report(grid, grades):
                  played_grade=target(chosen),reference_forced_grade=target(forced),
                  regret_by_depth_cp=gaps,regret_cp=gaps[-1],status=status,
                  highest_qualified_forced_cp=best_cp,highest_qualified_forced_moves=best_moves)
-        output.append(row);groups[f"{budget}ms:{mode}"].append(row)
+        output.append(row);groups[f"{budget}{unit}:{mode}"].append(row)
     summary={}
     for tag,rr in groups.items():
         values=[r["regret_cp"] for r in rr if r["regret_cp"] is not None]
@@ -283,12 +283,14 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--plan-only",action="store_true")
     p.add_argument("--archive",type=Path)
+    p.add_argument("--native",action="store_true",help="Grade the completed E018 native screen")
     p.add_argument("--quick",action="store_true",help="Original four-search disagreement-only mode")
     p.add_argument("--workers",type=int,default=min(4,max(1,(os.cpu_count() or 2)//2)))
     p.add_argument("--max-new",type=int,help="Optional limit on new searches in full mode; default complete queue")
     a=p.parse_args()
     if not 1<=a.workers<=8 or (a.max_new is not None and a.max_new<1) or (a.quick and a.max_new is not None):
         p.error("Workers 1–8; positive optional full-mode cap")
+    if a.native and a.quick:p.error("Native mode requires full coverage")
     import deep_referee as d
     import chess
     import unittest
@@ -296,22 +298,30 @@ def main():
     if not unittest.TextTestRunner(verbosity=1).run(suite).wasSuccessful():
         raise SystemExit("Referee regression tests failed")
     RESULTS.mkdir(parents=True,exist_ok=True)
-    if any((RESULTS/x).exists() for x in ("magnitude.lock","e025-auto.lock")):
+    if any((RESULTS/x).exists() for x in ("magnitude.lock","e025-auto.lock","e018.lock")):
         p.error("Another research workload is active")
     lock=RESULTS/"referee.lock"
     try:lock.mkdir()
     except FileExistsError:p.error("Referee lock exists; check for an active process")
-    run=RESULTS/("referee-"+datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ"))
+    run=RESULTS/(("e018-referee-" if a.native else "referee-")+datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ"))
     run.mkdir()
     try:
-        path=a.archive or latest_complete(RESULTS)
-        raw=path.read_bytes()
-        corpus=(RESULTS/"e025-referee-positions.jsonl").read_bytes()
-        positions,grid=load_auto(raw,corpus)
+        if a.native:
+            from referee_input_native import load_native, latest_native
+            path=a.archive or latest_native(RESULTS)
+            raw=path.read_bytes()
+            corpus,positions,grid=load_native(raw)
+            budgets=(100000,250000);pairs=(("F","relief"),);unit="nodes"
+        else:
+            path=a.archive or latest_complete(RESULTS)
+            raw=path.read_bytes()
+            corpus=(RESULTS/"e025-referee-positions.jsonl").read_bytes()
+            positions,grid=load_auto(raw,corpus)
+            budgets=BUDGETS;pairs=PAIRS;unit="ms"
         boards={pid:d.replay(row) for pid,row in positions.items()}
         for (_,pid,_),move in grid.items():
             if move is not None and chess.Move.from_uci(move) not in boards[pid].legal_moves:
-                raise ValueError("Illegal selected move in browser archive")
+                raise ValueError("Illegal selected move in experiment archive")
         # R=LOBE/research/engine; Arena is a sibling of LOBE.
         exe=R.parents[2]/"LOBE-Arena"/"stockfish-e000.exe"
         net=R/"upstream"/"stockfish"/"src"/"nn-1a298aa575a0.nnue"
@@ -347,6 +357,33 @@ def main():
                     raise ValueError("Legacy referee position mismatch")
                 add(pid,None,row["reference"],str(f))
                 for move,value in row["forced"].items():add(pid,move,value,str(f))
+        # Cross-corpus reuse only from a known source corpus and exact full position row.
+        # Verify configuration and corpus identities, and all checkpoint evidence.
+        if a.native:
+            old_path=RESULTS/"e025-referee-positions.jsonl"
+            if old_path.is_file():
+                old_raw=old_path.read_bytes();old_sha=sha(old_raw)
+                old_positions={r["id"]:r for r in rows(old_raw)}
+                old_cache=RESULTS/"referee-cache"/old_sha/csha
+                for f in sorted(old_cache.glob("*.json")):
+                    v=json.loads(f.read_bytes());pid=v["position"]["id"]
+                    if pid not in positions or positions[pid]!=old_positions.get(pid):continue
+                    if (v["config_sha256"]!=csha or v["corpus_sha256"]!=old_sha
+                        or v["position"]!=positions[pid]):
+                        raise ValueError("Cross-corpus cache identity mismatch")
+                    add(pid,v["move"],v["result"],str(f))
+                for f in sorted(RESULTS.glob("e025-deep*.jsonl")):
+                    rr=rows(f.read_bytes())
+                    if (not rr or rr[0].get("schema")!="f004-depth-v1" or rr[0].get("config")!=config
+                        or rr[0].get("config_sha256")!=csha or rr[0].get("corpus_sha256")!=old_sha
+                        or rr[-1].get("type")!="summary" or rr[-1].get("positions")!=len(rr)-2):continue
+                    for row in rr[1:-1]:
+                        pid=row["position"]["id"]
+                        if pid not in positions or positions[pid]!=old_positions.get(pid):continue
+                        if row["type"]!="position_grade" or row["position"]!=positions[pid]:
+                            raise ValueError("Cross-corpus legacy position mismatch")
+                        add(pid,None,row["reference"],str(f))
+                        for move,value in row["forced"].items():add(pid,move,value,str(f))
         wanted=plan(grid,grades)[0] if a.quick else all_played(grid)
         played={(pid,m) for pid,ms in wanted.items() for m in ms}
         before=sum(k in grades for k in played)
@@ -354,7 +391,7 @@ def main():
         potential=len(refs)+len(forced_targets(wanted,grades)-grades.keys())+len(refs) if not a.quick else min(MAX_NEW,len(played-grades.keys()))
         cap=MAX_NEW if a.quick else a.max_new
         workers=a.workers
-        manifest=dict(schema="e025-auto-referee-v2",source=str(path),source_sha256=sha(raw),
+        manifest=dict(schema="e018-native-referee-v1" if a.native else "e025-auto-referee-v2",source=str(path),source_sha256=sha(raw),budget_unit=unit,
                       corpus_sha256=corpus_sha,config=config,config_sha256=csha,
                       mode="quick" if a.quick else "full",candidate_positions=len(wanted),
                       candidate_moves=len(played),cached_played_before=before,
@@ -406,7 +443,7 @@ def main():
                 tasks=sorted(forced_targets(wanted,grades)-grades.keys())
                 remaining=None if cap is None else max(0,cap-finished)
                 parallel_tasks(tasks if remaining is None else tasks[:remaining],workers,search,accept)
-        report=report_grid(grid,grades)
+        report=report_grid(grid,grades,budgets,pairs,unit)
         targets=played if a.quick else forced_targets(wanted,grades)
         done=sum(k in grades for k in played)
         ref_done=sum((pid,None) in grades for pid in wanted)
@@ -418,7 +455,8 @@ def main():
                       new_searches=finished,
                       status="complete" if missing_forced==0 and (a.quick or ref_done==len(wanted)) else "partial",
                       note="Reference-relative signed regret; unrestricted depth-30 choice is not proven optimal. Same positions recur; no Elo claim.")
-        moves,summary=move_report(grid,grades)
+        moves,summary=move_report(grid,grades,unit)
+        report["budget_unit"]=unit
         report["reference_relative_summary"]=summary
         atomic_json(run/"report.json",report)
         atomic_json(run/"move_report.json",moves)

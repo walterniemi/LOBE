@@ -10,9 +10,11 @@ echo 3 - E025: automated desktop browser suite
 echo 4 - E025: randomized pilot order
 echo 5 - Magnitude: 60+0.6 follow-up (explicit opt-in)
 echo 6 - E018: build and screen new root-search candidate
+echo 7 - E018: grade every native decision with depth-30 referee
 echo Q - Exit
-choice /c 123456Q /n /m "Select experiment: "
-if errorlevel 7 exit /b 0
+choice /c 1234567Q /n /m "Select experiment: "
+if errorlevel 8 exit /b 0
+if errorlevel 7 goto e018ref
 if errorlevel 6 goto e018
 if errorlevel 5 goto long
 if errorlevel 4 goto random
@@ -37,6 +39,9 @@ call "%~dp0experiments\E020\RUN_MAGNITUDE.bat" --60
 goto menu
 :e018
 call "%~dp0experiments\E018\RUN_E018.bat"
+goto menu
+:e018ref
+call "%~dp0forensics\RUN_REFEREE.bat" --native
 goto menu
 :failed
 echo Could not enter repository root.
