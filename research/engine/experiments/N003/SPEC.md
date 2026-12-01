@@ -82,3 +82,7 @@ cached network without rebuild/download. Schema v2 uses n003-study-v2 to avoid
 mixing v1 groups. Keep deep audit budget unchanged; a root can take substantial
 time. No training or production changes. The old direct CLI instructions remain
 valid with a fresh output directory. N004 optimizer foundation is separate.
+
+### Asset discovery repair
+
+N003 now checks existing cache, app engine, Arena and known research build locations for the exact original smallnet SHA-256 and the N002 manifest binary SHA-256. If neither is found, interactive use prompts for the missing path. Direct CLI supports --small-net and --small; explicit paths must match, and cannot silently fall back. No download or rebuild. Original NNUE and binary remain unchanged.

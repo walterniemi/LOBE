@@ -13,7 +13,7 @@ ROOT=R.parents[1]
 RESULTS=R/"results"
 sys.path.insert(0,str(HERE.parent/"N001"))
 from networks import file_hash, require_net, SMALL
-from hashlib import sha256
+from asset_resolver import resolve_exact
 
 
 def run(script,*args):
@@ -32,6 +32,7 @@ def main():
     p.add_argument("--puzzles",type=Path)
     p.add_argument("--exclude",type=Path,action="append",default=[])
     p.add_argument("--small",type=Path)
+    p.add_argument("--small-net",type=Path,help="Existing original N002 NNUE (exact SHA-256 required)")
     p.add_argument("--n002-study",type=Path,default=RESULTS/"n002-study")
     p.add_argument("--batch",type=int,choices=(1,4),default=1)
     p.add_argument("--plan-only",action="store_true")
@@ -50,14 +51,25 @@ def main():
                         "-p","test_*.py"],check=True,cwd=ROOT)
         previous=json.loads((a.n002_study/"manifest.json").read_text())
         cache=RESULTS/"n002-builds"
-        net=cache/"nn-61e7af4bb97d.nnue"
+        filename="nn-61e7af4bb97d.nnue"
+        arena=ROOT.parent/"LOBE-Arena"
+        net_choices=[cache/filename,ROOT/"app/engine"/filename,
+                     arena/filename,R/"upstream/stockfish/src"/filename,
+                     *sorted(cache.glob("*/src/"+filename)),
+                     *sorted((ROOT/"app").rglob(filename)),
+                     *sorted(RESULTS.glob("*/"+filename)),
+                     *sorted(arena.glob("*/"+filename))]
+        exe_choices=[arena/"stockfish-smallnet.exe",
+                     *sorted(cache.glob("*/src/stockfish.exe")),
+                     *sorted(arena.glob("*small*.exe")),
+                     *sorted(RESULTS.glob("*/src/stockfish.exe"))]
+        net=resolve_exact(a.small_net,net_choices,SMALL["sha256"],"original N002 NNUE")
+        small=resolve_exact(a.small,exe_choices,previous["small_sha256"],"N002 smallnet executable")
         require_net(net,SMALL)
-        choices=[a.small.resolve()] if a.small else [ROOT.parent/"LOBE-Arena"/"stockfish-smallnet.exe",
-                                                    *sorted(cache.glob("*/src/stockfish.exe"))]
-        small=next((f for f in choices if f.is_file() and
-                     file_hash(f)==previous["small_sha256"]),None)
-        if small is None:
-            raise ValueError("Exact N002 smallnet binary not found; supply --small PATH")
+        print("Verified original NNUE:",net,flush=True)
+        print("Verified N002 executable:",small,flush=True)
+        diagnostic.update(small_net=str(net),small_executable=str(small),
+                          small_net_sha256=SMALL["sha256"],small_sha256=previous["small_sha256"])
         if not corpus.exists():
             twic=choose_source(a.twic,"TWIC1600 ZIP")
             puzzles=choose_source(a.puzzles,"Decompressed Lichess puzzle CSV")
