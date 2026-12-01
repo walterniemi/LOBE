@@ -4,7 +4,7 @@ cd /d "%~dp0..\..\.." || goto failed
 python "%~dp0run_referee.py" %*
 if errorlevel 1 goto failed
 echo.
-echo Upload the referee ZIP named above. Run again to resume remaining grades.
+echo Upload the referee ZIP named above. Run again only if coverage remains incomplete.
 pause
 exit /b 0
 :failed

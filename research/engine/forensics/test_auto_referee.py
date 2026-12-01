@@ -1,5 +1,5 @@
 import unittest
-from run_referee import BUDGETS, MODES, plan, report_grid, signature
+from run_referee import BUDGETS, MODES, plan, report_grid, signature, all_played, forced_targets, move_report, parallel_tasks
 
 def grid():
     g={}
@@ -36,5 +36,27 @@ class RefereeAutomationTests(unittest.TestCase):
         self.assertEqual(signature(r)[0],"e2e4")
         r["info"][0]["line"]=r["info"][0]["line"].replace("100001","99999")
         with self.assertRaises(ValueError):signature(r)
+
+    def test_full_includes_unanimous_and_cross_budget_moves(self):
+        g=grid()
+        for b in BUDGETS:
+            for mode in MODES:g[b,"c",mode]="a2a3"
+        wanted=all_played(g)
+        self.assertEqual(wanted["c"],{"a2a3"})
+        self.assertIn(("c","h2h3"),forced_targets(wanted,{("c",None):{"move":"h2h3"}}))
+    def test_signed_regret_and_missing_reference(self):
+        def grade(cp,move,status="cp"):
+            return dict(move=move,target_status=status,nodes=1,achieved_depth=30,
+                checkpoints={str(d):dict(status=status,report=dict(cp=cp,mate=None,depth=d,lowerbound=False,upperbound=False,pv=[move])) for d in (26,28,30)})
+        g=grid();grades={("a",None):grade(100,"e2e4"),("a","e2e4"):grade(100,"e2e4"),("a","d2d4"):grade(140,"d2d4")}
+        rr,_=move_report(g,grades)
+        r=next(r for r in rr if r["position_id"]=="a" and r["budget"]==50 and r["condition"]=="warm")
+        self.assertEqual(r["regret_cp"],-40)
+        self.assertEqual(r["status"],"consistently_better")
+        self.assertIsNone(next(r for r in rr if r["position_id"]=="b")["regret_cp"])
+    def test_parallel_collects_all(self):
+        result={}
+        parallel_tasks(list(range(10)),4,lambda x:x*x,lambda k,v:result.update({k:v}))
+        self.assertEqual(result,{x:x*x for x in range(10)})
 
 if __name__=="__main__":unittest.main()

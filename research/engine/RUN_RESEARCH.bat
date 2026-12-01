@@ -5,7 +5,7 @@ cd /d "%~dp0..\.." || goto failed
 echo.
 echo LOBE RESEARCH LABORATORY
 echo 1 - Magnitude: 40 games at 10+0.1
-echo 2 - Referee: resume depth-30 grading, max 4 new searches
+echo 2 - Referee: complete all recorded moves and reference searches (parallel)
 echo 3 - E025: automated desktop browser suite
 echo 4 - E025: randomized pilot order
 echo 5 - Magnitude: 60+0.6 follow-up (explicit opt-in)
