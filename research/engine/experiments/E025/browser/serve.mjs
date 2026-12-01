@@ -3,7 +3,7 @@ import http from "node:http";
 import {readFile} from "node:fs/promises";
 const root=new URL("../../../../../",import.meta.url);
 const files=new Map([["/",["index.html","text/html"]],["/page.mjs",["page.mjs","text/javascript"]],
-  ["/pilot.mjs",["pilot.mjs","text/javascript"]],["/session.mjs",["session.mjs","text/javascript"]]]);
+  ["/pilot.mjs",["pilot.mjs","text/javascript"]],["/lifecycle.mjs",["lifecycle.mjs","text/javascript"]],["/session.mjs",["session.mjs","text/javascript"]]]);
 const assets=new Map([["/app/vendor/engine-adapter.js",["app/vendor/engine-adapter.js","text/javascript"]]]);
 for(const [name,type] of [["sf_19_smallnet.js","text/javascript"],["sf_19_smallnet.wasm","application/wasm"],
   ["sf_19_smallnet_relaxed-simd.js","text/javascript"],["sf_19_smallnet_relaxed-simd.wasm","application/wasm"],

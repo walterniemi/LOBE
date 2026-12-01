@@ -2,7 +2,7 @@
 const MOVE=/^[a-h][1-8][a-h][1-8][qrbn]?$/;
 export const MODES=["cold","warm","adaptive"];
 export function continuation(previous,next){
-  return !!previous && previous.game===next.game && previous.context===next.context &&
+  return !!previous && previous.game===next.game && previous.context===next.context && previous.mode===next.mode &&
     next.moves.length===previous.moves.length+2 &&
     previous.moves.every((m,i)=>m===next.moves[i]);
 }
@@ -69,7 +69,7 @@ export function createSession({transport=()=>globalThis.StockfishWeb,now=()=>per
       !Number.isInteger(marginMs)||marginMs<0||marginMs>=deadlineMs||
       (nodes!==null&&(!Number.isSafeInteger(nodes)||nodes<=0||mode==="adaptive")))
       return Promise.reject(TypeError("Invalid search request"));
-    const next={game,context,moves:[...request.moves]},generation=epoch,id=++serial,submitted=now();
+    const next={game,context,mode,moves:[...request.moves]},generation=epoch,id=++serial,submitted=now();
     const assertCurrent=()=>{if(generation!==epoch)throw Error("Stale search request");};
     return enqueue(async()=>{
       assertCurrent();

@@ -35,22 +35,25 @@ export function signature(r){
   if(!lines.length||!lines.some(l=>Number(l[5])>=100000))throw Error("Missing fixed-node evidence");
   return JSON.stringify([r.move,lines]);
 }
-export async function runPilot({raw,sha256,emit,progress=()=>{},session=createSession(),deadlineMs=220,marginMs=5}){
+export async function runPilot({raw,sha256,emit,progress=()=>{},session=createSession(),deadlineMs=220,marginMs=5,movetimeMs=200,orderOffset=0,signal}){
+  if(![50,100,200].includes(movetimeMs)||!Number.isInteger(deadlineMs)||deadlineMs<movetimeMs||deadlineMs>2500||
+    !Number.isInteger(marginMs)||marginMs<0||marginMs>=deadlineMs||![0,1,2].includes(orderOffset))throw Error("Invalid pilot settings");
+  const check=()=>{if(signal?.aborted)throw Error("Pilot invalidated; reload before retrying");};
   const groups=readCorpus(raw);
-  emit({type:"manifest",schema:"e025-browser-v1",corpus_sha256:sha256,games:10,replies:6,
+  emit({type:"manifest",schema:"e025-browser-v2",corpus_sha256:sha256,games:10,replies:6,
     conditions:MODES,engine:"StockfishWeb SF19 smallnet",threads:1,hash_mib:32,
-    fixed_movetime_ms:200,adaptive_deadline_ms:deadlineMs,margin_ms:marginMs,
+    fixed_movetime_ms:movetimeMs,adaptive_deadline_ms:deadlineMs,margin_ms:marginMs,order_offset:orderOffset,
     planned_gate_searches:20,planned_timed_searches:180,
     user_agent:globalThis.navigator?.userAgent??null,cross_origin_isolated:globalThis.crossOriginIsolated??null,
     relaxed_simd:globalThis.StockfishWeb?.relaxed?.()??null});
   try{
-    await session.prepare();
+    check();await session.prepare();check();
     for(const g of groups){
       const p=g[0],game=p.source_position_id;
       const results={};
       for(const mode of ["cold","warm"]){
-        session.invalidate();
-        results[mode]=await session.search({game,context:"gate-"+mode,mode,moves:p.history,nodes:100000});
+        check();session.invalidate();
+        results[mode]=await session.search({game,context:"gate-"+mode,mode,moves:p.history,nodes:100000});check();
       }
       const passed=signature(results.cold)===signature(results.warm);
       emit({type:"gate",position:p,results,passed});
@@ -59,16 +62,17 @@ export async function runPilot({raw,sha256,emit,progress=()=>{},session=createSe
     let count=0;
     for(let i=0;i<groups.length;i++){
       const g=groups[i],game=g[0].source_position_id;
-      const order=MODES.slice(i%3).concat(MODES.slice(0,i%3));
+      const k=(i+orderOffset)%3,order=MODES.slice(k).concat(MODES.slice(0,k));
       for(const mode of order){
-        session.invalidate();
+        check();session.invalidate();
         for(const p of g){
-          const result=await session.search({game,context:mode,mode,moves:p.history,deadlineMs,marginMs});
+          check();
+          const result=await session.search({game,context:mode,mode,moves:p.history,deadlineMs,marginMs,movetimeMs});check();
           emit({type:"reply",position:p,condition:mode,result});
           progress(++count,180);
         }
       }
     }
-    emit({type:"summary",gate_searches:20,timed_searches:180});
+    check();emit({type:"summary",gate_searches:20,timed_searches:180});
   }finally{session.close();}
 }
