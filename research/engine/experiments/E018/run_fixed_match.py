@@ -8,6 +8,7 @@ import json
 import os
 from pathlib import Path
 import sys
+import threading
 import time
 import zipfile
 
@@ -28,6 +29,11 @@ SEED=20261204
 WORKERS=4
 START_NEXT_BEFORE=240
 SCHEMA="e018-fixed-node-match-v1"
+PRINT_LOCK=threading.Lock()
+
+def log(message):
+    with PRINT_LOCK:
+        print(message,flush=True)
 
 def atomic(path,data):
     tmp=path.with_suffix(".tmp")
@@ -53,14 +59,18 @@ def make_plan(arena,book,hashes):
                  set(RESULTS.glob("e018-match-*/games.pgn")))
     required=[R/"evidence"/"E001-control.pgn",arena/"E020-Magnitude-vs-SF19.pgn"]
     if any(not p.is_file() for p in required):raise ValueError("Required prior match archive missing")
+    log(f"[Setup] Checking {len(files)} prior match archives...")
     used,records=exclusions(files)
+    log(f"[Setup] Found {len(used)} previously used opening roots.")
     # Also exclude all known E018 and earlier position roots (not whole families).
     for p in [R/"experiments"/"E010"/"discovery.jsonl",RESULTS/"f003-holdout20.jsonl",
               RESULTS/"e025-referee-positions.jsonl",RESULTS/"e018-holdout24-frozen"/"positions.jsonl"]:
         if not p.is_file():raise ValueError("Required prior corpus missing: "+str(p))
         for line in p.read_bytes().splitlines():
             if line.strip():used.add(opening_key(replay(json.loads(line))))
+    log(f"[Setup] Selecting {ROUNDS} unused opening roots from {book.name}...")
     openings,pool=select_book(book,used,ROUNDS,SEED)
+    log(f"[Setup] Selected {len(openings)} roots from {pool} eligible positions.")
     return dict(schema=SCHEMA,hashes=hashes,source_pin=PIN,nodes=NODES,threads=1,hash_mib=32,
                 rounds=ROUNDS,workers=WORKERS,ply_cap=PLY_CAP,seed=SEED,modes=MODES,
                 openings=openings,excluded_roots=len(used),eligible_roots=pool,prior_pgns=records,
@@ -96,8 +106,10 @@ def activation_gate(paths,net):
     board=replay(row);results={}
     with ExitStack() as stack:
         for name,mode in {"A":"0",**MODES,"off":"0"}.items():
+            log(f"[Gate] Checking {name} at {NODES:,} nodes...")
             e=configure(stack,paths["F1"] if name=="off" else paths[name],net,mode)
             results[name]=search(e,board,NODES)
+            log(f"[Gate] {name}: {results[name]['move']}")
     for name in ("A","F0","off"):
         if results[name]["events"]:raise ValueError("Control unexpectedly activated")
     if signature(results["F0"])!=signature(results["off"]):raise ValueError("Disabled equivalence failed")
@@ -107,12 +119,16 @@ def activation_gate(paths,net):
             raise ValueError("Activation gate failed: "+name)
     if results["F1"]["move"]!="e8e2" or results["F2"]["move"]!="e8e2":
         raise ValueError("Known CF001 recovery gate failed")
+    log("[Gate] PASS: activation and disabled equivalence verified.")
     return results
 
 def play(task,opening,paths,net):
     rnd,name,white=task
     board,_=chess.Board.from_epd(opening);start=board.fen()
     token=object();moves=[];t0=time.perf_counter()
+    tag=f"R{rnd:02d} {name} ({'White' if white else 'Black'})"
+    trigger_total=0;last_update=t0
+    log(f"[Game] {tag} vs Stockfish19: starting engines...")
     with ExitStack() as stack:
         engines={"A":configure(stack,paths["A"],net,"0"),
                  name:configure(stack,paths[name],net,MODES[name])}
@@ -130,7 +146,17 @@ def play(task,opening,paths,net):
                 if trigger>1 or trigger!=visit:raise ValueError("Per-move trigger accounting failed")
             elif r["events"]:raise ValueError("Unexpected control diagnostics")
             r.update(engine=who,fen=board.fen(),ply=len(moves)+1,triggered=trigger)
+            san=board.san(move)
             moves.append(r);board.push(move)
+            trigger_total+=trigger
+            now=time.perf_counter()
+            if len(moves)==1 or len(moves)%10==0 or now-last_update>=5:
+                score=r["last_score"] or {}
+                cp=score.get("cp");mate=score.get("mate")
+                bound=">=" if score.get("lowerbound") else "<=" if score.get("upperbound") else ""
+                ev=f"{bound}{cp/100:+.2f}" if cp is not None else f"mate {mate}" if mate is not None else "n/a"
+                log(f"[Game] {tag} | ply {len(moves):3d}/{PLY_CAP} | {who} {san} | mover eval {ev} | triggers {trigger_total} | {now-t0:.1f}s")
+                last_update=now
         outcome=board.outcome(claim_draw=True)
     result=outcome.result() if outcome else "*"
     return dict(round=rnd,variant=name,candidate_white=white,root_fen=start,
@@ -192,7 +218,21 @@ def report(games):
                          triggers=sum(m["triggered"] for g in gg for m in g["moves"] if m["engine"]==name))
     return stats
 
+def print_scoreboard(games,total):
+    stats=report(games)
+    with PRINT_LOCK:
+        print(f"\n--- SCOREBOARD: {len(games)}/{total} games recorded ---",flush=True)
+        print("Engine    Games   W   D   L   *    Score    Triggers",flush=True)
+        for name,v in stats.items():
+            c=v["outcomes"];w=c.get("win",0);d=c.get("draw",0);l=c.get("loss",0);u=c.get("unscored",0)
+            points=w+d/2;scored=w+d+l
+            pct=f"{100*points/scored:5.1f}%" if scored else "   n/a"
+            print(f"{name:<9}{v['games']:5d}{w:4d}{d:4d}{l:4d}{u:4d}   {pct:>6}   {v['triggers']:8d}",flush=True)
+        print("* = ply cap, unscored. Score uses completed scored games only.\n",flush=True)
+
 def main():
+    log("E018 FIXED-NODE TOURNAMENT | 100K nodes/move | 4 workers")
+    log("[Setup] Checking research directories and locks...")
     RESULTS.mkdir(parents=True,exist_ok=True)
     if any((RESULTS/n).exists() for n in ("e025-auto.lock","magnitude.lock","referee.lock")):
         raise SystemExit("Another research experiment is active")
@@ -201,16 +241,20 @@ def main():
     except FileExistsError:raise SystemExit("E018 lock exists; inspect active processes")
     run=RESULTS/("e018-match-"+datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ"))
     run.mkdir()
+    log(f"[Setup] Output directory: {run}")
     try:
+        log("[Setup] Verifying frozen engines, NNUE and opening book...")
         arena=ROOT.parent/"LOBE-Arena";net=R/"upstream"/"stockfish"/"src"/"nn-1a298aa575a0.nnue"
         book=arena/"UHO_Lichess_4852_v1.epd";fam=exact_binary(RESULTS/"e018-family-builds",FAMILY_SHA)
         paths={"A":arena/"stockfish-e000.exe","F0":arena/"lobe-magnitude.exe",**{m:fam for m in ("F1","F2","C")}}
         hashes={m:sha(p) for m,p in paths.items()};hashes.update(nnue=sha(net),book=sha(book))
         if (hashes["A"],hashes["F0"],hashes["nnue"])!=(A_SHA,F_SHA,NET_SHA):
             raise ValueError("Frozen inputs mismatch")
+        log("[Setup] Frozen engine and NNUE checksums verified.")
         folder=RESULTS/"e018-fixed-match-frozen";folder.mkdir(exist_ok=True)
         planpath=folder/"plan.json"
         if not planpath.exists():atomic(planpath,make_plan(arena,book,hashes))
+        log(f"[Setup] Reading frozen plan: {planpath}")
         plan=json.loads(planpath.read_bytes())
         if (plan["schema"],plan["hashes"],plan["nodes"],plan["rounds"],plan["modes"],plan["ply_cap"])!=(SCHEMA,hashes,NODES,ROUNDS,MODES,PLY_CAP):
             raise ValueError("Frozen match plan mismatch")
@@ -220,12 +264,14 @@ def main():
         dump(run/"manifest.json",plan)
         dump(run/"activation_gate.json",activation_gate(paths,net))
         tasks=[(i,m,w) for i in range(1,ROUNDS+1) for m in MODES for w in (True,False)]
+        log("[Setup] Checking saved games for resume...")
         games={}
         for t in tasks:
             p=task_path(folder,t)
             if p.is_file():
                 g=json.loads(p.read_bytes());validate_game(g,t,openings[t[0]-1]);games[t]=g
         initial=len(games);started=time.monotonic()
+        print_scoreboard(list(games.values()),len(tasks))
         # First invocation is exactly one opening block (8 games).
         # Later invocations start at most five blocks, with a soft admission deadline.
         blocks=0;maxblocks=1 if initial<8 else 5
@@ -242,8 +288,10 @@ def main():
                     try:
                         g=fut.result();validate_game(g,t,openings[i-1])
                         atomic(task_path(folder,t),g);games[t]=g
-                        print(t,g["result"],g["termination"],len(g["moves"]),"plies",flush=True)
+                        log(f"[Result] {t}: {g['result']} | {g['termination']} | {len(g['moves'])} plies")
+                        print_scoreboard(list(games.values()),len(tasks))
                     except Exception as exc:
+                        log(f"[Error] {t}: {type(exc).__name__}: {exc}")
                         if error is None:error=exc
             if error:raise error
             blocks+=1
