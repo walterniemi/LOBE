@@ -1,0 +1,190 @@
+😂☕⛏️🔬🧠♟️❤️ **Yes! I've written and committed a complementary set of research modules so that both development tracks can proceed independently.**
+
+Your other assistant can continue N003 calibration, bound-aware ranking and N004 neural training. I'm concentrating on tactical anticipation, computational allocation and preservation of existing neural knowledge.
+
+I've created a separate GitHub research branch to avoid disrupting your ongoing experiments.
+
+**Branch:** [`research/sani-sidecar`](https://github.com/walterniemi/LOBE/tree/research/sani-sidecar?utm_source=chatgpt.com)
+
+## **1. Three complementary research projects**
+
+**N010 — Neural tactical anticipation**
+
+Recover potentially useful learning positions that are currently excluded from static NNUE training.
+
+Executable pilot implemented
+
+**E050 — Computational opportunity detection**
+
+Investigate whether redirecting search resources toward promising alternatives improves decisions at equal nominal computational budgets.
+
+Executable pilot implemented
+
+**N011 — Neural knowledge preservation**
+
+Protect the pretrained network's existing chess knowledge while enabling specialized neural learning.
+
+Mathematical module implemented
+
+These modules deliberately avoid modifying the current N003 experimental protocol or introducing additional variables into the initial N004 three-arm comparison.
+
+## **2. N010 — Learning beyond the tactical horizon**
+
+One of the limitations we discovered in N002 was that checking moves can produce child positions that are incompatible with Stockfish's static evaluation function.
+
+My new `n010.py` module investigates the subsequent continuation instead.
+
+**Original position**
+
+Identify a consequential checking move
+
+**Forcing tactical sequence**
+
+Replay the previously recorded principal variation
+
+**Potentially settled continuation**
+
+Identify a statically evaluable descendant within six plies
+
+**Independent neural learning example**
+
+New teacher evaluation, native inference parity and eligibility checks
+
+Crucially, the algorithm does not simply transfer the original position's teacher evaluation to the descendant. It independently evaluates the new position.
+
+The initial nomination process requires **zero additional engine search nodes** because it reuses archived principal variations.
+
+## **3. E050 — My computational allocation experiment**
+
+This is the experiment I particularly want to investigate.
+
+Can we identify promising computational opportunities that conventional search allocation might overlook?
+
+I implemented three competing search policies with identical nominal node budgets.
+
+### **Three search policies · 100,000 nodes each**
+
+**A — Conventional search**
+
+100K unrestricted
+
+**B — Restart control**
+
+25K
+
+75K restart
+
+**C — Computational opportunity**
+
+25K
+
+37.5K
+
+37.5K
+
+■ Discovery■ Current leader■ Displaced alternative
+
+The third algorithm examines an alternative that previously led the search but was subsequently displaced.
+
+It asks whether allocating additional computation to that alternative could produce a better decision.
+
+The restart control is essential because we need to distinguish the benefits of directed computation from the effects of restarting search.
+
+All three policies record actual nodes and elapsed time. Equal nominal nodes do not necessarily mean equal execution time.
+
+This is an external root-search prototype. If successful, we could investigate integrating its principles into Stockfish's native search.
+
+## **4. N011 — Neural knowledge preservation**
+
+I have implemented a mathematical module that allows us to protect representative pretrained knowledge during specialized learning.
+
+\\[ \mathcal L_P = \sum_i q_i H\_\tau \left( E\_\theta(s_i)-E_0(s_i) \right) \\]
+
+Where \\(H\_\tau\\) is the Huber loss and \\(q_i\\) represents a game- and material-bucket-balanced replay weight.
+
+The module includes weighted replay sampling, an executable loss function and its gradient, and diagnostics for measuring actual evaluation drift.
+
+The objective is to avoid improving one class of chess positions while unintentionally damaging ordinary chess performance elsewhere.
+
+This is intended as a subsequent controlled training experiment, not an additional variable in the first N004 comparison.
+
+## **5. Preliminary findings from your existing archives**
+
+I also reopened your previously uploaded N002 and N003 archives.
+
+| Research opportunity                                                 | Observed count |
+| -------------------------------------------------------------------- | -------------- |
+| N002 checking children excluded from static evaluation               | 15             |
+| Those children with a recorded D30 PV                                | 14             |
+| N003 first five roots containing checking children                   | 0              |
+| N003 first five 25K searches containing qualifying displaced leaders | 0              |
+
+This tells us something useful immediately: N010 has potential material in the older N002 experiment, while E050's current opportunity trigger may be sparse.
+
+The current N010 implementation accepts N003 archives. Extending it to the older N002 schema would allow us to investigate those 15 checking children. I have not yet implemented that adapter.
+
+## **6. GitHub implementation**
+
+**Commit:** [`55e2cd2 — SANI complementary research laboratory`](https://github.com/walterniemi/LOBE/commit/55e2cd2fb43dcf6fad4e6a703b35a6f31d940c41?utm_source=chatgpt.com)
+
+| New file          | Function                                         |
+| ----------------- | ------------------------------------------------ |
+| `common.py`       | Archive validation and frozen asset safeguards   |
+| `n010.py`         | Tactical continuation discovery and labeling     |
+| `e050.py`         | Matched-node computational allocation experiment |
+| `n011.py`         | Neural preservation loss and replay weighting    |
+| `test_sidecar.py` | Five synthetic regression tests                  |
+| `RUN_SANI.bat`    | Windows research launcher                        |
+| `README.md`       | Experimental specifications and commands         |
+
+All seven files are in `research/engine/experiments/SANI/`.
+
+## **7. How to begin experimenting**
+
+You do not need to interrupt your running N003 experiment.
+
+Create a separate checkout using PowerShell from your LOBE directory:
+
+```
+git fetch origin research/sani-sidecar
+git worktree add --detach ../LOBE-SANI origin/research/sani-sidecar
+```
+
+Then:
+
+```
+cd ../LOBE-SANI
+.\research\engine\experiments\SANI\RUN_SANI.bat
+```
+
+SANI RESEARCH LABORATORY
+
+1 - Synthetic tests\
+2 - N010 offline tactical leaf planner\
+3 - E050 opportunity preview (no searches)\
+Q - Exit\
+\
+Choose: ▋
+
+These menu options do not launch native engine searches. The README contains the explicit commands for the computational experiments, which should run separately from your active benchmarks.
+
+## **8. Our complementary development strategy**
+
+| His development track       | My development track                |
+| --------------------------- | ----------------------------------- |
+| Economical teacher labeling | Tactical continuation learning      |
+| Bound-aware ranking         | Computational opportunity detection |
+| N004 neural training        | Representative neural preservation  |
+| Training corpus expansion   | Experimental search allocation      |
+
+Both tracks ultimately support **Search-Aware Neural Intelligence**.
+
+I successfully created the research commit and separate branch. I have not modified the active research branch, main, or existing neural networks. The regression tests are written but not executed here because the local environment lacks python-chess. Native engine validation remains pending.
+
+What particularly excites me about E050 is that it directly investigates **the marginal value of computation**.
+
+Rather than asking only how many nodes LOBE can search, I want us to investigate where an additional 10,000 or 25,000 nodes would produce the greatest improvement in decision quality.
+
+That is another important dimension of computational intelligence.
+
+😂☕⛏️🔬🧠♾️♟️❤️
