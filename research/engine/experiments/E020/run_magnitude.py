@@ -57,15 +57,33 @@ def exclusions(paths):
         records.append(dict(path=str(path), sha256=digest(path), fen_games=n))
     return used, records
 
+def parse_opening_root(line):
+    """Read the four common FEN/EPD position fields; ignore book metadata.
+
+    Both match launchers emit canonical four-field EPD roots, with fresh
+    halfmove/fullmove counters. Source FEN clocks and EPD operations are not
+    part of the opening identity and must not be parsed as EPD opcodes.
+    """
+    import chess
+    fields = line.split()
+    if len(fields) < 4:
+        raise ValueError("Opening must contain four position fields")
+    board = chess.Board(" ".join(fields[:4]) + " 0 1")
+    if not board.is_valid():
+        raise ValueError("Invalid standard chess opening")
+    return board
+
+
 def select_book(path, excluded, rounds, seed):
     import chess
     pool = {}
     for lineno, line in enumerate(path.read_text(encoding="utf-8-sig").splitlines(), 1):
-        if not line.strip():
+        if not line.strip() or line.lstrip().startswith("#"):
             continue
-        board, _ = chess.Board.from_epd(line.strip())
-        if not board.is_valid():
-            raise ValueError(f"Invalid EPD line {lineno}")
+        try:
+            board = parse_opening_root(line)
+        except ValueError as exc:
+            raise ValueError(f"Invalid opening in {path}:{lineno}: {exc}") from exc
         if board.is_game_over(claim_draw=True):
             continue
         k = key(board)
