@@ -1,0 +1,267 @@
+"""Resumable fixed-node E018 competition; one opening block pilot, then bounded batches."""
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from contextlib import ExitStack
+from datetime import datetime, timezone
+import hashlib
+import json
+import os
+from pathlib import Path
+import sys
+import time
+import zipfile
+
+import chess
+import chess.engine
+import chess.pgn
+from run_e018 import R, ROOT, RESULTS, F_SHA, NET_SHA, PIN, sha, signature, search, dump
+from benchmark_runner import open_engine, replay, scored_line
+from run_family import FROZEN, telemetry
+
+A_SHA="5fac99764189fc29f795e0bfd442c2f4854a0652e0127884d34aba7bb3707746"
+FAMILY_SHA="7379a1a532f13ef14660ec858f83e256eb3318b1e0ab7219e713f21d0c6141ee"
+MODES={"F0":"0","F1":"1","F2":"2","C":"4"}
+NODES=100000
+ROUNDS=25
+PLY_CAP=240
+SEED=20261204
+WORKERS=4
+START_NEXT_BEFORE=240
+SCHEMA="e018-fixed-node-match-v1"
+
+def atomic(path,data):
+    tmp=path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(data,indent=2,allow_nan=False)+"\n",encoding="utf8")
+    os.replace(tmp,path)
+
+def exact_binary(folder,digest):
+    for p in sorted(folder.glob("*/src/stockfish.exe")):
+        if sha(p)==digest:return p.resolve()
+    raise ValueError("Frozen executable missing: "+digest)
+
+def opening_key(board):
+    return " ".join(board.fen(en_passant="legal").split()[:4])
+
+def make_plan(arena,book,hashes):
+    sys.path.insert(0,str(R/"experiments"/"E020"))
+    from run_magnitude import exclusions,select_book
+    files=sorted(set(arena.rglob("*.pgn"))|set((R/"evidence").rglob("*.pgn"))|
+                 set(RESULTS.glob("magnitude-*/games.pgn")))
+    required=[R/"evidence"/"E001-control.pgn",arena/"E020-Magnitude-vs-SF19.pgn"]
+    if any(not p.is_file() for p in required):raise ValueError("Required prior match archive missing")
+    used,records=exclusions(files)
+    # Also exclude all known E018 and earlier position roots (not whole families).
+    for p in [R/"experiments"/"E010"/"discovery.jsonl",RESULTS/"f003-holdout20.jsonl",
+              RESULTS/"e025-referee-positions.jsonl",RESULTS/"e018-holdout24-frozen"/"positions.jsonl"]:
+        if not p.is_file():raise ValueError("Required prior corpus missing: "+str(p))
+        for line in p.read_bytes().splitlines():
+            if line.strip():used.add(opening_key(replay(json.loads(line))))
+    openings,pool=select_book(book,used,ROUNDS,SEED)
+    return dict(schema=SCHEMA,hashes=hashes,source_pin=PIN,nodes=NODES,threads=1,hash_mib=32,
+                rounds=ROUNDS,workers=WORKERS,ply_cap=PLY_CAP,seed=SEED,modes=MODES,
+                openings=openings,excluded_roots=len(used),eligible_roots=pool,prior_pgns=records,
+                note="Same 25 opening roots and reversed colors for each variant vs A. Known exact roots excluded. No clock, tablebase or score adjudication. Claimable draws automatically claimed; ply-cap results unscored. Warm normal UCI state within each game.")
+
+def inspect_search(engine,board,token):
+    events=[];lines=[];counters={}
+    with engine.analysis(board,chess.engine.Limit(nodes=NODES),game=token) as analysis:
+        for info in analysis:
+            if info.get("string","").startswith("LOBE_E018 "):events.append(info["string"])
+            for k in ("nodes","time","nps"):
+                if k in info:counters[k]=info[k]
+            if "score" in info and info.get("pv") and info.get("multipv",1)==1:
+                lines.append(scored_line(info,board.turn))
+        move=analysis.wait().move
+    if move is None or move not in board.legal_moves:raise ValueError("Invalid bestmove")
+    if not isinstance(counters.get("nodes"),int) or counters["nodes"]<=0 or not lines:
+        raise ValueError("Missing fixed-node evidence")
+    aligned=[x for x in lines if x["pv"][0]==move.uci()]
+    return move,dict(move=move.uci(),nodes=counters["nodes"],engine_seconds=counters.get("time"),
+                     last_score=aligned[-1] if aligned else None,events=events)
+
+def configure(stack,exe,net,mode):
+    e=open_engine(stack,exe.resolve(),{**os.environ,"LOBE_E018":mode})
+    e.configure({"EvalFile":str(net.resolve()),"Hash":32,"SyzygyProbeLimit":0,"UCI_LimitStrength":False})
+    e.ping()
+    return e
+
+def activation_gate(paths,net):
+    # Known development case for F1/F2; history-free also has a guaranteed
+    # observed activation here. All use the same actual go nodes protocol.
+    row=json.loads((R/"experiments"/"E010"/"discovery.jsonl").read_bytes().splitlines()[0])
+    board=replay(row);results={}
+    with ExitStack() as stack:
+        for name,mode in {"A":"0",**MODES,"off":"0"}.items():
+            e=configure(stack,paths["F1"] if name=="off" else paths[name],net,mode)
+            results[name]=search(e,board,NODES)
+    for name in ("A","F0","off"):
+        if results[name]["events"]:raise ValueError("Control unexpectedly activated")
+    if signature(results["F0"])!=signature(results["off"]):raise ValueError("Disabled equivalence failed")
+    for name in ("F1","F2","C"):
+        r=results[name];telemetry(r)
+        if sum(e.startswith("LOBE_E018 trigger ") for e in r["events"])!=1:
+            raise ValueError("Activation gate failed: "+name)
+    if results["F1"]["move"]!="e8e2" or results["F2"]["move"]!="e8e2":
+        raise ValueError("Known CF001 recovery gate failed")
+    return results
+
+def play(task,opening,paths,net):
+    rnd,name,white=task
+    board,_=chess.Board.from_epd(opening);start=board.fen()
+    token=object();moves=[];t0=time.perf_counter()
+    with ExitStack() as stack:
+        engines={"A":configure(stack,paths["A"],net,"0"),
+                 name:configure(stack,paths[name],net,MODES[name])}
+        while len(moves)<PLY_CAP:
+            outcome=board.outcome(claim_draw=True)
+            if outcome:break
+            who=name if board.turn==white else "A"
+            move,r=inspect_search(engines[who],board,token)
+            trigger=sum(e.startswith("LOBE_E018 trigger ") for e in r["events"])
+            visit=sum(e.startswith("LOBE_E018 visit ") for e in r["events"])
+            if who in ("F1","F2","C"):
+                # A single legal move or other ineligible root legitimately disables telemetry.
+                if board.legal_moves.count()>1:
+                    telemetry(r)
+                if trigger>1 or trigger!=visit:raise ValueError("Per-move trigger accounting failed")
+            elif r["events"]:raise ValueError("Unexpected control diagnostics")
+            r.update(engine=who,fen=board.fen(),ply=len(moves)+1,triggered=trigger)
+            moves.append(r);board.push(move)
+        outcome=board.outcome(claim_draw=True)
+    result=outcome.result() if outcome else "*"
+    return dict(round=rnd,variant=name,candidate_white=white,root_fen=start,
+                moves=moves,result=result,termination=outcome.termination.name if outcome else "PLY_CAP_UNSCORED",
+                final_fen=board.fen(),elapsed_seconds=time.perf_counter()-t0)
+
+def task_path(folder,t):
+    r,n,w=t
+    return folder/f"{r:02d}-{n}-{'white' if w else 'black'}.json"
+
+def validate_game(g,task,opening):
+    rnd,name,white=task
+    board,_=chess.Board.from_epd(opening)
+    if (g["round"],g["variant"],g["candidate_white"],g["root_fen"])!=(rnd,name,white,board.fen()):
+        raise ValueError("Saved game identity mismatch")
+    if len(g["moves"])>PLY_CAP:raise ValueError("Saved game exceeds ply cap")
+    for i,m in enumerate(g["moves"],1):
+        who=name if board.turn==white else "A"
+        if board.outcome(claim_draw=True) or (m["ply"],m["engine"],m["fen"])!=(i,who,board.fen()):
+            raise ValueError("Saved game history mismatch")
+        board.push_uci(m["move"])
+    outcome=board.outcome(claim_draw=True)
+    expected=outcome.result() if outcome else "*"
+    if g["result"]!=expected or g["final_fen"]!=board.fen() or (not outcome and len(g["moves"])!=PLY_CAP):
+        raise ValueError("Saved game result mismatch")
+
+def write_pgn(path,games):
+    with path.open("w",encoding="utf8") as f:
+        for g in games:
+            game=chess.pgn.Game();game.setup(chess.Board(g["root_fen"]))
+            game.headers["Event"]="E018 fixed nodes"
+            game.headers["Round"]=str(g["round"])
+            game.headers["White"]=g["variant"] if g["candidate_white"] else "Stockfish19"
+            game.headers["Black"]="Stockfish19" if g["candidate_white"] else g["variant"]
+            game.headers["Result"]=g["result"]
+            game.headers["Termination"]=g["termination"]
+            node=game
+            for m in g["moves"]:
+                node=node.add_main_variation(chess.Move.from_uci(m["move"]))
+                node.comment=f"nodes {m['nodes']}; E018 triggers {m['triggered']}"
+            print(game,file=f,end="\n\n")
+
+def report(games):
+    stats={}
+    for name in MODES:
+        gg=[g for g in games if g["variant"]==name];count=Counter();pairs=[]
+        def points(g):
+            if g["result"]=="*":return None
+            if g["result"]=="1/2-1/2":return .5
+            return float((g["result"]=="1-0")==g["candidate_white"])
+        for g in gg:
+            p=points(g);count[{None:"unscored",0.0:"loss",.5:"draw",1.0:"win"}[p]]+=1
+        for rnd in sorted({g["round"] for g in gg}):
+            rr=[g for g in gg if g["round"]==rnd]
+            if len(rr)==2 and all(points(g) is not None for g in rr):pairs.append(sum(points(g) for g in rr))
+        stats[name]=dict(games=len(gg),outcomes=dict(count),complete_scored_pairs=len(pairs),
+                         paired_points=sum(pairs),paired_score=sum(pairs)/(2*len(pairs)) if pairs else None,
+                         decisions=sum(m["engine"]==name for g in gg for m in g["moves"]),
+                         triggers=sum(m["triggered"] for g in gg for m in g["moves"] if m["engine"]==name))
+    return stats
+
+def main():
+    RESULTS.mkdir(parents=True,exist_ok=True)
+    if any((RESULTS/n).exists() for n in ("e025-auto.lock","magnitude.lock","referee.lock")):
+        raise SystemExit("Another research experiment is active")
+    lock=RESULTS/"e018.lock"
+    try:lock.mkdir()
+    except FileExistsError:raise SystemExit("E018 lock exists; inspect active processes")
+    run=RESULTS/("e018-match-"+datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ"))
+    run.mkdir()
+    try:
+        arena=ROOT.parent/"LOBE-Arena";net=R/"upstream"/"stockfish"/"src"/"nn-1a298aa575a0.nnue"
+        book=arena/"UHO_Lichess_4852_v1.epd";fam=exact_binary(RESULTS/"e018-family-builds",FAMILY_SHA)
+        paths={"A":arena/"stockfish-e000.exe","F0":arena/"lobe-magnitude.exe",**{m:fam for m in ("F1","F2","C")}}
+        hashes={m:sha(p) for m,p in paths.items()};hashes.update(nnue=sha(net),book=sha(book))
+        if (hashes["A"],hashes["F0"],hashes["nnue"])!=(A_SHA,F_SHA,NET_SHA):
+            raise ValueError("Frozen inputs mismatch")
+        folder=RESULTS/"e018-fixed-match-frozen";folder.mkdir(exist_ok=True)
+        planpath=folder/"plan.json"
+        if not planpath.exists():atomic(planpath,make_plan(arena,book,hashes))
+        plan=json.loads(planpath.read_bytes())
+        if (plan["schema"],plan["hashes"],plan["nodes"],plan["rounds"],plan["modes"],plan["ply_cap"])!=(SCHEMA,hashes,NODES,ROUNDS,MODES,PLY_CAP):
+            raise ValueError("Frozen match plan mismatch")
+        openings=plan["openings"]
+        if len(openings)!=ROUNDS or len({opening_key(chess.Board.from_epd(o)[0]) for o in openings})!=ROUNDS:
+            raise ValueError("Frozen opening grid mismatch")
+        dump(run/"manifest.json",plan)
+        dump(run/"activation_gate.json",activation_gate(paths,net))
+        tasks=[(i,m,w) for i in range(1,ROUNDS+1) for m in MODES for w in (True,False)]
+        games={}
+        for t in tasks:
+            p=task_path(folder,t)
+            if p.is_file():
+                g=json.loads(p.read_bytes());validate_game(g,t,openings[t[0]-1]);games[t]=g
+        initial=len(games);started=time.monotonic()
+        # First invocation is exactly one opening block (8 games).
+        # Later invocations start at most five blocks, with a soft admission deadline.
+        blocks=0;maxblocks=1 if initial<8 else 5
+        for i in range(1,ROUNDS+1):
+            pending=[t for t in tasks if t[0]==i and t not in games]
+            if not pending:continue
+            if blocks>=maxblocks or (blocks and time.monotonic()-started>=START_NEXT_BEFORE):break
+            print(f"Opening block {i}/{ROUNDS}: {len(pending)} games",flush=True)
+            error=None
+            with ThreadPoolExecutor(max_workers=WORKERS) as pool:
+                fs={pool.submit(play,t,openings[i-1],paths,net):t for t in pending}
+                for fut in as_completed(fs):
+                    t=fs[fut]
+                    try:
+                        g=fut.result();validate_game(g,t,openings[i-1])
+                        atomic(task_path(folder,t),g);games[t]=g
+                        print(t,g["result"],g["termination"],len(g["moves"]),"plies",flush=True)
+                    except Exception as exc:
+                        if error is None:error=exc
+            if error:raise error
+            blocks+=1
+        ordered=[games[t] for t in tasks if t in games]
+        stats=report(ordered)
+        result=dict(status="complete" if len(games)==len(tasks) else "partial",
+                    scheduled_games=len(tasks),completed_games=len(games),new_games=len(games)-initial,
+                    results=stats,note="Unscored ply caps excluded; no Elo estimate. Same openings across policies; report paired scores. Fixed-node results do not establish timed strength.")
+        dump(run/"report.json",result)
+        (run/"games.jsonl").write_bytes(b"".join(json.dumps(g,allow_nan=False).encode()+b"\n" for g in ordered))
+        write_pgn(run/"games.pgn",ordered)
+        print(json.dumps(result,indent=2),flush=True)
+        if len(games)<len(tasks):print("Run menu T again only when ready for next batch.",flush=True)
+    except BaseException as exc:
+        dump(run/"error.json",dict(type=type(exc).__name__,message=str(exc)));raise
+    finally:
+        try:
+            bundle=run.with_suffix(".zip")
+            with zipfile.ZipFile(bundle,"x",compression=zipfile.ZIP_DEFLATED) as z:
+                for f in sorted(run.iterdir()):
+                    if f.is_file():z.write(f,f.name)
+            print("Upload:",bundle,flush=True)
+        finally:lock.rmdir()
+
+if __name__=="__main__":main()
