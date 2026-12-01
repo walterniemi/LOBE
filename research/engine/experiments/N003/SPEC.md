@@ -1,0 +1,64 @@
+# N003 — teacher-label calibration (first executable increment)
+
+Research only. No neural weights or production assets changed. Freeze 100 roots
+(25 each N002 stratum) from TWIC1600 and the decompressed Lichess CSV, excluding
+the committed N002 roots and any additional supplied JSONL roots. Select 5 per
+stratum for D30 audit by a separate deterministic hash before any search.
+Distinct source game IDs / exact normalized root boards do not establish opening
+family independence. Material buckets recorded at roots, not a guarantee of
+balanced child-layer training data. Calibration corpus is not a confirmation set.
+
+Each root: frozen native smallnet cold searches at 25/50/100/200K and 200ms;
+one full-network cold 50K free search; candidate union of these and recorded move.
+Independently force each candidate at 50K, 200K and 1M on frozen full engine.
+Run all tiers for calibration, not yet an adaptive labeling policy. Audit roots:
+separate D30 free/forced searches (4 threads, 512 MiB, 50M cap); include a new
+deep reference candidate if necessary, label its absence from cheap tiers.
+Full raw UCI reports retained. Unbounded aligned CP reports at cheap tiers
+are estimates, not depth-qualified labels. D26/28/30 stable direction with
+25cp minimum separation is a provisional audit definition inherited from N002.
+No acceptance threshold selected from audit yet. Report tier-wise coverage,
+MAE on matched labels, correct/wrong/undecided rank directions and nodes. Cheap
+label yield denominator is forced nodes only; report candidate-reference,
+screen and deep costs separately. Audit strata selected before any score:
+includes apparently easy and difficult cases without outcome-based selection.
+Compare on shared qualified observations in follow-up, not MAE alone.
+
+For D30 audit roots: signed reference-relative sampled regret, positive-part
+equal-weight cumulative regret (only when all four fixed-node grades available),
+first and sustained sampled support, known later loss, missing vs right-censored.
+Consequence-aware pair weight uses maximum sampled budget selecting that
+specific inferior sibling, NOT measured wasted nodes or causal NNUE attribution.
+25K scale, 100cp saturation, max 200K; unknown evidence is None, known never
+selected gives weight 1. N004 must use common eligible pairs and per-root
+normalization; no training from this calibration increment. Preserve all N002
+models; freeze subsequent labeling thresholds before new training/validation data.
+
+## Run (PowerShell, Python 3.11+, existing N002 environment)
+
+First run pure tests:
+```powershell
+$D = "research/engine/experiments/N003"
+python -m unittest discover -s "$D" -p "test_metrics.py"
+```
+
+Use actual existing source paths from N002 (do not assume filenames). Pass
+additional --exclude JSONL for other known prior roots where available.
+```powershell
+python "$D/freeze_roots.py" --twic $TWIC --puzzles $PUZZLES --out research/engine/results/n003-corpus
+```
+
+With existing N002 study and frozen native/small binaries:
+```powershell
+$R = "research/engine"
+python "$D/calibrate.py" --corpus "$R/results/n003-corpus" --out "$R/results/n003-study" --full "../LOBE-Arena/stockfish-e000.exe" --small "../LOBE-Arena/stockfish-smallnet.exe" --full-net "$R/upstream/stockfish/src/nn-1a298aa575a0.nnue" --small-net "app/engine/nn-61e7af4bb97d.nnue" --n002-study "$R/results/n002-study" --plan-only
+```
+
+Use actual small binary/net paths from completed N002 if different. Plan-only
+validates inputs without launching engines. Remove --plan-only to execute
+one new root (default). Use --max-new-groups 4 only after functional validation.
+Atomic group files, exact manifest, lock; no automatic expansion/training.
+Deep audit can be expensive (up to 9 searches x 50M nodes), not a five-minute
+guarantee. Stop other benchmarks first. After forced termination clear lock
+only after confirming no process remains. No automatic archive launcher yet.
+Local engine execution and Python tests require validation.
