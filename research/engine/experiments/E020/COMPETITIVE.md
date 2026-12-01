@@ -1,0 +1,11 @@
+# Magnitude bounded competitive confirmation
+
+Run from Windows Explorer by double-clicking RUN_MAGNITUDE.bat (or invoke it from PowerShell). Requires the existing Python/chess, frozen A/F executables, full NNUE, UHO EPD and Fastchess setup. No downloads, builds, coefficients or production changes. Stop other benchmarks first.
+
+Default is 20 opening pairs (40 games) at 10+0.1, concurrency 4, one thread, 32 MiB hash. Both engines use ordinary UCI tournament state retention: this is **not** cold versus warm. Repeated ucinewgame before every move would be a separate policy intervention requiring a correct UCI wrapper. No lobe-magnitude-warm.exe is assumed. Seed and selected EPD are fixed before play. All known local prior PGNs in Arena and research evidence plus previous automated matches are scanned for FEN roots. E001 and the original Magnitude-vs-SF19 PGN are required. Exact-root disjointness is not complete opening-family or unseen-data independence; missing historical PGNs remain a limitation.
+
+One timestamped ZIP contains manifest, chosen book, live Fastchess log, PGN and paired audit (or error). The paired audit validates reversed colors, normal termination, final-board legality and exact root coverage. Bootstrap interval resamples pairs, not individual games; it is descriptive and can be unreliable with only 20 pairs. No significance claim from a positive point estimate. Stop on abnormal termination; no automatic retry or SPRT. Wall caps 20 min at 10s, 60 min at 60s; forced interruption may leave incomplete games, archived for diagnosis. A lock protects against overlapping launcher runs, not external manual matches.
+
+Only after explicit approval, RUN_MAGNITUDE.bat --60 runs a further 40 games at 60+0.6 using unused recorded roots, after a completed 10s screen. It is a robustness screen, not automatic promotion. A properly powered SPRT (e.g. 0/10 or 0/5 with prespecified thresholds, model and cap) is a separate decision. The default will never launch thousands of games or alter the engine. No warm-policy test until a validated wrapper exists. No Elo claims for E025-B browser results.
+
+Local testing required. Fastchess syntax follows the existing paired match setup, with sequential selection of a preselected book.
