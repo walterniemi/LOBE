@@ -49,10 +49,13 @@ function loadAutomation(){
   if(!installed){
     console.log("First use: installing pinned Playwright Core into ignored research results...");
     // No browser download or package scripts. Use installed Edge or Chrome.
-    const npmArgs=["install","--prefix",deps,"--no-save","--package-lock=false","--ignore-scripts","--no-audit","--no-fund","playwright-core@"+version];
+    // Set cwd via spawn options; npm sees a relative prefix, so cmd.exe never
+    // receives an absolute path or nested quotes (including paths with spaces).
+    const npmArgs=["install","--prefix",".","--no-save","--package-lock=false","--ignore-scripts","--no-audit","--no-fund","playwright-core@"+version];
+    const options={stdio:"inherit",timeout:180000,cwd:deps};
     const n=process.platform==="win32"?
-      spawnSync("cmd.exe",["/d","/s","/c","npm.cmd install --prefix \""+deps+"\" --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright-core@"+version],{stdio:"inherit",timeout:180000,cwd:root}):
-      spawnSync("npm",npmArgs,{stdio:"inherit",timeout:180000,cwd:root});
+      spawnSync("cmd.exe",["/d","/s","/c","npm.cmd "+npmArgs.join(" ")],options):
+      spawnSync("npm",npmArgs,options);
     if(n.status!==0||n.error)throw Error("Playwright setup failed: "+(n.error?.message??n.status));
   }
   if(require("playwright-core/package.json").version!==version)throw Error("Unexpected automation dependency version");
