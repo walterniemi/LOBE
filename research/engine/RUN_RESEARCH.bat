@@ -18,9 +18,11 @@ echo P - Magnitude-P: 100 fixed-node games vs frozen Magnitude
 echo S - Magnitude family: 40 games each vs Stockfish19
 echo I - E048: Magnitude intensity (40 games each vs Stockfish19)
 echo N - N002: smallnet learning and recovery laboratory
+echo L - N003: teacher-label calibration laboratory
 echo Q - Exit
-choice /c 123456789TPSINQ /n /m "Select experiment: "
-if errorlevel 15 exit /b 0
+choice /c 123456789TPSINLQ /n /m "Select experiment: "
+if errorlevel 16 exit /b 0
+if errorlevel 15 goto n003
 if errorlevel 14 goto n002
 if errorlevel 13 goto e048
 if errorlevel 12 goto e047sf
@@ -80,6 +82,9 @@ pause
 goto menu
 :n002
 call "%~dp0experiments\N002\RUN_N002.bat"
+goto menu
+:n003
+call "%~dp0experiments\N003\RUN_N003.bat"
 goto menu
 :failed
 echo Could not enter repository root.

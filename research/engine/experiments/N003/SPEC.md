@@ -62,3 +62,23 @@ Deep audit can be expensive (up to 9 searches x 50M nodes), not a five-minute
 guarantee. Stop other benchmarks first. After forced termination clear lock
 only after confirming no process remains. No automatic archive launcher yet.
 Local engine execution and Python tests require validation.
+
+## V2 training-ready calibration and launcher
+
+Child records include FEN, parent move, material bucket, raw and adjusted
+smallnet evaluation (child side to move), parity-checked static eligibility,
+cheap CP estimates and qualified D30 CP when available. Audit-only children
+have missing cheap scores. Original weighting unchanged. Report total recorded
+search nodes, static and group elapsed time, tier-specific raw/static-compatible
+yields, audited stable pairs and common-qualified accuracy, and exploratory
+score drift/ranking agreement/PV prefix/bucket strata. No automatic acceptance
+threshold. Actual production reliable label yield is unknown until calibration.
+
+Use RUN_RESEARCH.bat option L, or RUN_N003.bat. First preview freezes the corpus
+using existing source ZIP/CSV paths (prompts only when needed); existing corpus
+is reused. Option 2 runs one root; option 3 up to four. Cumulative ZIP on each
+invocation, including errors after lock acquisition. Uses exact N002 binary and
+cached network without rebuild/download. Schema v2 uses n003-study-v2 to avoid
+mixing v1 groups. Keep deep audit budget unchanged; a root can take substantial
+time. No training or production changes. The old direct CLI instructions remain
+valid with a fresh output directory. N004 optimizer foundation is separate.

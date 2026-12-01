@@ -6,6 +6,7 @@ from itertools import combinations
 import json
 from pathlib import Path
 import sys
+from time import perf_counter
 
 import chess
 import chess.engine
@@ -16,13 +17,15 @@ from recover import configure, dump
 from atlas import replay
 from deep_referee import limited_search, WINDOWS_BASELINE_SHA
 from benchmark_runner import analyse
-from networks import NATIVE, SMALL, file_hash, require_net
-from metrics import BUDGETS, TIERS, stable_gap, trajectory, pair_weight, summarize
+from networks import NATIVE, SMALL, file_hash, require_net, static_eval
+from smallnet import SmallNet
+from learning_yield import learning_summary
+from metrics import BUDGETS, TIERS, stable_gap, trajectory, pair_weight, summarize, exact_cp, deep_cp
 
 CAP = 50_000_000
 
 
-def grade_root(row, small, cheap, deep):
+def grade_root(row, small, cheap, deep, args, model):
     board = replay(row)
     if not board.is_valid() or board.parse_uci(row["source_move"]) not in board.legal_moves:
         raise ValueError("Invalid corpus position")
@@ -51,6 +54,29 @@ def grade_root(row, small, cheap, deep):
                                     evidence=pair_weight(screen, good, bad, abs(gap))))
         result["deep"] = dict(reference=ref, forced=forced, pair_weights=weights,
                               trajectory=trajectory(screen, ref, forced))
+    # Include audit-only reference moves, without retroactively changing cheap targets.
+    moves = set(candidates) | set(result.get("deep", {}).get("forced", {}))
+    children = {}
+    for move in sorted(moves):
+        child = board.copy()
+        child.push_uci(move)
+        terminal = child.is_game_over()
+        start = perf_counter()
+        static = {"status": "terminal"} if terminal else static_eval(args.small, args.small_net, child)
+        eligible = static["status"] == "ok" and not terminal
+        bucket = (len(child.piece_map()) - 1) // 4
+        if eligible:
+            actual_bucket, _, raw = model.features(child)
+            if actual_bucket != bucket or raw != static["raw_stm_units"]:
+                raise ValueError("Python/native raw parity failed for " + row["id"] + " " + move)
+        children[move] = dict(parent_move=move, child_fen=child.fen(),
+                              terminal=terminal, material_bucket=bucket,
+                              small_static_child_stm=static, static_eligible=eligible,
+                              static_elapsed_seconds=perf_counter()-start,
+                              cheap_parent_cp={str(t): exact_cp(tiers[str(t)].get(move, {}))
+                                               for t in TIERS},
+                              deep_parent_cp=deep_cp(result.get("deep", {}).get("forced", {}).get(move, {})))
+    result["children"] = children
     return result
 
 
@@ -83,7 +109,7 @@ def main():
     previous = json.loads((a.n002_study / "manifest.json").read_text())
     if file_hash(a.full) != WINDOWS_BASELINE_SHA or file_hash(a.small) != previous["small_sha256"]:
         p.error("Expected frozen N002 binaries")
-    manifest = dict(schema="n003-calibration-v1", roots_sha256=file_hash(roots),
+    manifest = dict(schema="n003-calibration-v2", roots_sha256=file_hash(roots),
                     selection_sha256=file_hash(a.corpus / "selection.json"),
                     full_sha256=WINDOWS_BASELINE_SHA, small_sha256=previous["small_sha256"],
                     nets=[NATIVE["sha256"], SMALL["sha256"]], budgets=list(BUDGETS),
@@ -99,7 +125,8 @@ def main():
     batch = pending[:a.max_new_groups]
     print(json.dumps(dict(remaining=len(pending), batch=[rows[i]["id"] for i in batch],
                           deep_audits=sum(rows[i]["deep_audit"] for i in batch),
-                          max_cheap_searches_per_root=22, max_deep_searches_per_audit=9,
+                          max_screen_searches_per_root=5, max_cheap_teacher_searches_per_root=22,
+                          max_deep_searches_per_audit=9, max_static_children_per_root=8,
                           deep_cap_per_search=CAP, warning="Node limits, not wall-time caps"), indent=2), flush=True)
     if a.plan_only:
         return
@@ -112,6 +139,7 @@ def main():
         dump(mp, manifest)
         with ExitStack() as stack:
             if batch:
+                model = SmallNet(a.small_net.read_bytes())
                 small = configure(stack, a.small, a.small_net)
                 cheap = configure(stack, a.full, a.full_net)
                 deep = configure(stack, a.full, a.full_net, 4, 512) if any(rows[i]["deep_audit"] for i in batch) else None
@@ -120,17 +148,22 @@ def main():
                     if target.exists():
                         continue
                     print(f"Calibrating {i+1}/100 {rows[i]['id']}", flush=True)
-                    dump(target, grade_root(rows[i], small, cheap, deep))
+                    start = perf_counter()
+                    record = grade_root(rows[i], small, cheap, deep, a, model)
+                    record['group_elapsed_seconds'] = perf_counter() - start
+                    dump(target, record)
                     print(f"Saved {target.name}", flush=True)
         groups = []
         for i, row in enumerate(rows):
             f = a.out / f"group-{i:03}.json"
             if f.exists():
                 g = json.loads(f.read_text())
-                if g["root"] != row or ("deep" in g) != row["deep_audit"]:
+                if g["root"] != row or ("deep" in g) != row["deep_audit"] or "children" not in g:
                     raise ValueError("Cached group identity differs")
                 groups.append(g)
-        dump(a.out / "calibration.json", summarize(groups))
+        report = summarize(groups)
+        report["learning"] = learning_summary(groups)
+        dump(a.out / "calibration.json", report)
         print(f"Complete {len(groups)}/100", flush=True)
     finally:
         lock.unlink()
