@@ -29,6 +29,7 @@ if(random){
 const sha=b=>createHash("sha256").update(b).digest("hex");
 const stamp=new Date().toISOString().replace(/[:.]/g,"-");
 mkdirSync(results,{recursive:true});
+if(["magnitude.lock","referee.lock"].some(x=>existsSync(join(results,x))))throw Error("Another research workload is active");
 try{mkdirSync(lock);}catch(e){if(e.code==="EEXIST")throw Error("E025 runner already active, or stale lock. Check processes before removing "+lock);throw e;}
 const archive=join(results,"e025-auto-"+stamp+"-"+seed.toString(16)+".jsonl");
 let server,browser,created=false;

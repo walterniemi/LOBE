@@ -104,8 +104,8 @@ def main():
         for p in RESULTS.glob("magnitude-*/report.json")
     ):
         p.error("Complete the bounded 10s screen first; --60 is explicit approval, not automatic advancement")
-    if (RESULTS/"e025-auto.lock").exists():
-        p.error("E025 automation lock present; finish that experiment first")
+    if any((RESULTS/x).exists() for x in ("e025-auto.lock","referee.lock")):
+        p.error("Another research workload is active")
     lock = RESULTS/"magnitude.lock"
     try:
         lock.mkdir()
