@@ -31,6 +31,11 @@ SEED=20261204
 WORKERS=4
 START_NEXT_BEFORE=240
 SCHEMA="e018-fixed-node-match-v1"
+MATCH_PREFIX="e018-match-"
+FROZEN_FOLDER="e018-fixed-match-frozen"
+OPPONENT="Stockfish19"
+MENU_KEY="T"
+BLOCK_ROUNDS=1
 PRINT_LOCK=threading.Lock()
 STOP=threading.Event()
 DONE=threading.Event()
@@ -103,7 +108,8 @@ def make_plan(arena,book,hashes):
     # are evidence of previously used openings. Do not recursively scan software.
     files=sorted(set(arena.glob("*.pgn"))|set((R/"evidence").rglob("*.pgn"))|
                  set(RESULTS.glob("magnitude-*/games.pgn"))|
-                 set(RESULTS.glob("e018-match-*/games.pgn")))
+                 set(RESULTS.glob("e018-match-*/games.pgn"))|
+                 set(RESULTS.glob("e047-match-*/games.pgn")))
     required=[R/"evidence"/"E001-control.pgn",arena/"E020-Magnitude-vs-SF19.pgn"]
     if any(not p.is_file() for p in required):raise ValueError("Required prior match archive missing")
     log(f"[Setup] Checking {len(files)} prior match archives...")
@@ -120,6 +126,10 @@ def make_plan(arena,book,hashes):
         if not p.is_file():raise ValueError("Required prior corpus missing: "+str(p))
         for line in p.read_bytes().splitlines():
             if line.strip():used.add(opening_key(replay(json.loads(line))))
+    # Exclude the frozen E018 opening plan even if a batch ended before playing it.
+    prior=RESULTS/"e018-fixed-match-frozen"/"plan.json"
+    if MATCH_PREFIX!="e018-match-" and prior.is_file():
+        used.update(opening_key(chess.Board.from_epd(o)[0]) for o in json.loads(prior.read_bytes())["openings"])
     log(f"[Setup] Selecting {ROUNDS} unused opening roots from {book.name}...")
     def validate(line):
         board=parse_opening_root(line)
@@ -130,7 +140,7 @@ def make_plan(arena,book,hashes):
     return dict(schema=SCHEMA,hashes=hashes,source_pin=PIN,nodes=NODES,threads=1,hash_mib=32,
                 rounds=ROUNDS,workers=WORKERS,ply_cap=PLY_CAP,seed=SEED,modes=MODES,
                 openings=openings,excluded_roots=len(used),sampling=sampling,prior_pgns=records,
-                note="Same 25 opening roots and reversed colors for each variant vs A. Known exact roots excluded. No clock, tablebase or score adjudication. Claimable draws automatically claimed; ply-cap results unscored. Warm normal UCI state within each game.")
+                note=f"Same {ROUNDS} opening roots and reversed colors for each variant vs {OPPONENT}. Known exact roots excluded. No clock, tablebase or score adjudication. Claimable draws automatically claimed; ply-cap results unscored. Warm normal UCI state within each game.")
 
 def inspect_search(engine,board,token):
     events=[];lines=[];counters={}
@@ -188,7 +198,7 @@ def play(task,opening,paths,net,run):
     token=object();moves=[];t0=time.perf_counter()
     tag=f"R{rnd:02d} {name} ({'White' if white else 'Black'})"
     trigger_total=0;last_update=t0
-    log(f"[Game] {tag} vs Stockfish19: starting engines...")
+    log(f"[Game] {tag} vs {OPPONENT}: starting engines...")
     journal=run/f"live-{rnd:02d}-{name}-{'white' if white else 'black'}.jsonl"
     with ExitStack() as stack:
         trace=stack.enter_context(journal.open("x",encoding="utf8"))
@@ -252,10 +262,10 @@ def write_pgn(path,games):
     with path.open("w",encoding="utf8") as f:
         for g in games:
             game=chess.pgn.Game();game.setup(chess.Board(g["root_fen"]))
-            game.headers["Event"]="E018 fixed nodes"
+            game.headers["Event"]=SCHEMA
             game.headers["Round"]=str(g["round"])
-            game.headers["White"]=g["variant"] if g["candidate_white"] else "Stockfish19"
-            game.headers["Black"]="Stockfish19" if g["candidate_white"] else g["variant"]
+            game.headers["White"]=g["variant"] if g["candidate_white"] else OPPONENT
+            game.headers["Black"] =OPPONENT if g["candidate_white"] else g["variant"]
             game.headers["Result"]=g["result"]
             game.headers["Termination"]=g["termination"]
             node=game
@@ -295,9 +305,21 @@ def print_scoreboard(games,total):
             print(f"{name:<9}{v['games']:5d}{w:4d}{d:4d}{l:4d}{u:4d}   {pct:>6}   {v['triggers']:8d}",flush=True)
         print("* = ply cap, unscored. Score uses completed scored games only.\n",flush=True)
 
-def main():
+def default_inputs(arena,net,book):
+    fam=exact_binary(RESULTS/"e018-family-builds",FAMILY_SHA)
+    paths={"A":arena/"stockfish-e000.exe","F0":arena/"lobe-magnitude.exe",**{m:fam for m in ("F1","F2","C")}}
+    hashes={m:sha(paths[m]) for m in ("A","F0")}
+    hashes.update({m:FAMILY_SHA for m in ("F1","F2","C")})
+    check_stop();log("[Setup] Hashing NNUE and opening-book bytes (no position parsing)...")
+    hashes.update(nnue=sha(net),book=sha(book));check_stop()
+    if (hashes["A"],hashes["F0"],hashes["nnue"])!=(A_SHA,F_SHA,NET_SHA):
+        raise ValueError("Frozen inputs mismatch")
+    return paths,hashes
+
+def main(inputs=default_inputs,gate=activation_gate):
     global LOG_PATH
-    log("E018 FIXED-NODE TOURNAMENT | 100K nodes/move | 4 workers")
+    STOP.clear();DONE.clear();LOG_PATH=None
+    log(f"{SCHEMA} | {NODES:,} nodes/move | {WORKERS} workers")
     log("[Setup] Checking research directories and locks...")
     RESULTS.mkdir(parents=True,exist_ok=True)
     if any((RESULTS/n).exists() for n in ("e025-auto.lock","magnitude.lock","referee.lock")):
@@ -305,7 +327,7 @@ def main():
     lock=RESULTS/"e018.lock"
     try:lock.mkdir()
     except FileExistsError:raise SystemExit("E018 lock exists; inspect active processes")
-    run=RESULTS/("e018-match-"+datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ"))
+    run=RESULTS/(MATCH_PREFIX+datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ"))
     run.mkdir()
     LOG_PATH=run/"console.log"
     log(f"[Setup] Output directory: {run}")
@@ -318,16 +340,10 @@ def main():
     try:
         log("[Setup] Verifying frozen engines, NNUE and opening book...")
         arena=ROOT.parent/"LOBE-Arena";net=R/"upstream"/"stockfish"/"src"/"nn-1a298aa575a0.nnue"
-        book=arena/"UHO_Lichess_4852_v1.epd";fam=exact_binary(RESULTS/"e018-family-builds",FAMILY_SHA)
-        paths={"A":arena/"stockfish-e000.exe","F0":arena/"lobe-magnitude.exe",**{m:fam for m in ("F1","F2","C")}}
-        hashes={m:sha(paths[m]) for m in ("A","F0")}
-        hashes.update({m:FAMILY_SHA for m in ("F1","F2","C")})
-        check_stop();log("[Setup] Hashing NNUE and opening-book bytes (no position parsing)...")
-        hashes.update(nnue=sha(net),book=sha(book));check_stop()
-        if (hashes["A"],hashes["F0"],hashes["nnue"])!=(A_SHA,F_SHA,NET_SHA):
-            raise ValueError("Frozen inputs mismatch")
+        book=arena/"UHO_Lichess_4852_v1.epd"
+        paths,hashes=inputs(arena,net,book)
         log("[Setup] Frozen engine and NNUE checksums verified.")
-        folder=RESULTS/"e018-fixed-match-frozen";folder.mkdir(exist_ok=True)
+        folder=RESULTS/FROZEN_FOLDER;folder.mkdir(exist_ok=True)
         planpath=folder/"plan.json"
         if not planpath.exists():atomic(planpath,make_plan(arena,book,hashes))
         log(f"[Setup] Reading frozen plan: {planpath}")
@@ -339,7 +355,7 @@ def main():
             raise ValueError("Frozen opening grid mismatch")
         dump(run/"manifest.json",plan)
         atomic(run/"status.json",dict(status="activation_gate"))
-        dump(run/"activation_gate.json",activation_gate(paths,net))
+        dump(run/"activation_gate.json",gate(paths,net))
         tasks=[(i,m,w) for i in range(1,ROUNDS+1) for m in MODES for w in (True,False)]
         log("[Setup] Checking saved games for resume...")
         games={}
@@ -350,21 +366,22 @@ def main():
         initial=len(games);started=time.monotonic()
         atomic(run/"status.json",dict(status="playing",completed_games=initial,scheduled_games=len(tasks)))
         print_scoreboard(list(games.values()),len(tasks))
-        # First invocation is exactly one opening block (8 games).
-        # Later invocations start at most five blocks, with a soft admission deadline.
-        blocks=0;maxblocks=1 if initial<8 else 5
-        for i in range(1,ROUNDS+1):
-            pending=[t for t in tasks if t[0]==i and t not in games]
+        # First invocation is one configured opening block.
+        # Later invocations admit up to 40 games, with a soft admission deadline.
+        games_per_block=2*len(MODES)*BLOCK_ROUNDS
+        blocks=0;maxblocks=1 if initial<games_per_block else max(1,40//games_per_block)
+        for i in range(1,ROUNDS+1,BLOCK_ROUNDS):
+            pending=[t for t in tasks if i<=t[0]<i+BLOCK_ROUNDS and t not in games]
             if not pending:continue
             if STOP.is_set() or blocks>=maxblocks or (blocks and time.monotonic()-started>=START_NEXT_BEFORE):break
-            print(f"Opening block {i}/{ROUNDS}: {len(pending)} games",flush=True)
+            log(f"Opening block {i}-{min(i+BLOCK_ROUNDS-1,ROUNDS)}/{ROUNDS}: {len(pending)} games")
             error=None
             with ThreadPoolExecutor(max_workers=WORKERS) as pool:
-                fs={pool.submit(play,t,openings[i-1],paths,net,run):t for t in pending}
+                fs={pool.submit(play,t,openings[t[0]-1],paths,net,run):t for t in pending}
                 for fut in as_completed(fs):
                     t=fs[fut]
                     try:
-                        g=fut.result();validate_game(g,t,openings[i-1])
+                        g=fut.result();validate_game(g,t,openings[t[0]-1])
                         atomic(task_path(folder,t),g);games[t]=g
                         atomic(run/"status.json",dict(status="playing",completed_games=len(games),scheduled_games=len(tasks)))
                         log(f"[Result] {t}: {g['result']} | {g['termination']} | {len(g['moves'])} plies")
@@ -389,7 +406,7 @@ def main():
         (run/"games.jsonl").write_bytes(b"".join(json.dumps(g,allow_nan=False).encode()+b"\n" for g in ordered))
         write_pgn(run/"games.pgn",ordered)
         print(json.dumps(result,indent=2),flush=True)
-        if len(games)<len(tasks):print("Run menu T again only when ready for next batch.",flush=True)
+        if len(games)<len(tasks):print(f"Run menu {MENU_KEY} again only when ready for next batch.",flush=True)
     except InterruptedError as exc:
         if not STOP.is_set():raise
         atomic(run/"status.json",dict(status="stopped",message=str(exc)))

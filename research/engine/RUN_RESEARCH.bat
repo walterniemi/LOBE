@@ -14,9 +14,11 @@ echo 7 - E018: grade every native decision with depth-30 referee
 echo 8 - E018: frozen algorithm on 24 new holdout positions
 echo 9 - E018: new memory, adaptive depth and history-free control
 echo T - E018: fixed-node competition (8-game pilot, then resume batches)
+echo P - Magnitude-P: 100 fixed-node games vs frozen Magnitude
 echo Q - Exit
-choice /c 123456789TQ /n /m "Select experiment: "
-if errorlevel 11 exit /b 0
+choice /c 123456789TPQ /n /m "Select experiment: "
+if errorlevel 12 exit /b 0
+if errorlevel 11 goto e047
 if errorlevel 10 goto e018match
 if errorlevel 9 goto e018family
 if errorlevel 8 goto e018holdout
@@ -57,6 +59,10 @@ call "%~dp0experiments\E018\RUN_FAMILY.bat"
 goto menu
 :e018match
 call "%~dp0experiments\E018\RUN_FIXED_MATCH.bat"
+goto menu
+:e047
+python -u "%~dp0experiments\E047\run_promotion.py"
+pause
 goto menu
 :failed
 echo Could not enter repository root.
