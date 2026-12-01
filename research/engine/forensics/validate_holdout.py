@@ -20,8 +20,15 @@ def main():
     def keys(row):
         board = chess.Board(row['root_fen'])
         root = key(board)
-        for move in row['history']:
+        anchor = row.get('opening_fen')
+        if anchor is not None and (board.fen() != chess.Board().fen() or len(row['history']) < 16):
+            raise ValueError('Full-history anchor requires standard start and >=16 plies')
+        for ply, move in enumerate(row['history'], 1):
             board.push_uci(move)
+            if anchor is not None and ply == 16:
+                if board.fen() != anchor:
+                    raise ValueError('Opening anchor mismatch')
+                root = key(board)
         if not board.is_valid() or board.fen() != row['fen'] or board.is_game_over():
             raise ValueError(f'Invalid/terminal replay: {row["id"]}')
         return root, key(board)
@@ -54,7 +61,7 @@ def main():
     result = dict(passed=bool(candidates) and not failures, candidates=len(candidates), failures=failures,
                   hashes={str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in
                           [a.candidate,*a.exclude_jsonl,*a.exclude_epd]},
-                  limitation='Exact root/final normalized board keys only; not proof of independent game provenance or transposition-free histories')
+                  limitation='Exact root (verified ply-16 anchor for full-history rows) / final normalized board keys only; not proof of independent game provenance or transposition-free histories')
     a.out.parent.mkdir(parents=True, exist_ok=True)
     with a.out.open('x',encoding='utf-8') as out:
         json.dump(result,out,indent=2)
