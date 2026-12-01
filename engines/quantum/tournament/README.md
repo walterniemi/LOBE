@@ -33,3 +33,11 @@ Both controls limit admission, not a hard stop of a game in progress. Each Fastc
 ## Results
 
 Live W/D/L, score, descriptive Elo and time losses **per variant** after every accepted pair. Full reports include color totals, pentanomial, descriptive pair bootstrap, individual opening scores and common-opening score differences, all against Stockfish. Four separate PGNs and reports, raw attempt logs and cumulative ZIP snapshots. Exactly 20 accepted opening pairs per variant. No D30 is launched by this tournament; analyze completed games separately later. No automatic model changes or winner promotion. Forty games per candidate are a screen, not a conclusive strength claim. No tests have been executed for this launcher; native build/smoke and Fastchess runtime compatibility need local verification.
+
+## Bookkeeping smoke tests (no searches)
+
+```powershell
+py -3 -m unittest discover -s engines/quantum/tournament -p test_run_four.py
+```
+
+Synthetic fixtures verify reversed colors, PGN rejection, separate reports, frozen schedule and the single-network command. These tests are included but have not been executed in the local Windows environment.

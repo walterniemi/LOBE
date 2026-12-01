@@ -170,7 +170,22 @@ def task_dir(folder,task):
     return folder/"pairs"/f"{task['round']:02d}-{task['variant']}"
 
 
+def validate_plan(plan):
+    if len(plan["openings"])!=PAIRS or len(set(plan["openings"]))!=PAIRS:
+        raise ValueError("invalid frozen opening count")
+    expected=[]
+    for i,opening in enumerate(plan["openings"],1):
+        k=(i-1)%len(VARIANTS)
+        order=list(VARIANTS[k:]+VARIANTS[:k])
+        if ((i-1)//len(VARIANTS))%2:
+            order.reverse()
+        expected.extend(dict(round=i,variant=v,opening=opening) for v in order)
+    if plan["tasks"]!=expected:
+        raise ValueError("invalid frozen task schedule")
+
+
 def scan(folder,plan):
+    validate_plan(plan)
     done={}
     for task in plan["tasks"]:
         d=task_dir(folder,task)
@@ -333,9 +348,10 @@ def archive(folder,status):
     bundle=folder.parent/("quantum-four-"+stamp()+".zip")
     with zipfile.ZipFile(bundle,"x",compression=zipfile.ZIP_DEFLATED) as z:
         z.writestr("run-status.json",json.dumps(status,allow_nan=False))
-        for p in [folder/"plan.json",folder/"summary.json",
-                  *sorted((folder/"pairs").rglob("*")),
-                  *sorted((folder/"variants").rglob("*"))]:
+        paths=[folder/"plan.json",*sorted((folder/"pairs").rglob("*"))]
+        if status.get("summary_current"):
+            paths += [folder/"summary.json",*sorted((folder/"variants").rglob("*"))]
+        for p in paths:
             if p.is_file() and not p.name.endswith(".tmp"):
                 z.write(p,p.relative_to(folder).as_posix())
     log("Upload: "+str(bundle))
@@ -404,6 +420,8 @@ def run(a,plan):
                     status["summary_current"]=True
                     status["accepted_games"]=report["completed_games"]
                     status["unfinished_pairs"]=TOTAL-len(durable)
+                    status["unaccepted_attempts"]=sum(not (d/"accepted.json").is_file()
+                        for d in (folder/"pairs").glob("*/attempt-*") if d.is_dir())
                 except Exception as exc:
                     status.update(summary_current=False,summary_error=str(exc))
                     # Do not archive stale summaries as current evidence.
@@ -437,6 +455,7 @@ def main():
     plan=load(mp) if mp.exists() else freeze(a,base)
     if plan["inputs"]!=base:
         raise ValueError("frozen settings changed; use original checkout and assets or new output")
+    validate_plan(plan)
     done=scan(a.out,plan)
     log(f"QUANTUM FOUR | 4 variants x 40 games | {TC} | maximum 2 concurrent games")
     log(f"Opening roots excluded: {plan['excluded_roots']} | output: {a.out}")
