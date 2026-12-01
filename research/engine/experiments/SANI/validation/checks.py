@@ -388,3 +388,297 @@ class NXChecks(unittest.TestCase):
 
 SUITES={"ISA":ISAChecks,"QUANT":QuantizationChecks,"GEO_POL":GeometryPolicyChecks,
         "ACQ_VOC":AcquisitionVOCChecks,"NX":NXChecks}
+
+
+# Strength-oriented extension: synthetic fixtures only. No fitting or engines.
+from drafts.isa001 import exact_half
+from drafts.nx_controller import replay_report
+from drafts.voc_policy import fit_policy, replay_policy
+from drafts.integration import factorial_contrast, pareto_front
+
+DIAGNOSTICS = {}
+SEEDS = {"isa":20261201,"quantization":1948,"geometry":762,
+         "acquisition":42,"adversarial":271828}
+FIXTURE_PLAN = {"isa_random_transitions":360,"isa_random_rollbacks":360,
+                "quantization_random_positions":100,"standard_random_games":3,
+                "standard_random_plies_per_game":32,"chess960_castles":5,
+                "affine_vectors":128,"extra_ranking_pairs":128}
+LIMITATIONS = [
+    "All evidence identities, model hashes and labels used here are synthetic/caller-certified.",
+    "No internal API can authenticate arbitrary caller-supplied corpus or referee claims.",
+    "Chess legality and attack generation share python-chess; not a second legal move generator.",
+    "A zero-residual offline ordering or restart equivalence is not native Stockfish search parity.",
+    "No native widths, native timing, real training utility, Elo or mobile performance are established.",
+    "Quantization certificates are sufficient only; inconclusive is not a reversal.",
+    "NX replay requires caller verification of paired root, candidate pair, exact executed action and assets.",
+    "POL fitting APIs require externally frozen development/holdout provenance; no fitting performed.",
+    "Synthetic fixture timings are not native throughput measurements."
+]
+
+
+class StrengthISA(ISAChecks):
+    def test_zero_and_extreme_cancellation(self):
+        for phi,w in [
+            (((0,0),(0,0)),(0,0)),
+            (((127,-128),(-128,127)),(0,0)),
+            (((-128,127),(127,-128)),(-32768,32767)),
+        ]:
+            m=ISA(phi,w)
+            for ids in ((),(0,),(1,),(0,)*32,(1,)*32,(0,1)*16):
+                s=m.state(ids)
+                self.assertEqual(s.score(),pair_score(phi,w,ids))
+                self.assertEqual(s.score(),m.dual(ids))
+                self.assertLessEqual(abs(s.score()),m.bounds()["final_score"])
+                self.assertTrue(s.verify())
+        with self.assertRaises(ArithmeticError):
+            exact_half(-3)
+        self.assertEqual(exact_half(-4),-2)
+        self.assertEqual(checked(-(1<<63),64),-(1<<63))
+        with self.assertRaises(OverflowError):
+            checked(1<<63,64)
+
+
+class StrengthQuantization(QuantizationChecks):
+    def test_affine_export_exact_dyadic(self):
+        rng=Random(SEEDS["adversarial"])
+        w=tuple(Fraction(i,16) for i in (-7,3,0,9,-4,1,12,-15))
+        b=Fraction(-5,16)
+        model=LinearQ.from_float(w,b,feature_scale=16,weight_scale=16,
+                                 output_scale=16,feature_bits=16)
+        max_error=Fraction(0)
+        for _ in range(128):
+            x=tuple(Fraction(rng.randint(-512,512),16) for _ in w)
+            expected=round((b+sum(a*v for a,v in zip(w,x)))*16)
+            observed=model.evaluate(model.encode(x))
+            max_error=max(max_error,abs(Fraction(observed-expected,16)))
+            self.assertEqual(observed,expected)
+        DIAGNOSTICS["affine"]={"vectors":128,"max_error_output_units":str(max_error)}
+        for bad in (float("inf"),float("nan")):
+            with self.assertRaises(ValueError):
+                model.encode((bad,)*len(w))
+        with self.assertRaises(OverflowError):
+            model.encode((4096,)*len(w))
+
+    def test_quantized_ranking_diagnostics(self):
+        rng=Random(SEEDS["adversarial"])
+        phi=tuple(tuple(Fraction(rng.randint(-19,19),23) for _ in range(4))
+                  for _ in range(12))
+        w=(Fraction(3,7),Fraction(-2,9),Fraction(5,11),Fraction(-4,13))
+        m=export(phi,w,Precision(8,16,output_scale=8),max_active=16)
+        n=dict(pairs=0,reference_ties=0,quantized_ties=0,reversals=0,
+               inconclusive=0,certified=0,certified_reversals=0,
+               max_decoded_error=0.,max_rounded_error=0.)
+        sign=lambda v:(v>0)-(v<0)
+        for _ in range(128):
+            a,b=(tuple(rng.randrange(12) for _ in range(rng.randrange(17)))
+                 for _ in range(2))
+            refs=[pair_score(phi,w,ids) for ids in (a,b)]
+            decoded=[m.decoded(ids) for ids in (a,b)]
+            rounded=[Fraction(m.native_output(ids),8) for ids in (a,b)]
+            for ids,ref,q,out in zip((a,b),refs,decoded,rounded):
+                n["max_decoded_error"]=max(n["max_decoded_error"],float(abs(ref-q)))
+                n["max_rounded_error"]=max(n["max_rounded_error"],float(abs(ref-out)))
+                self.assertLessEqual(abs(ref-q),m.position_error_bound(ids))
+                self.assertLessEqual(abs(ref-out),m.position_error_bound(ids)+Fraction(1,16))
+            true=sign(refs[0]-refs[1])
+            quant=sign(rounded[0]-rounded[1])
+            cert=certified_order(m,a,b)
+            n["pairs"]+=1
+            n["reference_ties"]+=int(true==0)
+            n["quantized_ties"]+=int(quant==0)
+            n["reversals"]+=int(true*quant<0)
+            n["inconclusive"]+=int(cert["direction"] is None)
+            n["certified"]+=int(cert["direction"] is not None)
+            if cert["direction"] is not None:
+                n["certified_reversals"]+=int(cert["direction"]!=true)
+                self.assertEqual(cert["direction"],true)
+        DIAGNOSTICS["ranking"]=n
+
+
+class StrengthGeometry(GeometryPolicyChecks):
+    def test_chess960_stationary_and_swap_castles(self):
+        chess=self.chess
+        fixtures=[
+            ("4k3/8/8/8/8/8/8/6KR w H - 0 1","g1h1"),
+            ("4k3/8/8/8/8/8/8/4KR2 w F - 0 1","e1f1"),
+            ("4k3/8/8/8/8/8/8/5KR1 w G - 0 1","f1g1"),
+            ("4k3/8/8/8/8/8/8/R1K5 w A - 0 1","c1a1"),
+            ("4k3/8/8/8/8/8/8/3RK3 w D - 0 1","e1d1"),
+        ]
+        for fen,uci in fixtures:
+            with self.subTest(fen=fen,uci=uci):
+                b=chess.Board(fen,chess960=True)
+                self.assertTrue(b.is_valid())
+                m=b.parse_uci(uci)
+                self.assertTrue(b.is_castling(m))
+                short=b.is_kingside_castling(m)
+                expected=b.copy(stack=True)
+                expected.push(m)
+                self.assertEqual(expected.king(chess.WHITE),chess.G1 if short else chess.C1)
+                self.assertEqual(expected.piece_at(chess.F1 if short else chess.D1),
+                                 chess.Piece(chess.ROOK,chess.WHITE))
+                self.assertFalse(expected.has_castling_rights(chess.WHITE))
+                base=self.BoardISA(b,self.isa)
+                debug=self.BoardGeometryISA(b,self.geo,debug=True)
+                normal=self.BoardGeometryISA(b,self.geo,debug=False)
+                self.check_move(b,m,base,debug)
+                s0=debug.state.snapshot()
+                self.assertEqual(debug.push(m),normal.push(m))
+                self.assertEqual(debug.state.snapshot(),normal.state.snapshot())
+                self.assertEqual(self.state_key(debug.board),self.state_key(expected))
+                debug.pop()
+                normal.pop()
+                self.assertEqual(debug.state.snapshot(),s0)
+                self.assertEqual(debug.state.snapshot(),normal.state.snapshot())
+                self.assertEqual(self.state_key(debug.board),self.state_key(b))
+
+    def test_geometry_rejects_corruption_and_capacity(self):
+        from drafts.isa_geometry import Edge, EdgeDelta
+        # Abstract edge-domain fixtures; not claimed to be legal board graphs.
+        model=replace(self.geo,max_attackers=1)
+        e1,e2=Edge(0,3,0),Edge(1,3,1)
+        state=model.state((e1,),debug=True)
+        before=state.snapshot()
+        for delta in (EdgeDelta(frozenset(),frozenset({e2})),
+                      EdgeDelta(frozenset({e2}),frozenset()),
+                      EdgeDelta(frozenset(),frozenset({e1}))):
+            with self.assertRaises(ValueError):
+                state.apply(delta)
+            self.assertEqual(state.snapshot(),before)
+        state.total+=1
+        corrupted=state.snapshot()
+        self.assertFalse(state.diagnostics()["matches"])
+        with self.assertRaises(ArithmeticError):
+            state.apply(EdgeDelta(frozenset(),frozenset()))
+        self.assertEqual(state.snapshot(),corrupted)
+        state.total-=1
+        self.assertTrue(state.verify())
+        state.z.pop()
+        self.assertFalse(state.diagnostics()["matches"])
+        raw=repr((state.edges,state.z,state.D,state.local,state.total))
+        with self.assertRaises(ArithmeticError):
+            state.apply(EdgeDelta(frozenset(),frozenset()))
+        self.assertEqual(repr((state.edges,state.z,state.D,state.local,state.total)),raw)
+
+    def test_explicit_tactical_history(self):
+        b=self.chess.Board()
+        base=self.BoardISA(b,self.isa)
+        debug=self.BoardGeometryISA(b,self.geo,debug=True)
+        normal=self.BoardGeometryISA(b,self.geo)
+        history=[]
+        # Legal opening with a capture and subsequent castling on both sides.
+        for san in ("e4","e5","Nf3","Nc6","Bb5","a6","Bxc6","dxc6","O-O","Nf6","d3","Be7","Re1","O-O"):
+            m=b.parse_san(san)
+            history.append((self.state_key(b),base.state.snapshot(),debug.state.snapshot()))
+            self.assertTrue(self.RootProjection(b,base.state).verify_candidate(m))
+            b.push(m)
+            base.push(m)
+            self.assertEqual(debug.push(m),normal.push(m))
+            self.assertEqual(debug.state.snapshot(),normal.state.snapshot())
+            self.assertEqual(self.state_key(debug.board),self.state_key(b))
+            self.assertEqual(self.state_key(base.board),self.state_key(b))
+        for key,s1,s2 in reversed(history):
+            b.pop(); base.pop(); debug.pop(); normal.pop()
+            self.assertEqual(self.state_key(b),key)
+            self.assertEqual(self.state_key(base.board),key)
+            self.assertEqual(self.state_key(debug.board),key)
+            self.assertEqual(base.state.snapshot(),s1)
+            self.assertEqual(debug.state.snapshot(),s2)
+            self.assertEqual(normal.state.snapshot(),s2)
+        DIAGNOSTICS["explicit_tactical_plies"]=len(history)
+
+
+class StrengthAcquisition(AcquisitionVOCChecks):
+    def test_provisional_and_zero_budget(self):
+        t=Target(identity(1),"t","cp",True,(Action("accept","accept",0,1),))
+        p=plan([t],budget=0,price=0,utility_kind="qualified_proxy")
+        self.assertEqual(p.reserved_nodes,0)
+        self.assertEqual(len(p.selections),1)
+        t=Target(identity(2),"t2","cp",False,(Action("50k","search",50000,1),))
+        p=plan([t],budget=50000,price=0,utility_kind="qualified_proxy")
+        for status in ("provisional","unresolved","boundary"):
+            r=reconcile(p,[Result("t2","50k",50000,status)])
+            self.assertEqual(r["by_source"]["greedy"]["qualified"],0)
+            self.assertEqual(r["by_source"]["greedy"][status],1)
+        r=reconcile(p,[Result("t2","50k",50001,"unresolved")])
+        self.assertTrue(r["budget_exceeded"])
+        self.assertEqual(r["by_source"]["greedy"]["cap_violations"],1)
+        self.assertEqual(r["remaining_actual_budget"],-1)
+
+    def test_fit_guard_and_frozen_replay_overlap(self):
+        ctx=pilot_context(pilot())
+        def outcome(i,lineage,split,a=0,b=10):
+            return Outcome(identity(i,lineage,split),"a","b",a,b,100000,100000,.1,.1,100000,"root_cp")
+        # Reject before fitting: intentionally no successful training invocation.
+        with self.assertRaises(ValueError):
+            fit_policy([ctx],[outcome("h","new","holdout")],threshold=0)
+        v=Policy(LinearQ((0,)*len(FEATURE_NAMES),10,1,1,1),0,"root_cp",
+                 ("train-root",),("train-lineage",))
+        for row in (outcome("train-root","new","holdout"),
+                    outcome("new","train-lineage","holdout")):
+            with self.assertRaises(ValueError):
+                replay_policy(v,[ctx],[row])
+        rows=[outcome("h1","h1","holdout",0,100),
+              outcome("h2","h2","holdout",0,-40),
+              outcome("h3","h3","holdout",0,None),
+              outcome("h4","h4","holdout",-1e308,1e308)]
+        r=replay_policy(v,[ctx]*len(rows),rows)
+        self.assertEqual((r["positive"],r["negative"],r["unresolved"],r["invalid_gain"]),(1,1,2,1))
+        self.assertEqual(r["mean_signed_gain"],30)
+        DIAGNOSTICS["synthetic_voc_replay"]=r
+        for bad in (float("nan"),float("inf")):
+            with self.assertRaises(ValueError):
+                outcome("x","x","development",0,bad)
+
+    def test_factorial_and_pareto_controls(self):
+        vals={frozenset(k):v for k,v in [
+            ((),0),(("A",),3),(("B",),4),(("C",),5),(("A","B"),9),
+            (("A","C"),10),(("B","C"),8),(("A","B","C"),20)]}
+        self.assertEqual(factorial_contrast(vals,("A","B","C")),5)
+        self.assertEqual(factorial_contrast(vals,("A","B")),2)
+        rows=[dict(utility=1,cost=2),dict(utility=2,cost=2),dict(utility=3,cost=4)]
+        self.assertEqual(pareto_front(rows,maximize=("utility",),minimize=("cost",)),[1,2])
+
+
+class StrengthNX(NXChecks):
+    def test_joint_gate_and_nonfinite_fallback(self):
+        risk=LinearQ((1,),0,1,1,1,feature_bits=8)
+        for predicted in (-10,10):
+            v=Policy(LinearQ((0,)*len(FEATURE_NAMES),predicted,1,1,1),0,"root_cp")
+            c=Controller(Config(enable_voc=True,require_risk=True,risk_threshold=1,
+                                voc_sha256=fingerprint(v),risk_sha256=fingerprint(risk)),
+                         voc=v,risk=risk)
+            for rf in ((10,),(-10,),(128,),(float("nan"),),None):
+                d=c.allocate(pilot(),legal_moves=["a","b"],exact_boundary=False,risk_features=rf)
+                self.assertEqual(d.action,"verify_two" if predicted>0 and rf==(10,) else "restart")
+                self.assertLessEqual(d.pilot_nodes+d.planned_nodes,100000)
+            d=c.allocate(pilot(),legal_moves=["a","b"],risk_features=(10,))
+            self.assertEqual(d.action,"delegate_exact")
+
+    def test_zero_residual_stable_ties(self):
+        rows=[Candidate("tt",0,-99,(1,)*12),Candidate("x",1,5,(1,)*12),
+              Candidate("y",1,5,(2,)*12),Candidate("z",2,1000,(3,)*12)]
+        base=Controller().order(rows,exact_boundary=False)
+        self.assertEqual(base["moves"],("tt","x","y","z"))
+        pol=LinearQ((0,)*12,0,1,1,1)
+        c=Controller(Config(enable_pol=True,pol_residual_cap=100,pol_sha256=fingerprint(pol)),pol=pol)
+        self.assertEqual(c.order(rows,exact_boundary=False),base)
+        self.assertEqual(set(base["moves"]),{r.uci for r in rows})
+
+    def test_signed_replay_and_strict_budget(self):
+        v=Decision("verify_two","fixture",25000,75000,(37500,37500),("b","a"))
+        restart=Decision("restart","fixture",25000,75000,(75000,))
+        def out(i,gain,n=100000):
+            return Outcome(identity(i),"b","a",0,gain,100000,n,.1,.1,100000,"root_cp")
+        rows=[out(1,100),out(2,-40),out(3,None),out(4,500,100001),out(5,None)]
+        r=replay_report([v,v,v,v,restart],rows,tolerance=0)
+        self.assertEqual((r["positive"],r["negative"],r["zero"]),(1,1,1))
+        self.assertEqual((r["unmatched"],r["unresolved"],r["qualified"]),(1,1,3))
+        self.assertEqual(r["mean_signed_gain"],20)
+        DIAGNOSTICS["synthetic_nx_replay"]=r
+        d=Controller().allocate(pilot(),legal_moves=["a","b"],exact_boundary=False,extra_nodes_spent=1)
+        self.assertEqual(d.planned_nodes,74999)
+
+
+SUITES={"ISA":StrengthISA,"QUANT":StrengthQuantization,"GEO_POL":StrengthGeometry,
+        "ACQ_VOC":StrengthAcquisition,"NX":StrengthNX}
