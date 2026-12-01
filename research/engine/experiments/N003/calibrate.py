@@ -86,6 +86,7 @@ def main():
         p.add_argument("--"+k, type=Path, required=True)
     p.add_argument("--max-new-groups", type=int, default=1)
     p.add_argument("--plan-only", action="store_true")
+    p.add_argument("--stop-file", type=Path, help="Graceful stop between roots")
     a = p.parse_args()
     if not 1 <= a.max_new_groups <= 100:
         p.error("Choose 1–100 new groups explicitly")
@@ -144,6 +145,9 @@ def main():
                 cheap = configure(stack, a.full, a.full_net)
                 deep = configure(stack, a.full, a.full_net, 4, 512) if any(rows[i]["deep_audit"] for i in batch) else None
                 for i in batch:
+                    if a.stop_file and a.stop_file.exists():
+                        print("Stop requested; preserving completed groups and writing report", flush=True)
+                        break
                     target = a.out / f"group-{i:03}.json"
                     if target.exists():
                         continue

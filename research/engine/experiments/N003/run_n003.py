@@ -56,7 +56,10 @@ def main():
     p.add_argument("--small",type=Path)
     p.add_argument("--small-net",type=Path,help="Existing original N002 NNUE (exact SHA-256 required)")
     p.add_argument("--n002-study",type=Path,default=RESULTS/"n002-study")
-    p.add_argument("--batch",type=int,choices=(1,4),default=1)
+    p.add_argument("--batch",type=int,default=1,choices=range(1,101),metavar="1-100")
+    p.add_argument("--non-interactive",action="store_true",help="Require existing frozen corpus and assets; never prompt")
+    p.add_argument("--archive-dir",type=Path,default=RESULTS)
+    p.add_argument("--stop-file",type=Path,help="Stop between completed roots when this file exists")
     p.add_argument("--plan-only",action="store_true")
     a=p.parse_args()
     print("Python:",sys.executable,sys.version.split()[0],flush=True)
@@ -77,6 +80,8 @@ def main():
     study=RESULTS/"n003-study-v2"
     diagnostic={}
     try:
+        if a.non_interactive and not corpus.is_dir():
+            raise ValueError("Unattended mode requires a frozen N003 corpus. Run preview first.")
         subprocess.run([sys.executable,"-m","unittest","discover","-s",str(HERE),
                         "-p","test_*.py"],check=True,cwd=ROOT)
         previous=json.loads((a.n002_study/"manifest.json").read_text())
@@ -93,8 +98,9 @@ def main():
                      *sorted(cache.glob("*/src/stockfish.exe")),
                      *sorted(arena.glob("*small*.exe")),
                      *sorted(RESULTS.glob("*/src/stockfish.exe"))]
-        net=resolve_exact(a.small_net,net_choices,SMALL["sha256"],"original N002 NNUE")
-        small=resolve_exact(a.small,exe_choices,previous["small_sha256"],"N002 smallnet executable")
+        no_prompt = (lambda _: "") if a.non_interactive else None
+        net=resolve_exact(a.small_net,net_choices,SMALL["sha256"],"original N002 NNUE",prompt=no_prompt)
+        small=resolve_exact(a.small,exe_choices,previous["small_sha256"],"N002 smallnet executable",prompt=no_prompt)
         require_net(net,SMALL)
         print("Verified original NNUE:",net,flush=True)
         print("Verified N002 executable:",small,flush=True)
@@ -116,7 +122,8 @@ def main():
             "--full",ROOT.parent/"LOBE-Arena"/"stockfish-e000.exe","--small",small,
             "--full-net",R/"upstream/stockfish/src/nn-1a298aa575a0.nnue",
             "--small-net",net,"--n002-study",a.n002_study,"--max-new-groups",a.batch,
-            *(["--plan-only"] if a.plan_only else []))
+            *(["--plan-only"] if a.plan_only else []),
+            *(["--stop-file",a.stop_file.resolve()] if a.stop_file else []))
         diagnostic["status"]="ok"
     except BaseException as e:
         diagnostic.update(status="error",error_type=type(e).__name__,message=str(e))
@@ -124,7 +131,10 @@ def main():
     finally:
         try:
             stamp=datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
-            dst=RESULTS/("n003-"+stamp+".zip")
+            a.archive_dir.mkdir(parents=True,exist_ok=True)
+            dst=a.archive_dir/("n003-"+stamp+".zip")
+            diagnostic["completed_roots"]=sum((study/f"group-{i:03}.json").is_file() for i in range(100))
+            diagnostic["stop_requested"]=bool(a.stop_file and a.stop_file.exists())
             with zipfile.ZipFile(dst,"x",compression=zipfile.ZIP_DEFLATED) as z:
                 z.writestr("run-status.json",json.dumps(diagnostic,indent=2))
                 for folder in (corpus,study):
