@@ -1,0 +1,35 @@
+# QUANTUM FOUR — 160-game native tournament
+
+Four independent source variants, not renamings or a single QIMO coefficient sweep:
+
+- **QREL-1**: signed marginal knight relationship ordering, existing native QREL patch.
+- **QCOH-1**: bounded central minor-piece coordination residual in static evaluation.
+- **QFLOW-1**: history disagreement alters late-move reductions in quiet non-root branches.
+- **QWINDOW-1**: score-drift-dependent initial aspiration window, not a reduction or evaluator change.
+
+Each starts from clean pinned SF19 and has exactly one mechanism. No stacking, no other OCTET engine patches, no changed NNUE. The coefficients are frozen hypotheses, not trained or validated strengths.
+
+## PowerShell
+
+From the separate OCTET checkout, after fetching the branch:
+
+```powershell
+py -3 -u engines/quantum/tournament/build_four.py --build
+py -3 -u engines/quantum/tournament/run_four.py --run
+```
+
+The first command builds **five** binaries (four candidates plus matched unmodified Stockfish). It uses local UCRT64 (default C:\msys64\usr\bin\bash.exe), the existing initialized Stockfish repository, and verified full NNUE. Defaults try sibling LOBE's Stockfish checkout, then this checkout. Specify `--upstream`, `--nnue`, `--bash`, or `--out` if different. No manual asset manifest or PGN is needed. Existing successful builds resume; incomplete build directories are retained and require inspection. Build flags and compiler evidence must match. Perft start 1–4, Kiwipete 3, UCI short search and stop smoke are mandatory. Only the single `EvalFile` is configured.
+
+The second command runs all remaining pairs (160 accepted games total). Remove `--run` for a read-only preview. Default paths match the existing LOBE-Arena book and Fastchess layout. Supply extra historical match PGNs with `--exclude-pgn`. E001 and Magnitude historical PGNs are required. Shared fresh exact roots are not proof of opening-lineage independence.
+
+For small resumable batches:
+
+```powershell
+py -3 -u engines/quantum/tournament/run_four.py --run --batch-pairs 4 --batch-seconds 240
+```
+
+Both controls limit admission, not a hard stop of a game in progress. Each Fastchess process runs **one** reversed-color pair with concurrency two; four variants rotate across each opening. 300s per-pair watchdog; time forfeits are retained as results, unknown abnormal termination/invalid/incomplete PGN blocks advancement. Nonterminal normal manager decisions are separately counted. No automatic retry. Inspect failure evidence before passing `--retry-pair`. Create the empty STOP file in the printed study folder to stop after the current pair. Remove it to resume. Do not change source or assets midway. Do not run other workloads; the shared lock protects cooperating runners, not arbitrary programs.
+
+## Results
+
+Live W/D/L, score, descriptive Elo and time losses **per variant** after every accepted pair. Full reports include color totals, pentanomial, descriptive pair bootstrap, individual opening scores and common-opening score differences, all against Stockfish. Four separate PGNs and reports, raw attempt logs and cumulative ZIP snapshots. Exactly 20 accepted opening pairs per variant. No D30 is launched by this tournament; analyze completed games separately later. No automatic model changes or winner promotion. Forty games per candidate are a screen, not a conclusive strength claim. No tests have been executed for this launcher; native build/smoke and Fastchess runtime compatibility need local verification.

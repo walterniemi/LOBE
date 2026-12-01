@@ -1,0 +1,452 @@
+"""QUANTUM four-variant tournament: exactly 40 games each versus stock SF19.
+
+Preview is read-only. --run executes remaining paired games, two concurrent
+games maximum. --batch-pairs N and --batch-seconds S optionally bound admission.
+STOP file checked between pairs. No D30, tuning, builds or automatic retries.
+"""
+import argparse
+from collections import Counter
+from datetime import datetime, timezone
+import io
+import json
+import math
+from pathlib import Path
+import platform
+import random
+import re
+import subprocess
+import sys
+import threading
+import time
+import zipfile
+
+import chess
+import chess.pgn
+
+from build_four import (ROOT,R,ARENA,HERE,PIN,NET_SHA,DEFAULT_BUILD,BASELINE,
+                        CONFIG,VARIANTS,sha,dump,load,git,log,outside,lab_lock,
+                        verify_builds,patch_identity)
+sys.path.insert(0,str(R/"experiments/E020"))
+from run_magnitude import select_book,exclusions,key,BOOK_SHA
+
+SCHEMA="quantum-four-match-v1"
+PAIRS=20
+TOTAL=PAIRS*len(VARIANTS)
+SEED=20261209
+SCORES={"1-0":1.0,"0-1":0.0,"1/2-1/2":.5}
+TC="10+0.1"
+PAIR_WATCHDOG=300
+
+
+def stamp():
+    return datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+
+
+def identity(path,expected=None):
+    path=path.resolve(strict=True)
+    h=sha(path)
+    if expected is not None and h!=expected:
+        raise ValueError("asset hash mismatch: "+str(path))
+    return dict(path=str(path),sha256=h)
+
+
+def inputs(a):
+    build=a.builds.resolve(strict=True)
+    bp,binaries=verify_builds(build)
+    head=git(ROOT,"rev-parse","HEAD").decode().strip()
+    if any(patch_identity(v,head)[1]!=bp["patches"][v["id"]] for v in CONFIG["variants"]):
+        raise ValueError("tournament patches differ from built variants")
+    paths=[Path(__file__).resolve(),HERE/"build_four.py",HERE/"variants.json",
+           R/"experiments/E020/run_magnitude.py"]
+    return dict(schema=SCHEMA,source_commit=head,upstream=PIN,build_folder=str(build),
+                build_plan_sha256=sha(build/"build-plan.json"),
+                binaries=binaries,net=identity(Path(bp["net"]),NET_SHA),
+                book=identity(a.book,BOOK_SHA),fastchess=identity(a.fastchess),
+                sources={p.relative_to(ROOT).as_posix():sha(p) for p in paths},
+                pairs_per_variant=PAIRS,variants=list(VARIANTS),opponent=BASELINE,
+                time_control=TC,threads=1,hash_mib=32,concurrency=2,seed=SEED,
+                watchdog_seconds=PAIR_WATCHDOG,
+                environment=dict(python=sys.version,chess=chess.__version__,
+                                 platform=platform.platform()))
+
+
+def freeze(a,base):
+    required=[R/"evidence/E001-control.pgn",ARENA/"E020-Magnitude-vs-SF19.pgn"]
+    if any(not p.is_file() for p in required):
+        raise ValueError("required prior E001 and Magnitude PGNs missing")
+    if any(not p.is_file() for p in a.exclude_pgn):
+        raise ValueError("explicit exclusion PGN missing")
+    candidates=[*required,*ARENA.glob("*.pgn"),*(R/"evidence").rglob("*.pgn"),
+                *(R/"results").glob("*/games.pgn"),
+                *ARENA.glob("quantum-match-*/games.pgn"),
+                *ARENA.glob("quantum-four-*/variants/*/games.pgn"),
+                *ARENA.glob("quantum-four-*/pairs/*/*/games.pgn"),*a.exclude_pgn]
+    # Only parse complete/partial PGNs that exist, not software test fixtures.
+    old=sorted({p.resolve() for p in candidates if p.is_file()})
+    used,records=exclusions(old)
+    if not used:
+        raise ValueError("no previously recorded opening roots found")
+    openings,eligible=select_book(Path(base["book"]["path"]),used,PAIRS,SEED)
+    tasks=[]
+    for i,opening in enumerate(openings,1):
+        k=(i-1)%len(VARIANTS)
+        order=list(VARIANTS[k:]+VARIANTS[:k])
+        if ((i-1)//len(VARIANTS))%2:
+            order.reverse()
+        tasks.extend(dict(round=i,variant=v,opening=opening) for v in order)
+    return dict(inputs=base,openings=openings,tasks=tasks,prior_pgns=records,
+                excluded_roots=len(used),eligible_roots=eligible,
+                note="Shared 20 unused recorded exact roots; opening-family independence not established.")
+
+
+def result_chunks(raw):
+    text=raw.decode("utf-8-sig",errors="strict")
+    chunks=re.split(r'(?m)(?=^\[Event ")',text)
+    if chunks[0].strip():
+        raise ValueError("unexpected text before first PGN event")
+    for chunk in chunks[1:]:
+        # Check the movetext marker independently of the PGN parser.
+        parts=re.split(r"\r?\n[ \t]*\r?\n",chunk,maxsplit=1)
+        if len(parts)!=2:
+            raise ValueError("missing PGN header/body separation")
+        body=re.sub(r"\{[^}]*\}|;[^\n]*"," ",parts[1])
+        markers=re.findall(r"(?<!\S)(?:1-0|0-1|1/2-1/2|\*)(?!\S)",body)
+        if len(markers)!=1 or markers[0] not in SCORES or body.split()[-1]!=markers[0]:
+            raise ValueError("incomplete or ambiguous PGN result")
+        yield chunk,markers[0]
+
+
+def read_pair(raw,task):
+    games=[]
+    v=task["variant"]
+    opening=key(chess.Board.from_epd(task["opening"])[0])
+    for chunk,marker in result_chunks(raw):
+        g=chess.pgn.read_game(io.StringIO(chunk))
+        if g is None or g.errors:
+            raise ValueError("PGN parse error")
+        h=g.headers
+        if {h.get("White"),h.get("Black")}!={v,BASELINE} or h.get("Result")!=marker:
+            raise ValueError("unexpected players/result")
+        if h.get("TimeControl")!=TC:
+            raise ValueError("unexpected time control")
+        term=h.get("Termination","").strip().lower()
+        if term not in ("normal","time forfeit","timeout","time loss","time"):
+            raise ValueError("unrecognized/abnormal termination: "+repr(term))
+        b=g.board()
+        if b.chess960 or not b.is_valid() or key(b)!=opening:
+            raise ValueError("wrong opening")
+        initial=b.fen()
+        plies=0
+        for m in g.mainline_moves():
+            if m not in b.legal_moves or b.is_game_over():
+                raise ValueError("illegal game continuation")
+            b.push(m)
+            plies+=1
+        if not plies or ("PlyCount" in h and int(h["PlyCount"])!=plies):
+            raise ValueError("empty game or incorrect ply count")
+        natural=b.result(claim_draw=False)
+        claim=b.result(claim_draw=True)
+        if natural!="*" and natural!=marker:
+            raise ValueError("reported result contradicts terminal board")
+        # Time forfeits are real competitive outcomes. Keep them separate.
+        # Do not infer the cause of a nonterminal manager result.
+        final_comment=g.end().comment.lower()
+        timeout=(term!="normal" or bool(re.search(r"loses on time|time forfeit|time loss|flag fell|time expired",final_comment)))
+        if timeout and natural!="*":
+            raise ValueError("time termination contradicts terminal board")
+        cause=("time_forfeit" if timeout else "board_supported" if claim==marker
+               else "manager_nonterminal")
+        white=h["White"]==v
+        points=SCORES[marker] if white else 1-SCORES[marker]
+        games.append(dict(variant=v,white=white,fen=initial,result=marker,
+                          points=points,plies=plies,termination=term,cause=cause,
+                          duration=h.get("GameDuration"),final_comment=g.end().comment))
+    if len(games)!=2 or sorted(g["white"] for g in games)!=[False,True] or games[0]["fen"]!=games[1]["fen"]:
+        raise ValueError("expected exactly one completed reversed-color pair")
+    return games
+
+
+def task_dir(folder,task):
+    return folder/"pairs"/f"{task['round']:02d}-{task['variant']}"
+
+
+def scan(folder,plan):
+    done={}
+    for task in plan["tasks"]:
+        d=task_dir(folder,task)
+        for attempt in sorted(d.glob("attempt-*")):
+            receipt=attempt/"accepted.json"
+            if not receipt.is_file():
+                continue
+            raw=(attempt/"games.pgn").read_bytes()
+            saved=load(receipt)
+            games=read_pair(raw,task)
+            expected=dict(task=task,pgn_sha256=sha(attempt/"games.pgn"),games=games)
+            if saved!=expected:
+                raise ValueError("accepted pair evidence mismatch")
+            k=(task["round"],task["variant"])
+            if k in done:
+                raise ValueError("duplicate accepted opening pair")
+            done[k]=(attempt,games)
+    return done
+
+
+def command(base,task,epd,pgn):
+    cmd=[base["fastchess"]["path"]]
+    for name in (task["variant"],BASELINE):
+        p=Path(base["binaries"][name]["path"])
+        cmd += ["-engine","cmd="+p.name,"dir="+str(p.parent),"name="+name]
+    cmd += ["-each","proto=uci","tc="+TC,"option.Threads=1","option.Hash=32",
+            "option.EvalFile="+base["net"]["path"],"option.SyzygyProbeLimit=0",
+            "option.UCI_LimitStrength=false","option.Ponder=false",
+            "-openings","file="+str(epd),"format=epd","order=sequential",
+            "-srand",str(SEED),"-rounds","1","-games","2","-repeat",
+            "-concurrency","2","-scoreinterval","1","-pgnout","file="+str(pgn)]
+    return cmd
+
+
+def play(folder,base,task):
+    folder.mkdir(parents=True,exist_ok=False)
+    epd=folder/"opening.epd"
+    epd.write_text(task["opening"]+"\n",encoding="utf-8")
+    pgn=folder/"games.pgn"
+    cmd=command(base,task,epd,pgn)
+    dump(folder/"command.json",dict(task=task,command=cmd))
+    log(f"PAIR {task['round']:02d}/{PAIRS} | {task['variant']} vs {BASELINE} | {TC}")
+    expired=threading.Event()
+    start=time.monotonic()
+    proc=None
+    def stop():
+        expired.set()
+        if proc is not None and proc.poll() is None:
+            subprocess.run(["taskkill","/PID",str(proc.pid),"/T","/F"],
+                           stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,check=False)
+    try:
+        with (folder/"fastchess.log").open("x",encoding="utf-8") as f:
+            proc=subprocess.Popen(cmd,cwd=ARENA,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,
+                                  text=True,encoding="utf-8",errors="replace")
+            timer=threading.Timer(PAIR_WATCHDOG,stop)
+            timer.start()
+            try:
+                for line in proc.stdout:
+                    print(line,end="",flush=True)
+                    f.write(line);f.flush()
+                rc=proc.wait()
+            except BaseException:
+                stop()
+                proc.wait(timeout=30)
+                raise
+            finally:
+                timer.cancel()
+        if expired.is_set() or rc:
+            raise RuntimeError(f"Fastchess failed: rc={rc}, watchdog={expired.is_set()}")
+        games=read_pair(pgn.read_bytes(),task)
+        dump(folder/"accepted.json",dict(task=task,pgn_sha256=sha(pgn),games=games))
+        dump(folder/"attempt-status.json",dict(status="accepted",elapsed_seconds=time.monotonic()-start))
+    except BaseException as exc:
+        dump(folder/"attempt-status.json",dict(status="failed",error_type=type(exc).__name__,
+                                             error=str(exc),elapsed_seconds=time.monotonic()-start))
+        raise
+
+
+def elo(rate):
+    return 400*math.log10(rate/(1-rate)) if 0<rate<1 else None
+
+
+def bootstrap(scores):
+    if len(scores)<2:
+        return None
+    rng=random.Random(SEED)
+    means=sorted(sum(rng.choices(scores,k=len(scores)))/len(scores) for _ in range(10000))
+    lo,hi=means[249],means[9749]
+    return dict(method="descriptive opening-pair bootstrap, not simultaneous inference",
+                score_95=[lo,hi],elo_95=[elo(lo),elo(hi)])
+
+
+def summarize(done,folder=None):
+    out={}
+    for v in VARIANTS:
+        pairs=[(i,g) for (i,name),(_,g) in sorted(done.items()) if name==v]
+        games=[g for _,pair in pairs for g in pair]
+        c=Counter(g["points"] for g in games)
+        causes=Counter(g["cause"] for g in games)
+        pts=sum(g["points"] for g in games)
+        rate=pts/len(games) if games else None
+        pent=[0]*5
+        for _,p in pairs:
+            pent[round(2*sum(g["points"] for g in p))]+=1
+        record=dict(games=len(games),target_games=2*PAIRS,pairs=len(pairs),
+                    wins=c[1],draws=c[.5],losses=c[0],points=pts,score=rate,
+                    descriptive_elo=elo(rate) if rate is not None else None,
+                    pentanomial=pent,termination_counts=dict(causes),
+                    time_forfeit_wins=sum(g["cause"]=="time_forfeit" and g["points"]==1 for g in games),
+                    time_forfeit_losses=sum(g["cause"]=="time_forfeit" and g["points"]==0 for g in games),
+                    colors={color:dict(games=len(q),points=sum(g["points"] for g in q))
+                            for color,q in (("white",[g for g in games if g["white"]]),
+                                            ("black",[g for g in games if not g["white"]]))},
+                    paired_bootstrap=bootstrap([sum(g["points"] for g in p)/2 for _,p in pairs]),
+                    opening_pairs=[dict(round=i,points=sum(g["points"] for g in p)) for i,p in pairs])
+        out[v]=record
+        if folder is not None:
+            d=folder/"variants"/v
+            d.mkdir(parents=True,exist_ok=True)
+            dump(d/"report.json",record)
+            # Regenerate from accepted immutable pairs; incomplete attempts
+            # are retained separately and never interpreted as games.
+            raw=b"\n\n".join((done[i,v][0]/"games.pgn").read_bytes().rstrip()
+                             for i,_ in pairs)
+            target=d/"games.pgn"
+            tmp=target.with_suffix(".tmp")
+            tmp.write_bytes(raw+b"\n" if raw else b"")
+            tmp.replace(target)
+    common=sorted(set.intersection(*(set(i for i,name in done if name==v) for v in VARIANTS)))
+    contrasts={}
+    # Each difference compares ONLY games against SF on the same opening.
+    for v in VARIANTS:
+        others={}
+        for w in VARIANTS:
+            if v==w:
+                continue
+            vals=[(sum(g["points"] for g in done[i,v][1])-sum(g["points"] for g in done[i,w][1]))/2
+                  for i in common]
+            others[w]=sum(vals)/len(vals) if vals else None
+        contrasts[v]=others
+    return dict(schema=SCHEMA,completed_games=sum(x["games"] for x in out.values()),
+                planned_games=160,completed_pairs=len(done),planned_pairs=TOTAL,
+                complete=len(done)==TOTAL,variants=out,
+                common_completed_openings=common,common_opening_score_differences=contrasts,
+                note="40 games/variant is exploratory, not a precise Elo or best-of-four confirmation.")
+
+
+def scoreboard(report):
+    log("\n=== QUANTUM FOUR | "+str(report["completed_games"])+"/160 accepted games ===")
+    for v,r in report["variants"].items():
+        rate="n/a" if r["score"] is None else f"{100*r['score']:.1f}%"
+        e="n/a" if r["descriptive_elo"] is None else f"{r['descriptive_elo']:+.1f}"
+        log(f"{v:10} {r['games']:2}/40 | W/D/L {r['wins']:2}/{r['draws']:2}/{r['losses']:2} | "
+            f"score {rate:>6} | Elo* {e:>6} | time losses {r['time_forfeit_losses']}")
+    log("*Descriptive estimates only; all opponents are stock Stockfish.")
+    log("Common completed opening pairs: "+str(len(report["common_completed_openings"])))
+
+
+def archive(folder,status):
+    bundle=folder.parent/("quantum-four-"+stamp()+".zip")
+    with zipfile.ZipFile(bundle,"x",compression=zipfile.ZIP_DEFLATED) as z:
+        z.writestr("run-status.json",json.dumps(status,allow_nan=False))
+        for p in [folder/"plan.json",folder/"summary.json",
+                  *sorted((folder/"pairs").rglob("*")),
+                  *sorted((folder/"variants").rglob("*"))]:
+            if p.is_file() and not p.name.endswith(".tmp"):
+                z.write(p,p.relative_to(folder).as_posix())
+    log("Upload: "+str(bundle))
+
+
+def run(a,plan):
+    folder=a.out
+    status=dict(status="error",accepted_plan=False)
+    with lab_lock():
+        try:
+            folder.mkdir(parents=True,exist_ok=True)
+            mp=folder/"plan.json"
+            if mp.exists():
+                if load(mp)!=plan:
+                    raise ValueError("frozen plan changed before lock")
+            else:
+                if any(folder.iterdir()):
+                    raise ValueError("nonempty unplanned output folder")
+                dump(mp,plan)
+            status["accepted_plan"]=True
+            done=scan(folder,plan)
+            started=time.monotonic()
+            admitted=0
+            scoreboard(summarize(done))
+            stop="batch_limit"
+            for task in plan["tasks"]:
+                k=(task["round"],task["variant"])
+                if k in done:
+                    continue
+                if (folder/"STOP").exists():
+                    stop="stop_file";break
+                if admitted>=a.batch_pairs:
+                    break
+                if admitted and a.batch_seconds and time.monotonic()-started>=a.batch_seconds:
+                    stop="soft_deadline";break
+                d=task_dir(folder,task)
+                if list(d.glob("attempt-*")) and not a.retry_pair:
+                    raise ValueError("prior failed/pending pair "+str(k)+"; inspect before --retry-pair")
+                # Recheck all assets used for this pair immediately before play.
+                base=plan["inputs"]
+                for entry in (base["binaries"][task["variant"]],base["binaries"][BASELINE],
+                              base["net"],base["fastchess"]):
+                    if sha(Path(entry["path"]))!=entry["sha256"]:
+                        raise ValueError("asset changed: "+entry["path"])
+                attempt=d/("attempt-"+stamp())
+                play(attempt,base,task)
+                done=scan(folder,plan)
+                admitted+=1
+                report=summarize(done,folder)
+                dump(folder/"summary.json",report)
+                scoreboard(report)
+            if len(done)==TOTAL:
+                stop="complete"
+            status.update(status=stop,pairs_completed_this_invocation=admitted)
+            log("Batch status: "+stop)
+        except BaseException as exc:
+            status.update(status="error",error_type=type(exc).__name__,error=str(exc))
+            log("ERROR: "+str(exc))
+            raise
+        finally:
+            if status["accepted_plan"]:
+                try:
+                    durable=scan(folder,plan)
+                    report=summarize(durable,folder)
+                    dump(folder/"summary.json",report)
+                    status["summary_current"]=True
+                    status["accepted_games"]=report["completed_games"]
+                    status["unfinished_pairs"]=TOTAL-len(durable)
+                except Exception as exc:
+                    status.update(summary_current=False,summary_error=str(exc))
+                    # Do not archive stale summaries as current evidence.
+                    log("WARNING summary unavailable: "+str(exc))
+                archive(folder,status)
+    if status["status"]!="complete":
+        log("Resume with same frozen command. Remove STOP only when ready to resume.")
+
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--builds",type=Path,default=DEFAULT_BUILD)
+    p.add_argument("--book",type=Path,default=ARENA/"UHO_Lichess_4852_v1.epd")
+    p.add_argument("--fastchess",type=Path,default=ARENA/"fastchess/fastchess-windows-x86-64/fastchess.exe")
+    p.add_argument("--out",type=Path,default=ARENA/"quantum-four-study-v1")
+    p.add_argument("--exclude-pgn",type=Path,action="append",default=[])
+    p.add_argument("--batch-pairs",type=int,choices=range(1,TOTAL+1),default=TOTAL)
+    p.add_argument("--batch-seconds",type=int,default=0,help="soft admission deadline; zero means no batch time limit")
+    p.add_argument("--retry-pair",action="store_true")
+    p.add_argument("--run",action="store_true")
+    a=p.parse_args()
+    if sys.platform!="win32":
+        p.error("Windows Fastchess workflow")
+    if a.batch_seconds<0:
+        p.error("batch seconds must be nonnegative")
+    a.out=a.out.resolve()
+    outside(a.out,ROOT)
+    outside(a.out,a.builds)
+    base=inputs(a)
+    mp=a.out/"plan.json"
+    plan=load(mp) if mp.exists() else freeze(a,base)
+    if plan["inputs"]!=base:
+        raise ValueError("frozen settings changed; use original checkout and assets or new output")
+    done=scan(a.out,plan)
+    log(f"QUANTUM FOUR | 4 variants x 40 games | {TC} | maximum 2 concurrent games")
+    log(f"Opening roots excluded: {plan['excluded_roots']} | output: {a.out}")
+    scoreboard(summarize(done))
+    log("STOP file: "+str(a.out/"STOP"))
+    if not a.run:
+        log("Preview only; no writes, matches or D30 searches.")
+        return
+    run(a,plan)
+
+
+if __name__=="__main__":
+    main()
