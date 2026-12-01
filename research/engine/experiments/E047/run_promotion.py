@@ -14,9 +14,11 @@ sys.path.insert(0,str(Path(__file__).resolve().parent.parent/"E018"))
 import run_fixed_match as m
 from run_e018 import perft
 
-def build():
+def build(variant="P"):
     here=Path(__file__).parent
-    inputs=[here/"build.sh",m.R/"patches"/"E047-P-promotion-ready.patch"]
+    patch={"P":"E047-P-promotion-ready.patch","Attack":"E047-A-attack-filter.patch","PA":"E047-PA-combined.patch"}[variant]
+    script="build.sh" if variant=="P" else "build_variant.sh"
+    inputs=[here/script,m.R/"patches"/patch]
     hashes={p.name:m.sha(p) for p in inputs}
     key=hashlib.sha256(json.dumps(hashes,sort_keys=True).encode()+m.NET_SHA.encode()+m.PIN.encode()).hexdigest()[:16]
     builds=m.RESULTS/"e047-builds";builds.mkdir(parents=True,exist_ok=True)
@@ -25,16 +27,16 @@ def build():
         if marker.is_file() and exe.is_file():
             meta=json.loads(marker.read_bytes())
             if meta.get("key")==key and meta.get("binary_sha256")==m.sha(exe):
-                print("Reusing verified Magnitude-P build:",work,flush=True)
+                print(f"Reusing verified Magnitude-{variant} build:",work,flush=True)
                 return exe
     stamp=datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
     work=builds/(key+"-"+stamp)
     logfile=builds/(work.name+".log")
     bash=Path(os.environ.get("MSYS2_ROOT",r"C:\msys64"))/"usr"/"bin"/"bash.exe"
     env={**os.environ,"MSYSTEM":"UCRT64","CHERE_INVOKING":"1",
-         "LOBE_ROOT":str(m.ROOT),"LOBE_E047_BUILD":str(work)}
-    cmd='cd "$(cygpath -u "$LOBE_ROOT")" && bash research/engine/experiments/E047/build.sh'
-    print("Building Magnitude-P in isolated worktree. Build log:",logfile,flush=True)
+         "LOBE_ROOT":str(m.ROOT),"LOBE_E047_BUILD":str(work),"LOBE_E047_PATCH":patch}
+    cmd='cd "$(cygpath -u "$LOBE_ROOT")" && bash research/engine/experiments/E047/'+script
+    print(f"Building Magnitude-{variant} in isolated worktree. Build log:",logfile,flush=True)
     with logfile.open("x",encoding="utf8") as log:
         proc=subprocess.Popen([str(bash),"-lc",cmd],cwd=m.ROOT,env=env,stdout=subprocess.PIPE,
                               stderr=subprocess.STDOUT,text=True,encoding="utf8",errors="replace")
@@ -45,7 +47,7 @@ def build():
         try:
             for line in proc.stdout:
                 print(line,end="",flush=True);log.write(line);log.flush()
-            if proc.wait():raise RuntimeError("Magnitude-P build failed; see "+str(logfile))
+            if proc.wait():raise RuntimeError(f"Magnitude-{variant} build failed; see "+str(logfile))
         except BaseException:
             stop();proc.wait();raise
         finally:timer.cancel()
@@ -54,6 +56,8 @@ def build():
     return exe
 
 def main():
+    against_sf="--stockfish" in sys.argv[1:]
+    if any(x!="--stockfish" for x in sys.argv[1:]):raise SystemExit("Unknown argument")
     m.RESULTS.mkdir(parents=True,exist_ok=True)
     if any((m.RESULTS/n).exists() for n in ("e018.lock","e025-auto.lock","magnitude.lock","referee.lock")):
         raise SystemExit("Another research experiment is active")
@@ -65,19 +69,24 @@ def main():
         net=m.R/"upstream"/"stockfish"/"src"/"nn-1a298aa575a0.nnue"
         if m.sha(arena/"lobe-magnitude.exe")!=m.F_SHA or m.sha(net)!=m.NET_SHA:
             raise ValueError("Frozen Magnitude or NNUE hash mismatch")
-        candidate=build()
-        # Build is separate from the five-minute match budget; run perft before play.
-        print("Checking Magnitude-P legal move generation...",flush=True)
-        gate_log=perft(candidate,net,{**os.environ,"LOBE_E018":"0"})
-        print(gate_log,flush=True)
-        (candidate.parent.parent/"perft.log").write_text(gate_log,encoding="utf8")
+        if against_sf and m.sha(arena/"stockfish-e000.exe")!=m.A_SHA:
+            raise ValueError("Frozen Stockfish hash mismatch")
+        candidates={}
+        for variant in (("P","Attack","PA") if against_sf else ("P",)):
+            candidate=build(variant);candidates[variant]=candidate
+            print(f"Checking Magnitude-{variant} legal move generation...",flush=True)
+            gate_log=perft(candidate,net,{**os.environ,"LOBE_E018":"0"})
+            print(gate_log,flush=True)
+            (candidate.parent.parent/"perft.log").write_text(gate_log,encoding="utf8")
     finally:lock.rmdir()
 
     def inputs(arena,net,book):
-        paths={"A":arena/"lobe-magnitude.exe","P":candidate}
+        paths=({"A":arena/"stockfish-e000.exe","F0":arena/"lobe-magnitude.exe",**candidates}
+               if against_sf else {"A":arena/"lobe-magnitude.exe",**candidates})
         hashes={name:m.sha(p) for name,p in paths.items()}
         hashes.update(nnue=m.sha(net),book=m.sha(book))
-        if hashes["A"]!=m.F_SHA or hashes["nnue"]!=m.NET_SHA:
+        if (hashes["A"]!=(m.A_SHA if against_sf else m.F_SHA) or hashes["nnue"]!=m.NET_SHA
+                or (against_sf and hashes["F0"]!=m.F_SHA)):
             raise ValueError("Frozen inputs mismatch")
         return paths,hashes
 
@@ -95,13 +104,18 @@ def main():
                     with m.search_deadline(e):r[n]=m.search(e,b,m.NODES)
                     if r[n]["events"]:raise ValueError("Unexpected E018 events")
                     if m.chess.Move.from_uci(r[n]["move"]) not in b.legal_moves:raise ValueError("Illegal gate move")
-                m.log(f"[Gate] {row['id']}: Magnitude {r['A']['move']} | P {r['P']['move']}")
+                m.log(f"[Gate] {row['id']}: "+" | ".join(f"{n} {v['move']}" for n,v in r.items()))
                 results.append(dict(position=row["id"],results=r))
         return results
 
     m.MODES={"P":"0"};m.ROUNDS=50;m.SEED=20261205;m.BLOCK_ROUNDS=2
     m.SCHEMA="e047-promotion-readiness-v1";m.MATCH_PREFIX="e047-match-"
     m.FROZEN_FOLDER="e047-fixed-match-frozen";m.OPPONENT="Magnitude";m.MENU_KEY="P"
+    if against_sf:
+        m.MODES={"F0":"0","P":"0","Attack":"0","PA":"0"}
+        m.ROUNDS=20;m.SEED=20261206;m.BLOCK_ROUNDS=1
+        m.SCHEMA="e047-stockfish-factorial-v1";m.MATCH_PREFIX="e047-sf-match-"
+        m.FROZEN_FOLDER="e047-sf-fixed-match-frozen";m.OPPONENT="Stockfish19";m.MENU_KEY="S"
     m.main(inputs=inputs,gate=gate)
 
 if __name__=="__main__":main()
