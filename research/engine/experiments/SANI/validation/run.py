@@ -3,7 +3,6 @@ import argparse
 import datetime as dt
 import hashlib
 import importlib.metadata
-import io
 import json
 import os
 from pathlib import Path
@@ -80,33 +79,31 @@ def sha(path):
 
 
 def freeze_sources(root):
-    # Extract only the exact frozen Python draft package; never import current drafts.
-    raw=subprocess.check_output(["git","-C",str(REPO),"archive","--format=zip",
-                                FROZEN,DRAFT_PATH])
+    # Read raw Git blobs, never archive/checkout-filtered bytes. In particular,
+    # Windows line-ending conversion must not alter the frozen source.
     target=root/"drafts"
     target.mkdir(parents=True)
-    hashes={}
     listing=git("ls-tree","-r",FROZEN,"--",DRAFT_PATH)
     expected={}
     for line in listing.splitlines():
         attrs,name=line.split("\t",1)
         mode,kind,oid=attrs.split()
         if kind=="blob" and Path(name).parent.as_posix()==DRAFT_PATH and name.endswith(".py"):
+            if mode!="100644" and mode!="100755":
+                raise RuntimeError("unexpected frozen source mode: "+name)
             expected[name]=oid
-    with zipfile.ZipFile(io.BytesIO(raw)) as z:
-        for name in z.namelist():
-            p=Path(name)
-            if p.parent.as_posix()!=DRAFT_PATH or p.suffix!=".py":
-                continue
-            data=z.read(name)
-            oid=hashlib.sha1(("blob %d\0"%len(data)).encode("ascii")+data).hexdigest()
-            if expected.get(name)!=oid:
-                raise RuntimeError("frozen source blob mismatch: "+name)
-            dest=target/p.name
-            dest.write_bytes(data)
-            hashes[name]=sha(dest)
-    if set(hashes)!=set(expected) or DRAFT_PATH+"/__init__.py" not in hashes:
+    if DRAFT_PATH+"/__init__.py" not in expected:
         raise RuntimeError("frozen draft package missing")
+    hashes={}
+    for name,expected_oid in sorted(expected.items()):
+        data=subprocess.check_output(["git","-C",str(REPO),"cat-file","blob",expected_oid])
+        oid=hashlib.sha1(("blob %d\0"%len(data)).encode("ascii")+data).hexdigest()
+        if expected_oid!=oid:
+            raise RuntimeError("frozen source blob mismatch: "+name+
+                               " expected="+expected_oid+" actual="+oid)
+        dest=target/Path(name).name
+        dest.write_bytes(data)
+        hashes[name]=sha(dest)
     return hashes
 
 
@@ -171,6 +168,7 @@ def main():
             root=Path(tmp)
             hashes=freeze_sources(root)
             meta["frozen_source_sha256"]=hashes
+            meta["frozen_source_extraction"]="git cat-file blob (raw bytes)"
             meta["checkout_draft_differences"]=[name for name,h in hashes.items()
                 if not (REPO/name).is_file() or sha(REPO/name)!=h]
             meta["checkout_extra_draft_files"]=[str(p.relative_to(REPO)).replace("\\","/")
