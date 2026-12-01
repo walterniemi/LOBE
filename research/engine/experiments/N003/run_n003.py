@@ -37,6 +37,14 @@ def main():
     p.add_argument("--batch",type=int,choices=(1,4),default=1)
     p.add_argument("--plan-only",action="store_true")
     a=p.parse_args()
+    print("Python:",sys.executable,sys.version.split()[0],flush=True)
+    if sys.version_info < (3,10):
+        p.error("N003 requires Python 3.10+ with python-chess and numpy")
+    try:
+        import chess
+        import numpy
+    except ImportError as e:
+        p.error(f"Use the existing N002 Python environment: {e}")
     RESULTS.mkdir(parents=True,exist_ok=True)
     for name in ("n002.lock","e018.lock","e025-auto.lock","magnitude.lock","referee.lock"):
         if (RESULTS/name).exists():

@@ -23,7 +23,11 @@ PROFILES = {"native": NATIVE, "smallnet": SMALL}
 
 
 def digest(stream):
-    return hashlib.file_digest(stream, "sha256").hexdigest()
+    # Stream from the current offset (header() also hashes only the payload).
+    hasher = hashlib.sha256()
+    for block in iter(lambda: stream.read(1024 * 1024), b""):
+        hasher.update(block)
+    return hasher.hexdigest()
 
 
 def file_hash(path):

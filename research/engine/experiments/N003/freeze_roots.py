@@ -19,7 +19,10 @@ from select_roots import GROUPS, advanced, case, eligible
 
 def digest(path):
     with path.open("rb") as f:
-        return hashlib.file_digest(f, "sha256").hexdigest()
+        hasher = hashlib.sha256()
+        for block in iter(lambda: f.read(1024 * 1024), b""):
+            hasher.update(block)
+        return hasher.hexdigest()
 
 
 def key(row):

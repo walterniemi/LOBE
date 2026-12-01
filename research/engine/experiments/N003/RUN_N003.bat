@@ -18,7 +18,24 @@ goto run
 :single
 set MODE=--batch 1
 :run
+rem Prefer the same Python launcher used by N002, but check dependencies first.
+where py >nul 2>nul
+if errorlevel 1 goto plain
+py -3 -c "import sys,chess,numpy; assert sys.version_info >= (3,10)" >nul 2>nul
+if errorlevel 1 goto plain
+py -3 -u "%~dp0run_n003.py" %MODE%
+goto done
+:plain
+python -c "import sys,chess,numpy; assert sys.version_info >= (3,10)" >nul 2>nul
+if errorlevel 1 goto missing
 python -u "%~dp0run_n003.py" %MODE%
+goto done
+:missing
+echo No Python 3.10+ interpreter with python-chess and numpy found.
+echo Use the Python environment that completed N002. No packages installed automatically.
+pause
+exit /b 1
+:done
 set RC=%ERRORLEVEL%
 pause
 exit /b %RC%

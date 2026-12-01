@@ -86,3 +86,7 @@ valid with a fresh output directory. N004 optimizer foundation is separate.
 ### Asset discovery repair
 
 N003 now checks existing cache, app engine, Arena and known research build locations for the exact original smallnet SHA-256 and the N002 manifest binary SHA-256. If neither is found, interactive use prompts for the missing path. Direct CLI supports --small-net and --small; explicit paths must match, and cannot silently fall back. No download or rebuild. Original NNUE and binary remain unchanged.
+
+### Python compatibility repair
+
+The Windows launcher prefers `py -3` (as N002 does) if it can import chess and numpy, otherwise checks `python`. N003 supports Python 3.10+ with those dependencies. Hashing in N003 source/asset discovery and the shared N001 network helper now streams SHA-256 in 1 MiB blocks without Python 3.11-only hashlib.file_digest. The digest still starts at the stream's current offset for NNUE payload checks. No hash checks relaxed. The selected interpreter is printed at startup. The older direct-run Python 3.11 recommendation is superseded for N003 only.
