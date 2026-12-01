@@ -1,0 +1,12 @@
+{
+  "id": "KCHECK-1",
+  "upstream": "edb0d9db6731067ec50ce619ff372b463bc4dd5d",
+  "source_file": "src/search.cpp",
+  "source_blob": "b7e6329ea778597578713948928c5ada25aa030f",
+  "patch": "KCHECK-1.patch",
+  "uci": "native Stockfish UCI; identify by binary digest and manifest",
+  "mechanism": "one-shot selective root LMR relief",
+  "description": "Allocate one additional ply to the first eligible reduced root quiet check from iteration six onward. One intervention per root search; reset at iterative deepening start. One thread, MultiPV1, no forced search/depth/mate/ponder/tablebase, fixed nodes or time supported. Existing stop logic remains authoritative. Not E018 displaced-leader logic; no historical leader gate. No ordering or evaluation changes.",
+  "status": "source implemented; full native compile and play not yet validated",
+  "opponent": "unmodified pinned Stockfish 19"
+}

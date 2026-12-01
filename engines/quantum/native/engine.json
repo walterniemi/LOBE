@@ -1,0 +1,12 @@
+{
+  "id": "QREL-1",
+  "upstream": "edb0d9db6731067ec50ce619ff372b463bc4dd5d",
+  "source_file": "src/movepick.cpp",
+  "source_blob": "b97508a1b33f2f1e24782439ca13c227e62c514d",
+  "patch": "QREL-1.patch",
+  "uci": "native Stockfish UCI; identify by binary digest and manifest",
+  "mechanism": "signed knight-relational quiet move ordering",
+  "description": "A signed nonlinear change in fork, pawn-support and enemy-pawn-contest relationships on normal quiet knight moves. Uses existing threat mask and own pawn attacks. No pawn-push QIMO bonus. TT/capture/evasion stages and NNUE unchanged. Geometric fork proxy includes king/rook/queen; pins and tactical safety are not solved by the proxy.",
+  "status": "source implemented; full native compile and play not yet validated",
+  "opponent": "unmodified pinned Stockfish 19"
+}
