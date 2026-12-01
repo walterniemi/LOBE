@@ -132,8 +132,8 @@ def main():
             if not path.is_file():
                 raise ValueError(f"Required prior match archive missing: {path}")
         old = sorted({p.resolve() for p in
-            [*required,*ARENA.rglob("*.pgn"),*(R/"evidence").rglob("*.pgn"),
-             *RESULTS.glob("magnitude-*/games.pgn")] if p.is_file()})
+            [*required,*ARENA.glob("*.pgn"),*(R/"evidence").rglob("*.pgn"),
+             *RESULTS.glob("magnitude-*/games.pgn"), *RESULTS.glob("e018-match-*/games.pgn")] if p.is_file()})
         used, records = exclusions(old)
         if not used:
             raise ValueError("No prior opening roots identified")

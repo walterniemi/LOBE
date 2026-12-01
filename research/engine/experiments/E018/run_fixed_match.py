@@ -45,8 +45,12 @@ def opening_key(board):
 def make_plan(arena,book,hashes):
     sys.path.insert(0,str(R/"experiments"/"E020"))
     from run_magnitude import exclusions,select_book
-    files=sorted(set(arena.rglob("*.pgn"))|set((R/"evidence").rglob("*.pgn"))|
-                 set(RESULTS.glob("magnitude-*/games.pgn")))
+    # Arena contains the Fastchess distribution, including variant PGN test fixtures.
+    # Only top-level Arena match archives and explicit research output locations
+    # are evidence of previously used openings. Do not recursively scan software.
+    files=sorted(set(arena.glob("*.pgn"))|set((R/"evidence").rglob("*.pgn"))|
+                 set(RESULTS.glob("magnitude-*/games.pgn"))|
+                 set(RESULTS.glob("e018-match-*/games.pgn")))
     required=[R/"evidence"/"E001-control.pgn",arena/"E020-Magnitude-vs-SF19.pgn"]
     if any(not p.is_file() for p in required):raise ValueError("Required prior match archive missing")
     used,records=exclusions(files)
