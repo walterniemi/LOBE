@@ -14,16 +14,38 @@ RESULTS=R/"results"
 sys.path.insert(0,str(HERE.parent/"N001"))
 from networks import file_hash, require_net, SMALL
 from asset_resolver import resolve_exact
+from source_inputs import validate_twic, validate_puzzles
 
 
 def run(script,*args):
     subprocess.run([sys.executable,"-u",str(HERE/script),*map(str,args)],cwd=ROOT,check=True)
 
 
-def choose_source(value,label):
-    if value is None:
-        value=Path(input(label+" (existing file path): ").strip().strip('"'))
-    return value.resolve(strict=True)
+def choose_source(value,label,candidates,validate):
+    if value is not None:
+        path=value.resolve(strict=True)
+        validate(path)
+        return path
+    for candidate in candidates:
+        if not candidate.is_file():
+            continue
+        try:
+            validate(candidate)
+        except (ValueError, OSError, zipfile.BadZipFile) as e:
+            print("Skipping source:",candidate,"-",e,flush=True)
+            continue
+        print("Using",label+":",candidate,flush=True)
+        return candidate.resolve()
+    while True:
+        raw=input(label+" (existing file path, blank to stop): ").strip().strip('"')
+        if not raw:
+            raise ValueError("No source selected: "+label)
+        try:
+            path=Path(raw).resolve(strict=True)
+            validate(path)
+            return path
+        except (ValueError, OSError, zipfile.BadZipFile) as e:
+            print("Invalid source:",e,flush=True)
 
 
 def main():
@@ -79,8 +101,10 @@ def main():
         diagnostic.update(small_net=str(net),small_executable=str(small),
                           small_net_sha256=SMALL["sha256"],small_sha256=previous["small_sha256"])
         if not corpus.exists():
-            twic=choose_source(a.twic,"TWIC1600 ZIP")
-            puzzles=choose_source(a.puzzles,"Decompressed Lichess puzzle CSV")
+            twic=choose_source(a.twic,"TWIC1600 ZIP",
+                               [arena/"twic1600g.zip",arena/"twic1600.zip"],validate_twic)
+            puzzles=choose_source(a.puzzles,"Decompressed Lichess puzzle CSV",
+                                  [ROOT.parent/"visual-why"/"puzzles.csv"],validate_puzzles)
             prior=[R/"experiments/E010/discovery.jsonl",RESULTS/"f003-holdout20.jsonl",
                    RESULTS/"e025-referee-positions.jsonl"]
             exclusions=list(dict.fromkeys([*(x for x in prior if x.is_file()),*a.exclude]))

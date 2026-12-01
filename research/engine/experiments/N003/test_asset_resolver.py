@@ -1,10 +1,17 @@
 import hashlib
+import io
+from contextlib import redirect_stdout
 from pathlib import Path
 import tempfile
 import unittest
 from asset_resolver import resolve_exact
 
 class AssetTests(unittest.TestCase):
+    def setUp(self):
+        capture=redirect_stdout(io.StringIO())
+        capture.__enter__()
+        self.addCleanup(capture.__exit__,None,None,None)
+
     def test_fallback_and_strict_override(self):
         with tempfile.TemporaryDirectory() as d:
             d=Path(d)

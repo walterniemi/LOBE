@@ -90,3 +90,7 @@ N003 now checks existing cache, app engine, Arena and known research build locat
 ### Python compatibility repair
 
 The Windows launcher prefers `py -3` (as N002 does) if it can import chess and numpy, otherwise checks `python`. N003 supports Python 3.10+ with those dependencies. Hashing in N003 source/asset discovery and the shared N001 network helper now streams SHA-256 in 1 MiB blocks without Python 3.11-only hashlib.file_digest. The digest still starts at the stream's current offset for NNUE payload checks. No hash checks relaxed. The selected interpreter is printed at startup. The older direct-run Python 3.11 recommendation is superseded for N003 only.
+
+### TWIC archive input repair
+
+Accept the original TWIC1600 PGN ZIP with case-insensitive and nested PGN member names (including twic1600g.pgn), or an unambiguous sole PGN. Reject non-PGN or ambiguous archives with member diagnostics. Verify all 20 original N002 TWIC game prefixes and recorded next moves at their original ordinals before freezing, so a different issue or ordering cannot silently corrupt game exclusions. Record the selected member and verification count in the manifest. The launcher checks the existing Arena twic1600g.zip / twic1600.zip and sibling visual-why/puzzles.csv locations before prompting. Explicit paths remain supported. Validate puzzle CSV headers (UTF-8 BOM accepted). Hashing and parsing progress is printed. No source download, change to quotas or engine work in preview. Synthetic asset-test warnings are captured instead of printed.
