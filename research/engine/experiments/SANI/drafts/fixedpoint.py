@@ -27,8 +27,11 @@ def round_div_even(n,d):
     """Symmetric nearest-even integer quotient, including negative ties."""
     if type(n) is not int or type(d) is not int or d<=0:
         raise ValueError("integer numerator and positive denominator required")
+    # Python abs is unbounded. Native ports must use unsigned magnitude
+    # or widened arithmetic for the minimum signed numerator.
     q,r=divmod(abs(n),d)
-    if 2*r>d or (2*r==d and q%2):
+    # Avoid doubling a remainder that may be near the signed limit.
+    if r>d-r or (r==d-r and q%2):
         q+=1
     return -q if n<0 else q
 
@@ -37,15 +40,22 @@ def rescale(value, numerator, denominator, *, intermediate_bits=64, output_bits=
     """Checked rational scale conversion with one final rounding."""
     checked(value,intermediate_bits)
     checked(numerator,intermediate_bits)
-    if denominator<=0 or type(denominator) is not int:
+    if type(denominator) is not int or denominator<=0:
         raise ValueError("positive integer denominator required")
+    checked(denominator,intermediate_bits)
     return checked(round_div_even(checked(value*numerator,intermediate_bits),denominator),output_bits)
 
 
 def quantize(value,scale,bits):
-    if not isfinite(float(value)) or not isfinite(float(scale)) or scale<=0:
-        raise ValueError("finite value and positive scale required")
-    exact=Fraction(str(value))*Fraction(str(scale))
+    if isinstance(value,bool) or isinstance(scale,bool):
+        raise TypeError("boolean is not a numerical parameter")
+    try:
+        v,s=Fraction(str(value)),Fraction(str(scale))
+    except (ValueError,ZeroDivisionError,TypeError) as exc:
+        raise ValueError("finite numeric value and scale required") from exc
+    if s<=0:
+        raise ValueError("positive scale required")
+    exact=v*s
     return checked(round_div_even(exact.numerator,exact.denominator),bits)
 
 
@@ -70,6 +80,10 @@ class LinearQ:
         if any(type(s) is not int or s<=0 for s in (
                 self.feature_scale,self.weight_scale,self.output_scale)):
             raise ValueError("integer scales required")
+        for bits in (self.feature_bits,self.weight_bits,self.accumulator_bits,self.output_bits):
+            signed_bounds(bits)
+        checked(self.output_scale,self.accumulator_bits)
+        checked(self.feature_scale*self.weight_scale,self.accumulator_bits)
         object.__setattr__(self,"weights",tuple(self.weights))
         for w in self.weights:
             checked(w,self.weight_bits)
@@ -79,6 +93,8 @@ class LinearQ:
     def from_float(cls,weights,bias,*,feature_scale=256,weight_scale=256,
                    output_scale=256,feature_bits=16,weight_bits=16,
                    accumulator_bits=64,output_bits=32):
+        if any(type(s) is not int or s<=0 for s in (feature_scale,weight_scale,output_scale)):
+            raise ValueError("positive integer scales required")
         return cls(tuple(quantize(w,weight_scale,weight_bits) for w in weights),
                    quantize(bias,feature_scale*weight_scale,accumulator_bits),
                    feature_scale,weight_scale,output_scale,feature_bits,
@@ -98,7 +114,12 @@ class LinearQ:
                        intermediate_bits=self.accumulator_bits,output_bits=self.output_bits)
 
     def bounds(self,feature_magnitudes):
-        """Bounds apply to every prefix sum, not just final cancellation."""
+        """Sufficient symmetric bounds for encoded feature magnitudes.
+
+        Cover individual products, every prefix sum, scale/divisor operands,
+        rescale product and rounded output. Native rounding still needs
+        safe magnitude handling for minimum signed values.
+        """
         if len(feature_magnitudes)!=len(self.weights):
             raise ValueError("feature dimension mismatch")
         for x in feature_magnitudes:
@@ -106,20 +127,29 @@ class LinearQ:
             checked(x,self.feature_bits)
         total=abs(self.bias)+sum(abs(w)*x for w,x in zip(self.weights,feature_magnitudes))
         scaled=total*self.output_scale
-        return {"accumulator_bound":total,"scaled_numerator_bound":scaled,
-                "fits_accumulator":total<=signed_bounds(self.accumulator_bits)[1],
-                "fits_rescale_product":scaled<=signed_bounds(self.accumulator_bits)[1],
-                "fits_output":round_div_even(scaled,self.feature_scale*self.weight_scale)<=signed_bounds(self.output_bits)[1]}
+        limit=signed_bounds(self.accumulator_bits)[1]
+        denominator=self.feature_scale*self.weight_scale
+        fits=dict(fits_accumulator=total<=limit,
+                  fits_rescale_product=scaled<=limit,
+                  fits_denominator=denominator<=limit,
+                  fits_output_scale=self.output_scale<=limit,
+                  fits_output=round_div_even(scaled,denominator)<=signed_bounds(self.output_bits)[1])
+        return dict(accumulator_bound=total,scaled_numerator_bound=scaled,
+                    denominator=denominator,safe=all(fits.values()),**fits)
 
 
 def quantization_error_bound(weights,features,feature_scale,weight_scale):
     """Bound on dot product error before bias and final output rounding.
     Assumes no clipping and nearest rounding for both operands.
+    Returns an exact Fraction under decimal-rational input semantics.
     """
     w,x=tuple(weights),tuple(features)
     if len(w)!=len(x) or feature_scale<=0 or weight_scale<=0:
         raise ValueError("invalid scales or dimensions")
     if not all(isfinite(float(v)) for v in w+x+(feature_scale,weight_scale)):
         raise ValueError("nonfinite input")
-    ex,ew=.5/feature_scale,.5/weight_scale
-    return sum(abs(a)*ex+abs(b)*ew+ex*ew for a,b in zip(w,x))
+    # Exact decimal-rational bound; no floating underflow or round-down.
+    ex=Fraction(1,2)/Fraction(str(feature_scale))
+    ew=Fraction(1,2)/Fraction(str(weight_scale))
+    return sum((abs(Fraction(str(a)))*ex+abs(Fraction(str(b)))*ew+ex*ew
+                for a,b in zip(w,x)),Fraction(0))

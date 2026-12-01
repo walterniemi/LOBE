@@ -6,7 +6,7 @@ Only pre-decision features are permitted. Deep evidence defines labels,
 never inputs. No tests, training, or engines run on import.
 """
 from dataclasses import dataclass
-from math import exp, isfinite, log
+from math import exp, isfinite, log, fsum
 from collections import defaultdict
 import numpy as np
 from .evidence import Identity, require_development, check_splits
@@ -41,6 +41,18 @@ class Label:
             raise ValueError("invalid risk label")
         if type(self.threshold_cp) is not int or self.threshold_cp<=0:
             raise ValueError("positive CP threshold required")
+        expected={"stable_missed_sibling":1,"covered_below_threshold":0,
+                  "boundary_error":None,"chosen_unresolved":None,"unresolved":None}
+        if self.status not in expected or self.event!=expected[self.status]:
+            raise ValueError("risk status/event mismatch")
+        v=self.severity_lower_cp
+        if self.event is None:
+            if v is not None:
+                raise ValueError("unresolved risk cannot carry severity")
+        elif (type(v) is not int or v<0 or
+              (self.event==1 and v<self.threshold_cp) or
+              (self.event==0 and v>=self.threshold_cp)):
+            raise ValueError("invalid qualified severity")
 
 
 def grade_from_audit(move,forced):
@@ -74,8 +86,14 @@ def label_decision(chosen,grades,candidates,*,threshold_cp,
     """
     if type(threshold_cp) is not int or threshold_cp<=0:
         raise ValueError("positive integer threshold required")
+    if type(candidate_set_verified) is not bool or type(boundary_error) is not bool:
+        raise TypeError("explicit boolean evidence flags required")
     candidates=tuple(candidates)
     grades=tuple(grades)
+    if any(not isinstance(m,str) or not m for m in candidates):
+        raise ValueError("invalid move ID")
+    if any(not isinstance(g,Grade) for g in grades):
+        raise TypeError("Grade records required")
     if len(set(candidates))!=len(candidates) or chosen not in candidates:
         raise ValueError("invalid declared candidate set")
     lookup={g.move:g.cp for g in grades}
@@ -100,7 +118,7 @@ def label_decision(chosen,grades,candidates,*,threshold_cp,
         gaps=tuple(a-b for a,b in zip(cp,ref))
         d30_gaps.append(gaps[-1])
         if min(gaps)>=threshold_cp:
-            witnesses.append(gaps[-1])
+            witnesses.append(min(gaps))
         if max(gaps)>=threshold_cp:
             negative=False
     if witnesses:
@@ -117,6 +135,8 @@ class Example:
     label: Label
 
     def __post_init__(self):
+        if not isinstance(self.identity,Identity) or not isinstance(self.label,Label):
+            raise TypeError("Identity and Label records required")
         x=tuple(float(v) for v in self.features)
         if not x or not all(isfinite(v) for v in x):
             raise ValueError("nonempty finite pre-decision features required")
@@ -142,12 +162,30 @@ class Model:
     development_roots: frozenset
     development_lineages: frozenset
 
+    def __post_init__(self):
+        for name in ("mean","scale","coefficients"):
+            values=tuple(float(v) for v in getattr(self,name))
+            if not values or not all(isfinite(v) for v in values):
+                raise ValueError("invalid risk model parameters")
+            object.__setattr__(self,name,values)
+        if len({len(self.mean),len(self.scale),len(self.coefficients)})!=1 or any(s<=0 for s in self.scale):
+            raise ValueError("risk model dimension/scale mismatch")
+        if not isfinite(self.intercept) or type(self.threshold_cp) is not int or self.threshold_cp<=0:
+            raise ValueError("invalid risk model intercept/threshold")
+        if not isinstance(self.schema,str) or not self.schema:
+            raise ValueError("missing risk schema")
+        for name in ("development_roots","development_lineages"):
+            object.__setattr__(self,name,frozenset(getattr(self,name)))
+
     def logit(self,features):
         x=tuple(float(v) for v in features)
         if len(x)!=len(self.mean) or not all(isfinite(v) for v in x):
             raise ValueError("feature schema mismatch")
-        value=self.intercept+sum(w*(v-m)/s for v,m,s,w in
-                   zip(x,self.mean,self.scale,self.coefficients))
+        terms=[w*((v-m)/s) for v,m,s,w in
+               zip(x,self.mean,self.scale,self.coefficients)]
+        if not all(isfinite(v) for v in terms):
+            raise ArithmeticError("nonfinite risk logit term")
+        value=fsum((self.intercept,*terms))
         if not isfinite(value):
             raise ArithmeticError("nonfinite risk logit")
         return value
@@ -199,15 +237,24 @@ def fit(examples,*,schema,epochs=100,lr=.05,l2=.02):
     mass=np.array([1./(len(counts)*counts[r.identity.lineage]) for r in known])
     mean=mass@x
     scale=np.sqrt(mass@((x-mean)**2))
+    if not np.all(np.isfinite(mean)) or not np.all(np.isfinite(scale)):
+        raise FloatingPointError("risk normalization overflow")
     scale=np.where(scale>1e-12,scale,1.)
     x=(x-mean)/scale
+    if not np.all(np.isfinite(x)):
+        raise FloatingPointError("nonfinite normalized features")
     prior=float(mass@y)
+    if not 0<prior<1:
+        raise FloatingPointError("unrepresentable class prior")
     b=log(prior/(1.-prior))
     w=np.zeros(x.shape[1])
     history=[]
     for _ in range(epochs):
         z=b+x@w
-        history.append(float(mass@np.logaddexp(0.,(1.-2.*y)*z)+.5*l2*(w@w)))
+        loss=float(mass@np.logaddexp(0.,(1.-2.*y)*z)+.5*l2*(w@w))
+        if not np.all(np.isfinite(z)) or not isfinite(loss):
+            raise FloatingPointError("nonfinite risk margin/loss")
+        history.append(loss)
         p=np.exp(-np.logaddexp(0.,-z))
         err=mass*(p-y)
         w-=lr*(x.T@err+l2*w)
@@ -230,6 +277,9 @@ def _report_inputs(model,rows,schema):
         raise ValueError("risk target mismatch")
     if len({r.identity.root_id for r in rows})!=len(rows):
         raise ValueError("one decision per root required")
+    if any(r.identity.split!="development" for r in rows) and (
+            not model.development_roots or not model.development_lineages):
+        raise ValueError("missing fitted-cohort provenance")
     for r in rows:
         if r.identity.split!="development" and (
                 r.identity.root_id in model.development_roots or
@@ -284,7 +334,11 @@ def report(model,examples,*,schema,probability_threshold=.5,bins=10):
 
 
 def integer_gate(linear,features,threshold):
-    """Return (flag, scaled logit, status); overflow is unknown, not low risk."""
+    """Pure inference only: (flag, scaled logit, status).
+
+    Overflow is unknown, not low risk. Does not execute any action or
+    authorize a search; the NX controller owns runtime intervention gating.
+    """
     if type(threshold) is not int:
         raise ValueError("integer logit threshold required")
     try:

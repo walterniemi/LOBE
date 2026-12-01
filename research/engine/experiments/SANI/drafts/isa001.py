@@ -5,10 +5,12 @@ uses Python's arbitrary precision. This is NOT a native engine evaluator.
 """
 from collections import Counter
 from itertools import combinations
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 
 def exact_half(value):
+    if type(value) is not int:
+        raise TypeError("exact integer numerator required")
     if value % 2:
         raise ArithmeticError("non-even relational numerator")
     return value // 2
@@ -19,11 +21,21 @@ class Delta:
     removed: tuple[int, ...] = ()
     added: tuple[int, ...] = ()
 
+    def __post_init__(self):
+        for name in ("removed","added"):
+            ids=tuple(getattr(self,name))
+            if any(type(i) is not int or i<0 for i in ids):
+                raise ValueError("nonnegative integer feature IDs required")
+            object.__setattr__(self,name,ids)
+
     def inverse(self):
         return Delta(self.added, self.removed)
 
     @classmethod
     def between(cls, before, after):
+        before,after=tuple(before),tuple(after)
+        if any(type(i) is not int or i<0 for i in before+after):
+            raise ValueError("nonnegative integer feature IDs required")
         a, b = Counter(before), Counter(after)
         return cls(tuple(sorted((a-b).elements())),
                    tuple(sorted((b-a).elements())))
@@ -34,6 +46,7 @@ class ISA:
     embeddings: tuple
     weights: tuple
     max_active: int = 32
+    corrections: tuple = field(init=False, repr=False, compare=False)
 
     def __post_init__(self):
         phi = tuple(tuple(row) for row in self.embeddings)
@@ -91,7 +104,7 @@ class ISA:
 
     def signed_widths(self):
         # Symmetric magnitude bound, including positive endpoint.
-        return {name:max(1,b.bit_length()+1) for name,b in self.bounds().items()}
+        return {name:max(2,b.bit_length()+1) for name,b in self.bounds().items()}
 
 
 class Accumulator:
@@ -103,6 +116,8 @@ class Accumulator:
         self.apply(Delta((),tuple(ids)))
 
     def apply(self, delta):
+        if not isinstance(delta,Delta):
+            raise TypeError("Delta required")
         m = self.model
         removed,added = m.checked(delta.removed),m.checked(delta.added)
         if Counter(removed)-self.active:

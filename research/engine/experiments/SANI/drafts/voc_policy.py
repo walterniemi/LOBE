@@ -6,8 +6,10 @@ score events are not certified completed iterations. No future grades/features.
 """
 from dataclasses import dataclass
 from math import isfinite
+from fractions import Fraction
+from collections.abc import Mapping
 import numpy as np
-from .evidence import check_splits
+from .evidence import check_splits, require_development
 from .voc001 import fit as fit_value
 from .fixedpoint import LinearQ
 
@@ -43,6 +45,16 @@ class Context:
     remaining_nodes: int
     reason: str
 
+    def __post_init__(self):
+        x=tuple(float(v) for v in self.features)
+        if len(x)!=len(FEATURE_NAMES) or not all(isfinite(v) for v in x):
+            raise ValueError("invalid VOC feature vector")
+        if type(self.eligible) is not bool or self.eligible!=(self.reason=="eligible"):
+            raise ValueError("inconsistent eligibility")
+        if any(type(v) is not int or v<0 for v in (self.pilot_nodes,self.remaining_nodes)):
+            raise ValueError("invalid node counts")
+        object.__setattr__(self,"features",x)
+
 
 def pilot_context(pilot, *, total_nodes=100000, planned_forced_each=37500):
     """Build context from the archived pilot alone, before any forced search.
@@ -58,12 +70,22 @@ def pilot_context(pilot, *, total_nodes=100000, planned_forced_each=37500):
             or type(total_nodes) is not int or total_nodes<=0
             or type(planned_forced_each) is not int or planned_forced_each<=0):
         raise ValueError("invalid pilot/budget")
-    events = list(pilot.get("uci_lines",[]))
+    events = pilot.get("uci_lines",[])
+    if not isinstance(events,(tuple,list)):
+        raise ValueError("recorded event sequence required")
     valid = []
+    previous=0
     for r in events:
+        if not isinstance(r,Mapping):
+            raise ValueError("invalid UCI event mapping")
         n = _integer(r.get("nodes"))
-        if n is None or n<0 or n>nodes:
-            raise ValueError("event outside completed pilot")
+        if n is None or n<previous or n>nodes:
+            raise ValueError("event outside ordered completed pilot")
+        previous=n
+        pv=r.get("pv")
+        if pv is not None and (not isinstance(pv,(tuple,list)) or
+                any(not isinstance(m,str) or not m for m in pv)):
+            raise ValueError("invalid PV")
         valid.append(r)
     exact = [(r["pv"][0],_exact(r)) for r in valid
              if r.get("pv") and _exact(r) is not None]
@@ -105,12 +127,30 @@ class Policy:
     linear: LinearQ
     threshold: int  # output-scale integer units
     utility_kind: str
+    development_roots: tuple=()
+    development_lineages: tuple=()
+
+    def __post_init__(self):
+        if not isinstance(self.linear,LinearQ) or len(self.linear.weights)!=len(FEATURE_NAMES):
+            raise ValueError("VOC feature dimension mismatch")
+        if type(self.threshold) is not int or self.threshold<0:
+            raise ValueError("nonnegative integer threshold required")
+        if self.utility_kind not in ("root_cp","expected_game_score"):
+            raise ValueError("unknown utility scale")
+        for name in ("development_roots","development_lineages"):
+            ids=tuple(getattr(self,name))
+            if any(not isinstance(i,str) or not i for i in ids):
+                raise ValueError("invalid fitted-cohort identity")
+            object.__setattr__(self,name,tuple(sorted(set(ids))))
 
     def decide(self, context):
         """Return action, scaled prediction (or None), and reason.
         All arithmetic errors fail closed to the restart baseline.
         Threshold must be frozen outside this module before holdout.
+        This is pure inference: only NX can propose a runtime search plan.
         """
+        if not isinstance(context,Context):
+            raise TypeError("Context required")
         if not context.eligible:
             return False,None,context.reason
         try:
@@ -129,12 +169,23 @@ def fit_policy(contexts, outcomes, *, threshold, ridge=1., tolerance=.01,
     are excluded by fit_value; coverage and selection bias must be reported.
     Threshold is an integer in output units (e.g. CP * output_scale).
     """
+    contexts,outcomes=tuple(contexts),tuple(outcomes)
     if len(contexts)!=len(outcomes) or type(threshold) is not int or threshold<0:
         raise ValueError("mismatched inputs or negative gate")
-    if any(o.identity.split!="development" for o in outcomes):
-        raise ValueError("fit requires development only")
-    check_splits([o.identity for o in outcomes])
-    keep=[i for i,c in enumerate(contexts) if c.eligible]
+    require_development([o.identity for o in outcomes])
+    if any(not isinstance(c,Context) for c in contexts):
+        raise TypeError("Context records required")
+    if len({o.identity.root_id for o in outcomes})!=len(outcomes):
+        raise ValueError("one outcome per root required")
+    if len({o.utility_kind for o in outcomes})!=1:
+        raise ValueError("one utility scale required")
+    if not isfinite(tolerance) or tolerance<0:
+        raise ValueError("invalid tolerance")
+    keep=[i for i,c in enumerate(contexts) if c.eligible and
+          outcomes[i].matched("nodes",tolerance) and outcomes[i].gain is not None]
+    for i in keep:
+        if not isfinite(outcomes[i].gain):
+            raise ValueError("nonfinite qualified gain")
     if not keep:
         raise ValueError("no eligible contexts")
     x=np.array([contexts[i].features for i in keep],dtype=float)
@@ -142,7 +193,9 @@ def fit_policy(contexts, outcomes, *, threshold, ridge=1., tolerance=.01,
     w,b=model.export_linear()
     integer=LinearQ.from_float(w,b,feature_scale=feature_scale,
                                weight_scale=weight_scale,output_scale=output_scale)
-    return Policy(integer,threshold,model.utility_kind),model
+    return Policy(integer,threshold,model.utility_kind,
+                  tuple(o.identity.root_id for o in outcomes),
+                  tuple(o.identity.lineage for o in outcomes)),model
 
 
 def replay_policy(policy, contexts, outcomes, *, tolerance=.01):
@@ -152,16 +205,27 @@ def replay_policy(policy, contexts, outcomes, *, tolerance=.01):
     If it intervenes, require matched actual nodes; unknown referee outcomes
     stay unresolved. Actual native runtime/overhead is not measured here.
     """
+    contexts,outcomes=tuple(contexts),tuple(outcomes)
     if len(contexts)!=len(outcomes):
         raise ValueError("mismatched inputs")
+    if not isfinite(tolerance) or tolerance<0:
+        raise ValueError("invalid tolerance")
+    if len({o.identity.root_id for o in outcomes})!=len(outcomes):
+        raise ValueError("one outcome per root required")
     check_splits([o.identity for o in outcomes])
     if len({o.identity.split for o in outcomes})>1:
         raise ValueError("report each split separately")
     if any(o.utility_kind!=policy.utility_kind for o in outcomes):
         raise ValueError("mixed utility scales")
+    if any(o.identity.split!="development" for o in outcomes):
+        if not policy.development_roots or not policy.development_lineages:
+            raise ValueError("missing fitted-cohort provenance")
+        if any(o.identity.root_id in policy.development_roots or
+               o.identity.lineage in policy.development_lineages for o in outcomes):
+            raise ValueError("development overlap")
     out=dict(roots=len(contexts),eligible=0,interventions=0,abstentions=0,
              unmatched=0,unresolved=0,boundary_errors=0,
-             positive=0,negative=0,zero=0,fixedpoint_failures=0)
+             positive=0,negative=0,zero=0,fixedpoint_failures=0,invalid_gain=0)
     gains=[]
     from collections import defaultdict
     by_lineage=defaultdict(list)
@@ -181,11 +245,20 @@ def replay_policy(policy, contexts, outcomes, *, tolerance=.01):
         if value is None:
             out["unresolved"]+=1
             continue
-        gains.append(value)
-        by_lineage[o.identity.lineage].append(value)
+        try:
+            if isinstance(value,bool) or not isfinite(value):
+                raise ValueError("invalid gain")
+            exact=Fraction(str(value))
+        except (ArithmeticError,TypeError,ValueError):
+            out["invalid_gain"]+=1
+            out["unresolved"]+=1
+            continue
+        gains.append(exact)
+        by_lineage[o.identity.lineage].append(exact)
         out["positive" if value>0 else "negative" if value<0 else "zero"]+=1
     out["qualified"]=len(gains)
     out["coverage"]=len(gains)/len(contexts) if contexts else None
-    out["mean_signed_gain"]=float(np.mean(gains)) if gains else None
-    out["lineage_balanced_gain"]=float(np.mean([np.mean(v) for v in by_lineage.values()])) if by_lineage else None
+    out["mean_signed_gain"]=float(sum(gains)/len(gains)) if gains else None
+    out["lineage_balanced_gain"]=(float(sum(sum(v)/len(v) for v in by_lineage.values())/len(by_lineage))
+                                  if by_lineage else None)
     return out
