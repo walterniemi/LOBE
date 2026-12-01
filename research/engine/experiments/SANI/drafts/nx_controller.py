@@ -11,11 +11,14 @@ No tests, engines, training, file writes or automatic execution on import.
 """
 from dataclasses import dataclass, asdict
 from fractions import Fraction
+from math import isfinite
+from collections.abc import Mapping
+from numbers import Real
 from hashlib import sha256
 import json
 from collections import defaultdict
 from .fixedpoint import LinearQ
-from .voc_policy import Policy, pilot_context
+from .voc_policy import Policy, pilot_context, FEATURE_NAMES
 from .risk001 import integer_gate
 from .evidence import check_splits
 
@@ -80,6 +83,39 @@ class Decision:
     voc_scaled: int | None=None
     risk_scaled: int | None=None
 
+    def __post_init__(self):
+        if self.action not in ("restart","verify_two","delegate_exact","stop"):
+            raise ValueError("unknown decision action")
+        if not isinstance(self.reason,str) or not self.reason:
+            raise ValueError("decision reason required")
+        require_count(self.pilot_nodes,"pilot_nodes")
+        require_count(self.remaining_nodes,"remaining_nodes")
+        caps=tuple(self.search_caps)
+        candidates=tuple(self.candidates)
+        for cap in caps:
+            require_count(cap,"search cap")
+            if not cap:
+                raise ValueError("search caps must be positive")
+        if sum(caps)>self.remaining_nodes:
+            raise ValueError("decision exceeds remaining node budget")
+        for name in ("voc_scaled","risk_scaled"):
+            value=getattr(self,name)
+            if value is not None and type(value) is not int:
+                raise TypeError(name+" must be an integer or None")
+        if self.action=="verify_two":
+            if len(caps)!=2 or caps[0]!=caps[1]:
+                raise ValueError("verification requires two equal search caps")
+            if (len(candidates)!=2 or any(not isinstance(v,str) or not v for v in candidates)
+                    or candidates[0]==candidates[1]):
+                raise ValueError("verification requires two distinct moves")
+        elif self.action=="restart":
+            if len(caps)!=1 or candidates:
+                raise ValueError("restart requires one cap and no forced candidates")
+        elif caps or candidates:
+            raise ValueError("delegation/stop cannot propose a search")
+        object.__setattr__(self,"search_caps",caps)
+        object.__setattr__(self,"candidates",candidates)
+
     @property
     def planned_nodes(self):
         return sum(self.search_caps)
@@ -111,8 +147,17 @@ class Controller:
                 (c.enable_pol,pol,LinearQ,c.pol_sha256)):
             if enabled and (not isinstance(model,kind) or fingerprint(model)!=pinned):
                 raise ValueError("missing or mismatched frozen model")
-        if c.enable_voc and voc.threshold<0:
-            raise ValueError("negative VOC threshold")
+        if c.enable_voc:
+            if type(voc.threshold) is not int or voc.threshold<0:
+                raise ValueError("nonnegative integer VOC threshold required")
+            if not isinstance(voc.linear,LinearQ) or len(voc.linear.weights)!=len(FEATURE_NAMES):
+                raise ValueError("VOC feature dimension mismatch")
+            if voc.utility_kind not in ("root_cp","expected_game_score"):
+                raise ValueError("unknown VOC utility scale")
+        if c.require_risk and not risk.weights:
+            raise ValueError("risk readout requires features")
+        if c.enable_pol and (len(pol.weights)<=8 or (len(pol.weights)-8)%4):
+            raise ValueError("POL requires 4*rank+8 feature layout")
         self.voc,self.risk,self.pol=voc,risk,pol
 
     def order(self,candidates,*,exact_boundary=True):
@@ -124,7 +169,11 @@ class Controller:
         must also isolate any protected singleton priorities within stages.
         Return ordering only, never remove a move or modify a search bound.
         """
+        if type(exact_boundary) is not bool:
+            raise TypeError("exact_boundary must be boolean")
         rows=tuple(candidates)
+        if any(not isinstance(r,Candidate) for r in rows):
+            raise TypeError("Candidate records required")
         if len({r.uci for r in rows})!=len(rows):
             raise ValueError("duplicate candidate")
         groups=defaultdict(list)
@@ -140,11 +189,13 @@ class Controller:
                     trial=[]
                     for r in group:
                         raw=self.pol.evaluate(self.pol.encode(r.features))
+                        if type(raw) is not int:
+                            raise TypeError("POL output must be an integer")
                         # Caller baseline and cap use pol.output_scale units.
                         trial.append(r.baseline+max(-c.pol_residual_cap,
                                                   min(c.pol_residual_cap,raw)))
                     scores=trial
-                except (ArithmeticError,ValueError,TypeError):
+                except (ArithmeticError,ValueError,TypeError,KeyError):
                     fallback.append(stage)
             ordered.extend(r.uci for r,_ in sorted(zip(group,scores),key=lambda p:-p[1]))
         return {"moves":tuple(ordered),"fallback_stages":tuple(fallback)}
@@ -160,10 +211,21 @@ class Controller:
         Unspent reserve is not a measured wall-clock safety margin.
         """
         c=self.config
+        if type(exact_boundary) is not bool:
+            raise TypeError("exact_boundary must be boolean")
+        if not isinstance(pilot,Mapping):
+            raise TypeError("pilot mapping required")
         require_count(extra_nodes_spent,"extra_nodes_spent")
         nodes=pilot.get("nodes")
         require_count(nodes,"pilot nodes")
-        legal=set(legal_moves)
+        if isinstance(legal_moves,(str,bytes)):
+            raise TypeError("legal_moves must be a collection of move IDs")
+        legal_rows=tuple(legal_moves)
+        if any(not isinstance(m,str) or not m for m in legal_rows):
+            raise ValueError("invalid legal move ID")
+        if len(set(legal_rows))!=len(legal_rows):
+            raise ValueError("duplicate legal move ID")
+        legal=set(legal_rows)
         leader=pilot.get("move")
         available=max(0,c.total_nodes-nodes-extra_nodes_spent-c.reserve_nodes)
         def fallback(reason,v=None,r=None):
@@ -172,7 +234,7 @@ class Controller:
                             voc_scaled=v,risk_scaled=r)
         if exact_boundary or not legal or pilot.get("mate") is not None:
             return Decision("delegate_exact","authoritative_boundary",nodes,available,())
-        if leader not in legal:
+        if not isinstance(leader,str) or leader not in legal:
             return fallback("invalid_pilot_leader")
         if not available:
             return fallback("budget_exhausted")
@@ -183,6 +245,27 @@ class Controller:
         # The upstream feature extractor must receive the same pilot/schedule
         # as training. Reject malformed telemetry rather than fabricate data.
         try:
+            # Freeze the event sequence for both feature extraction and
+            # displaced-leader nomination. Do not exhaust a generator twice.
+            events=pilot.get("uci_lines",[])
+            if not isinstance(events,(list,tuple)):
+                raise TypeError("expected a recorded event sequence")
+            frozen=[]
+            for line in events:
+                if not isinstance(line,Mapping):
+                    raise TypeError("expected event mapping")
+                line=dict(line)
+                pv=line.get("pv")
+                if pv is not None:
+                    if not isinstance(pv,(list,tuple)) or any(
+                            not isinstance(m,str) or not m for m in pv):
+                        raise ValueError("invalid PV sequence")
+                    line["pv"]=tuple(pv)
+                    if pv and pv[0] not in legal:
+                        raise ValueError("illegal root PV move")
+                frozen.append(line)
+            pilot=dict(pilot)
+            pilot["uci_lines"]=tuple(frozen)
             context=pilot_context(pilot,total_nodes=c.total_nodes,
                                   planned_forced_each=c.forced_each)
         except (ArithmeticError,ValueError,TypeError,KeyError):
@@ -204,11 +287,15 @@ class Controller:
             if risk_features is None:
                 return fallback("risk_features_missing")
             flag,risk_value,status=integer_gate(self.risk,risk_features,c.risk_threshold)
-            if status!="ok" or flag is None:
+            if status!="ok" or type(flag) is not bool or type(risk_value) is not int:
                 return fallback("risk_unresolved")
             if not flag:
                 return fallback("risk_gate_closed",r=risk_value)
         selected,value,reason=self.voc.decide(context)
+        if (type(selected) is not bool or not isinstance(reason,str)
+                or (value is not None and type(value) is not int)
+                or (selected and (value is None or value<=self.voc.threshold))):
+            return fallback("voc_invalid_output",r=risk_value)
         if not selected:
             return fallback("voc_"+reason,v=value,r=risk_value)
         return Decision("verify_two","matched_budget_gate",nodes,available,
@@ -227,13 +314,18 @@ def replay_report(decisions,outcomes,*,tolerance=.01):
     decisions,outcomes=tuple(decisions),tuple(outcomes)
     if len(decisions)!=len(outcomes):
         raise ValueError("decision/outcome count mismatch")
+    if not isfinite(tolerance) or tolerance<0:
+        raise ValueError("invalid tolerance")
+    if any(not isinstance(d,Decision) for d in decisions):
+        raise TypeError("Decision records required")
     check_splits([o.identity for o in outcomes])
     if len({o.identity.split for o in outcomes})>1 or len({o.utility_kind for o in outcomes})>1:
         raise ValueError("one split and utility scale required")
     if len({o.identity.root_id for o in outcomes})!=len(outcomes):
         raise ValueError("one paired observation per root required")
     report=dict(roots=len(decisions),restart=0,verify_two=0,unsupported=0,
-                unmatched=0,unresolved=0,boundary_errors=0,positive=0,negative=0,zero=0)
+                unmatched=0,unresolved=0,boundary_errors=0,invalid_gain=0,
+                positive=0,negative=0,zero=0)
     gains=[]
     groups=defaultdict(list)
     for d,o in zip(decisions,outcomes):
@@ -246,17 +338,27 @@ def replay_report(decisions,outcomes,*,tolerance=.01):
             continue
         if d.action=="verify_two" and o.boundary_error:
             report["boundary_errors"]+=1
-        value=o.gain if d.action=="verify_two" else 0.
-        if value is None:
+        try:
+            value=o.gain if d.action=="verify_two" else 0.
+            if value is None:
+                report["unresolved"]+=1
+                continue
+            if isinstance(value,bool) or not isinstance(value,Real) or not isfinite(value):
+                raise ValueError("nonfinite or nonnumeric realized gain")
+            exact=Fraction(str(value))
+        except (ArithmeticError,ValueError,TypeError):
+            report["invalid_gain"]+=1
             report["unresolved"]+=1
             continue
-        gains.append(value)
-        groups[o.identity.lineage].append(value)
+        gains.append(exact)
+        groups[o.identity.lineage].append(exact)
         report["positive" if value>0 else "negative" if value<0 else "zero"]+=1
     report["qualified"]=len(gains)
     report["coverage"]=len(gains)/len(decisions) if decisions else None
-    report["mean_signed_gain"]=sum(gains)/len(gains) if gains else None
-    report["lineage_balanced_gain"]=(sum(sum(g)/len(g) for g in groups.values())/len(groups)
+    # Exact rational aggregation prevents intermediate overflow in sums
+    # of finite floats. Convert only the final averages for JSON reporting.
+    report["mean_signed_gain"]=float(sum(gains)/len(gains)) if gains else None
+    report["lineage_balanced_gain"]=(float(sum(sum(g)/len(g) for g in groups.values())/len(groups))
                                      if groups else None)
     return report
 
