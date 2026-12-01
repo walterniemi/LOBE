@@ -101,6 +101,12 @@ class GeometryISA:
         return len(self.black_weights)
 
     def checked_edges(self, edges):
+        """Validate the abstract edge domain, not chess-board correspondence.
+
+        Arbitrary structural edge sets are supported for arithmetic tests.
+        Only attack_edges(board) establishes the actual pseudo-attack graph
+        of a board; BoardGeometryISA.verify compares against that graph.
+        """
         edges=frozenset(edges)
         if any(not isinstance(e,Edge) for e in edges):
             raise TypeError("Edge instances required")
@@ -146,10 +152,15 @@ class GeometryISA:
         projection is per coordinate/color/target; scalar_correction is
         per color/target. within_color_numerator is BEFORE division by two.
         cross_dot bounds the cross-color sum, including prefix sums.
+        cross_dot_tight uses the shared attacker cap: n_black*n_white
+        is at most floor(s*s/4), rather than s*s.
         target_score is the final sum of all three interaction classes.
-        board_score bounds the sum across 64 targets (also mixed old/new
-        target scores during an update). The local score difference may
-        be twice target_score, and intermediate products need widening.
+        board_score bounds the sum across 64 targets. The local score
+        difference may be twice target_score. board_delta_sum bounds
+        the sum (including prefixes) of up to 64 such differences.
+        This matters because apply sums differences before adding the old
+        board total; board_score alone does not bound that intermediate.
+        Intermediate products and all signed operations need widening.
         These bounds apply to synthetic valid edge sets as well as boards;
         they do not assert that the cap is attainable in legal chess.
         They are sufficient magnitude bounds, not native width selections.
@@ -166,14 +177,19 @@ class GeometryISA:
                     feature_square=q*q,feature_correction=pair,
                     projection_square=(s*q)**2,
                     weighted_square_prefix=pair*s*s,
-                    target_score_difference=2*local)
+                    target_score_difference=2*local,
+                    cross_dot_tight=pair*(s*s//4),
+                    board_delta_sum=128*local)
 
     def reference_snapshot(self,edges):
         """Independent recomputation; does not call GeometryState.apply.
 
         Compute scalar corrections directly from embeddings and weights,
         not from the precomputed correction table. Compute local scores
-        by explicit pair enumeration, not the factorized readout.
+        by explicit pair enumeration, not the factorized readout or
+        exact_half. The reference shares model parameters, edge identities
+        and weight-class conventions: it is an independent arithmetic path,
+        not an independent specification of chess geometry.
         """
         edges=self.checked_edges(edges)
         z=[[[0]*self.rank for _ in range(2)] for _ in range(64)]
@@ -217,14 +233,39 @@ class GeometryState:
 
     @staticmethod
     def _differences(actual,expected):
-        return dict(edges=actual[0]!=expected[0],
-                    projection_targets=tuple(t for t in range(64) if actual[1][t]!=expected[1][t]),
-                    correction_targets=tuple(t for t in range(64) if actual[2][t]!=expected[2][t]),
-                    local_score_targets=tuple(t for t in range(64) if actual[3][t]!=expected[3][t]),
-                    total=actual[4]!=expected[4])
+        """Categorical and numeric differences for valid-shape snapshots.
+
+        Nonzero numeric fields indicate divergence. When a target's
+        coordinate shape is malformed, the categorical target mismatch
+        remains authoritative and numeric maxima describe only comparable
+        coordinates. Do not combine magnitudes across different quantities.
+        """
+        a_edges,a_z,a_D,a_local,a_total=actual
+        e_edges,e_z,e_D,e_local,e_total=expected
+        return dict(
+            edges=a_edges!=e_edges,
+            projection_targets=tuple(t for t in range(64) if a_z[t]!=e_z[t]),
+            correction_targets=tuple(t for t in range(64) if a_D[t]!=e_D[t]),
+            local_score_targets=tuple(t for t in range(64) if a_local[t]!=e_local[t]),
+            total=a_total!=e_total,
+            missing_edges=len(e_edges-a_edges),
+            unexpected_edges=len(a_edges-e_edges),
+            max_abs_projection_error=max(
+                (abs(a-b) for az,ez in zip(a_z,e_z)
+                 for ac,ec in zip(az,ez) for a,b in zip(ac,ec)),default=0),
+            max_abs_correction_error=max(
+                (abs(a-b) for ad,ed in zip(a_D,e_D) for a,b in zip(ad,ed)),default=0),
+            max_abs_local_score_error=max(
+                (abs(a-b) for a,b in zip(a_local,e_local)),default=0),
+            abs_total_error=abs(a_total-e_total))
 
     def diagnostics(self):
-        """Identify divergent accumulators and targets using the independent oracle."""
+        """Localize arithmetic divergence relative to the stored edge graph.
+
+        This cannot detect a coherent but incorrect edge graph on its own.
+        BoardGeometryISA.verify separately checks actual board correspondence.
+        Every returned value is falsey when the snapshots agree.
+        """
         return self._differences(self.snapshot(),self.model.reference_snapshot(self.edges))
 
     def apply(self,delta):
@@ -281,10 +322,13 @@ class GeometryState:
 class BoardGeometryISA:
     """Caller-driven legal make/unmake and complete attack-graph oracle.
 
-    state_key includes Chess960 mode, root/current FEN (including raw EP,
-    rights and clocks) and available UCI move history. Those fields guard
-    rollback identity, not the geometry function itself. This is not a
-    guarantee of detecting arbitrary mutation of private Board internals.
+    geo001.state_key returns Chess960 mode, root/current FEN generated
+    with en_passant="fen", and available UCI move history. Standard FEN
+    contains serialized castling rights and clocks. These fields guard
+    rollback identity, not the geometry function itself. This is a key
+    for serialized public state, not a guarantee of detecting arbitrary
+    mutation of private Board internals, raw uncleaned rights, promoted
+    metadata or custom subclass state.
     """
     def __init__(self,board,model,*,debug=False):
         self.board=board.copy(stack=True)
