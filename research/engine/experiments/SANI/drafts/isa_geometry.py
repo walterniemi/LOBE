@@ -37,7 +37,14 @@ class Edge:
 
 
 def attack_edges(board):
-    """Include defended friendly squares, pinned pseudo-attacks and empty targets."""
+    """Extract pseudo-attacks, including friendly defenses and empty targets.
+
+    Deliberately require board.is_valid() under the installed python-chess
+    rules and the board's Chess960 setting. Incomplete/invalid positions
+    are rejected, not repaired. This does not establish reachability from
+    the initial position or support arbitrary variants/subclasses. Use
+    synthetic Edge sets for arithmetic tests outside this board domain.
+    """
     if not board.is_valid():
         raise ValueError("invalid board")
     return frozenset(Edge(s,t,piece_id(p,s))
@@ -126,7 +133,11 @@ class GeometryISA:
         return GeometryState(self,edges,debug=debug)
 
     def pairwise_targets(self,edges):
-        """Independent explicit enumeration, with one score per target."""
+        """Explicit pair enumeration using the shared edge validator.
+
+        One score per target; arithmetic control only, not an independent
+        test of edge acceptance, piece identity or board correspondence.
+        """
         bins=[[] for _ in range(64)]
         for e in self.checked_edges(edges):
             bins[e.target].append(e)
@@ -144,7 +155,7 @@ class GeometryISA:
     def pairwise(self,edges):
         return sum(self.pairwise_targets(edges))
 
-    def bounds(self):
+    def bounds(self, *, dirty_targets=64):
         """Conservative absolute bounds for the declared graph domain.
 
         s=max_attackers is a combined-color cap per target; r=rank,
@@ -156,15 +167,20 @@ class GeometryISA:
         is at most floor(s*s/4), rather than s*s.
         target_score is the final sum of all three interaction classes.
         board_score bounds the sum across 64 targets. The local score
-        difference may be twice target_score. board_delta_sum bounds
-        the sum (including prefixes) of up to 64 such differences.
-        This matters because apply sums differences before adding the old
-        board total; board_score alone does not bound that intermediate.
+        difference may be twice target_score. For d dirty targets, the
+        triangle inequality gives |sum(new_t-old_t)| <= 2*d*target_score,
+        also for any prefix. This is a sufficient, generally loose bound;
+        simultaneous attainment is not assumed. The default d=64 covers
+        any accepted delta. board_score alone does not bound the sum of
+        differences before the old total is added. Both old and new
+        graphs must satisfy the same fixed model and attacker cap.
         Intermediate products and all signed operations need widening.
         These bounds apply to synthetic valid edge sets as well as boards;
         they do not assert that the cap is attainable in legal chess.
         They are sufficient magnitude bounds, not native width selections.
         """
+        if type(dirty_targets) is not int or not 0<=dirty_targets<=64:
+            raise ValueError("dirty_targets must be an integer in [0,64]")
         q=max(abs(v) for row in self.embeddings for v in row)
         W=max(abs(v) for w in (self.black_weights,self.white_weights,self.contest_weights) for v in w)
         s,r=self.max_attackers,self.rank
@@ -179,17 +195,17 @@ class GeometryISA:
                     weighted_square_prefix=pair*s*s,
                     target_score_difference=2*local,
                     cross_dot_tight=pair*(s*s//4),
-                    board_delta_sum=128*local)
+                    board_delta_sum=2*dirty_targets*local)
 
     def reference_snapshot(self,edges):
-        """Independent recomputation; does not call GeometryState.apply.
+        """Independent arithmetic path; does not call GeometryState.apply.
 
-        Compute scalar corrections directly from embeddings and weights,
-        not from the precomputed correction table. Compute local scores
-        by explicit pair enumeration, not the factorized readout or
-        exact_half. The reference shares model parameters, edge identities
-        and weight-class conventions: it is an independent arithmetic path,
-        not an independent specification of chess geometry.
+        Recompute corrections from embeddings and weights, not from the
+        correction table. Use explicit pair enumeration for local scores.
+        Both paths share checked_edges, model parameters, edge identities
+        and weight-class conventions. This checks arithmetic conditional on
+        the accepted graph; it does not independently verify graph acceptance
+        or board correspondence and is not an independent specification.
         """
         edges=self.checked_edges(edges)
         z=[[[0]*self.rank for _ in range(2)] for _ in range(64)]
@@ -231,42 +247,97 @@ class GeometryState:
             raise ValueError("invalid target square")
         return self._readout(self.z[t],self.D[t])
 
-    @staticmethod
-    def _differences(actual,expected):
-        """Categorical and numeric differences for valid-shape snapshots.
+    def _shape_errors(self, snapshot):
+        """Validate the whole structure before indexing or subtracting.
 
-        Nonzero numeric fields indicate divergence. When a target's
-        coordinate shape is malformed, the categorical target mismatch
-        remains authoritative and numeric maxima describe only comparable
-        coordinates. Do not combine magnitudes across different quantities.
+        Both list and tuple containers are accepted for numeric state.
+        Require exact Python integers (not booleans or floats).
         """
+        errors=[]
+        seq=lambda v,n:isinstance(v,(list,tuple)) and len(v)==n
+        ints=lambda v,n:seq(v,n) and all(type(x) is int for x in v)
+        if not seq(snapshot,5):
+            return ("snapshot: expected five fields",)
+        edges,z,D,local,total=snapshot
+        if not isinstance(edges,frozenset):
+            errors.append("edges: expected frozenset")
+        else:
+            try:
+                self.model.checked_edges(edges)
+            except (TypeError,ValueError):
+                errors.append("edges: invalid abstract graph")
+        if not seq(z,64):
+            errors.append("projection: expected 64 targets")
+        else:
+            for t,row in enumerate(z):
+                if not seq(row,2) or not all(ints(v,self.model.rank) for v in row):
+                    errors.append(f"projection[{t}]: expected two rank-length integer vectors")
+        if not seq(D,64):
+            errors.append("correction: expected 64 targets")
+        else:
+            for t,row in enumerate(D):
+                if not ints(row,2):
+                    errors.append(f"correction[{t}]: expected two integers")
+        if not ints(local,64):
+            errors.append("local: expected 64 integers")
+        if type(total) is not int:
+            errors.append("total: expected integer")
+        return tuple(errors)
+
+    def _differences(self,actual,expected):
+        """Compare well-formed snapshots; malformed ones fail explicitly.
+
+        Numeric error fields are None for malformed snapshots rather than
+        incomplete zip-based comparisons. 'matches' is the sole pass flag.
+        """
+        ae,ee=self._shape_errors(actual),self._shape_errors(expected)
+        if ae or ee:
+            return dict(matches=False,actual_shape_errors=ae,expected_shape_errors=ee,
+                        edges=None,projection_targets=None,correction_targets=None,
+                        local_score_targets=None,total=None,missing_edges=None,
+                        unexpected_edges=None,max_abs_projection_error=None,
+                        max_abs_correction_error=None,max_abs_local_score_error=None,
+                        abs_total_error=None)
         a_edges,a_z,a_D,a_local,a_total=actual
         e_edges,e_z,e_D,e_local,e_total=expected
-        return dict(
-            edges=a_edges!=e_edges,
-            projection_targets=tuple(t for t in range(64) if a_z[t]!=e_z[t]),
-            correction_targets=tuple(t for t in range(64) if a_D[t]!=e_D[t]),
-            local_score_targets=tuple(t for t in range(64) if a_local[t]!=e_local[t]),
-            total=a_total!=e_total,
-            missing_edges=len(e_edges-a_edges),
-            unexpected_edges=len(a_edges-e_edges),
-            max_abs_projection_error=max(
-                (abs(a-b) for az,ez in zip(a_z,e_z)
-                 for ac,ec in zip(az,ez) for a,b in zip(ac,ec)),default=0),
-            max_abs_correction_error=max(
-                (abs(a-b) for ad,ed in zip(a_D,e_D) for a,b in zip(ad,ed)),default=0),
-            max_abs_local_score_error=max(
-                (abs(a-b) for a,b in zip(a_local,e_local)),default=0),
-            abs_total_error=abs(a_total-e_total))
+        p=tuple(t for t in range(64) if any(
+            a_z[t][c][k]!=e_z[t][c][k] for c in range(2)
+            for k in range(self.model.rank)))
+        d=tuple(t for t in range(64) if any(a_D[t][c]!=e_D[t][c] for c in range(2)))
+        l=tuple(t for t in range(64) if a_local[t]!=e_local[t])
+        matches=(a_edges==e_edges and not p and not d and not l and a_total==e_total)
+        return dict(matches=matches,actual_shape_errors=(),expected_shape_errors=(),
+                    edges=a_edges!=e_edges,projection_targets=p,correction_targets=d,
+                    local_score_targets=l,total=a_total!=e_total,
+                    missing_edges=len(e_edges-a_edges),
+                    unexpected_edges=len(a_edges-e_edges),
+                    max_abs_projection_error=max(
+                        abs(a_z[t][c][k]-e_z[t][c][k]) for t in range(64)
+                        for c in range(2) for k in range(self.model.rank)),
+                    max_abs_correction_error=max(
+                        abs(a_D[t][c]-e_D[t][c]) for t in range(64) for c in range(2)),
+                    max_abs_local_score_error=max(abs(a-b) for a,b in zip(a_local,e_local)),
+                    abs_total_error=abs(a_total-e_total))
 
     def diagnostics(self):
-        """Localize arithmetic divergence relative to the stored edge graph.
+        """Check arithmetic relative to the stored graph, not a board.
 
-        This cannot detect a coherent but incorrect edge graph on its own.
-        BoardGeometryISA.verify separately checks actual board correspondence.
-        Every returned value is falsey when the snapshots agree.
+        Validate raw containers before snapshot conversion. Invalid shapes
+        or graphs report matches=False, with numeric differences unavailable.
+        BoardGeometryISA.verify separately checks board correspondence.
         """
-        return self._differences(self.snapshot(),self.model.reference_snapshot(self.edges))
+        actual=(self.edges,self.z,self.D,self.local,self.total)
+        errors=self._shape_errors(actual)
+        if errors:
+            # No authoritative numeric comparison when the stored graph or
+            # state structure is invalid.
+            return dict(matches=False,actual_shape_errors=errors,
+                        expected_shape_errors=(),edges=None,projection_targets=None,
+                        correction_targets=None,local_score_targets=None,total=None,
+                        missing_edges=None,unexpected_edges=None,
+                        max_abs_projection_error=None,max_abs_correction_error=None,
+                        max_abs_local_score_error=None,abs_total_error=None)
+        return self._differences(actual,self.model.reference_snapshot(self.edges))
 
     def apply(self,delta):
         """Validate and stage dirty targets before committing any mutation.
@@ -280,6 +351,10 @@ class GeometryState:
         if not delta.removed<=self.edges or delta.added & self.edges:
             raise ValueError("invalid removal or duplicate addition")
         target=self.model.checked_edges((self.edges-delta.removed)|delta.added)
+        if self.debug:
+            errors=self._shape_errors((self.edges,self.z,self.D,self.local,self.total))
+            if errors:
+                raise ArithmeticError("malformed pre-update state: "+repr(errors))
         dirty=delta.dirty_targets
         staged_z={t:[list(v) for v in self.z[t]] for t in dirty}
         staged_D={t:list(self.D[t]) for t in dirty}
@@ -300,7 +375,7 @@ class GeometryState:
                       tuple(staged_local.get(t,self.local[t]) for t in range(64)),
                       total)
             differences=self._differences(proposed,self.model.reference_snapshot(target))
-            if any(differences.values()):
+            if not differences["matches"]:
                 raise ArithmeticError("geometry consistency failure: "+repr(differences))
         for t in dirty:
             self.z[t]=staged_z[t]
@@ -316,7 +391,7 @@ class GeometryState:
 
     def verify(self):
         """Current-state parity only; does not certify saved rollback history."""
-        return not any(self.diagnostics().values())
+        return self.diagnostics()["matches"]
 
 
 class BoardGeometryISA:
