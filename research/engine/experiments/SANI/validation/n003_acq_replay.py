@@ -64,7 +64,8 @@ def prepare(manifest,groups):
                     raise ValueError("Invalid archived forced search")
             vault[target]=reports
             d=g.get("deep",{}).get("forced",{}).get(move,{}).get("checkpoints",{}).get("30",{})
-            v=d.get("report",{}).get("cp")
+            # Missing checkpoint reports are JSON null, not CP evidence.
+            v=(d.get("report") or {}).get("cp")
             audit[target]=v if d.get("status")=="cp" and type(v) is int else None
             counts["distinct_targets"]+=1
     return public,vault,audit,dict(counts)
