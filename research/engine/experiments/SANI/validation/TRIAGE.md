@@ -36,7 +36,7 @@ Immediate bets: POL-SHARED + frozen Magnitude M384, and ACQ-001 + N003.
 | voc001.py | Simplify | Signed benefit accounting; defer learned controller until E050 yield. |
 | voc_policy.py | Park | No native adaptive policy before matched-budget counterfactual evidence. |
 
-Advance 6; Simplify 11; Park 11. (Counts refer to the original 28-file
+Advance 7; Simplify 11; Park 10. (Counts refer to the original 28-file
 inventory, not validation or adapter files added afterward.)
 
 ## Minimal POL bridge
@@ -93,8 +93,19 @@ provisional/qualified labels and audited error/coverage per actual total nodes;
 separately report screen, candidate discovery and deep audit costs. Use
 common-qualified comparisons, missing counts and lineage-cluster uncertainty.
 Freeze the acceptance rule and run a new independent cohort before training.
-The current adapter is a target/ordering interface, not a native launcher
-or complete calibrated policy runner.
+The adapter is not a native launcher or calibrated policy. An explicit offline
+replay is available for saved N003 v2 ZIPs (including partial snapshots):
+
+    py -3 -u research/engine/experiments/SANI/validation/n003_acq_replay.py --archive PATH_TO_N003_ZIP --teacher-budget 25000000 --out acq-replay.json
+
+All five policies use the same nominal forced-node allowance and per-round
+lineage cap. Actual archived node overshoot is charged and stops further
+unaffordable actions. Adaptive uses a fixed pre-action static/teacher-gap
+priority proxy; no fitting, audits used only afterward for evaluation.
+No audit sampling in this replay; the planner's random audit behavior is
+covered by regression fixtures. Fixed single-tier estimates and escalation
+acceptance differ intentionally: compare coverage and error, not raw yield
+alone. No production label is accepted.
 
 ## Fast test execution
 
