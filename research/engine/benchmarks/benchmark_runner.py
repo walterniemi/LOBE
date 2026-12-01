@@ -21,12 +21,13 @@ def scored_line(info, turn):
                 pv=[move.uci() for move in info["pv"]])
 
 
-def analyse(engine, board, limit, roots=None, *, iterations=False, trace=False):
+def analyse(engine, board, limit, roots=None, *, iterations=False, trace=False, game_token=None):
     start = time.perf_counter()
     latest_by_move = {}
     lines, events, counters = [], [], {}
-    # A fresh game token clears Stockfish's search history between independent calls.
-    with engine.analysis(board, limit, game=object(), root_moves=roots) as analysis:
+    # Cold remains the default; E025 explicitly supplies a per-game token.
+    token = object() if game_token is None else game_token
+    with engine.analysis(board, limit, game=token, root_moves=roots) as analysis:
         for info in analysis:
             for key in ("nodes", "time", "nps"):
                 if key in info:
