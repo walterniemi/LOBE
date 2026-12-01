@@ -5,19 +5,17 @@ ARMS=("value","rank","efficiency")
 
 
 def root_weights(roots, importance):
-    """Each root contributes equal total mass; normalize within each root."""
+    """Correct for pair multiplicity, then normalize globally across roots."""
     roots=np.asarray(roots)
     importance=np.asarray(importance,dtype=float)
     if roots.ndim!=1 or importance.shape!=roots.shape or not len(roots):
         raise ValueError("Expected nonempty aligned roots and weights")
     if not np.all(np.isfinite(importance)) or np.any(importance<=0):
         raise ValueError("Unknown/nonpositive ranking weight")
-    out=np.zeros(len(roots))
-    unique=np.unique(roots)
-    for root in unique:
-        mask=roots==root
-        out[mask]=importance[mask]/importance[mask].sum()/len(unique)
-    return out
+    _, inverse, counts=np.unique(roots,return_inverse=True,return_counts=True)
+    # Scaling first preserves the ratios and avoids overflow in the sum.
+    adjusted=(importance/importance.max())/counts[inverse]
+    return adjusted/adjusted.sum()
 
 
 def fit(data, arm, initial, *, steps=64, lr=.08, tau=50., max_change=4.,
