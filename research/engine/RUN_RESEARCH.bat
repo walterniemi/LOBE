@@ -12,9 +12,11 @@ echo 5 - Magnitude: 60+0.6 follow-up (explicit opt-in)
 echo 6 - E018: build and screen new root-search candidate
 echo 7 - E018: grade every native decision with depth-30 referee
 echo 8 - E018: frozen algorithm on 24 new holdout positions
+echo 9 - E018: new memory, adaptive depth and history-free control
 echo Q - Exit
-choice /c 12345678Q /n /m "Select experiment: "
-if errorlevel 9 exit /b 0
+choice /c 123456789Q /n /m "Select experiment: "
+if errorlevel 10 exit /b 0
+if errorlevel 9 goto e018family
 if errorlevel 8 goto e018holdout
 if errorlevel 7 goto e018ref
 if errorlevel 6 goto e018
@@ -47,6 +49,9 @@ call "%~dp0forensics\RUN_REFEREE.bat" --native
 goto menu
 :e018holdout
 call "%~dp0experiments\E018\RUN_E018.bat" --holdout
+goto menu
+:e018family
+call "%~dp0experiments\E018\RUN_FAMILY.bat"
 goto menu
 :failed
 echo Could not enter repository root.
