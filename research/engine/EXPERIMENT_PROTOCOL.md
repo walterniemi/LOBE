@@ -1,0 +1,14 @@
+# Short-budget protocol
+Control: unmodified official SF19, Threads=1, Hash=32 MiB, Ponder=false, MultiPV=1, no strength limit. Identical NNUE, compiler, flags, machine, CPU affinity where practical. Record binary SHA256, network SHA256, source pin, patch, compiler, book hash, seeds, exact command, clock and concurrency. Compare PGO with PGO. Keep original binaries outside Git. Native Windows is a proxy; measure actual browser/device performance separately.
+
+Primary budgets: 100K nodes and 200 ms per move. Secondary 50K/150K/250K/500K nodes and 50/100/500 ms. Node count is not equal CPU cost; UCI can overshoot. Time tests avoid concurrent load, alternate ordering and record elapsed times. Arena: 10+0.1, paired colors, concurrency 4, one thread, same openings. No required 60+0.6.
+
+Stages: perft/legality/UCI smoke; ten discovery positions; roughly 100 mixed positions; 40 paired games; optional 200-game screen. Short samples cannot establish small Elo gains. Use paired confidence intervals or prespecified SPRT and sufficient independent games before strength claims. Report W/D/L, pair scores, failures, elapsed time and uncertainty; no favorable interim stopping. Elo point estimate = 400 log10(score/(1-score)), draws count half.
+
+Deep-reference regret: compare unrestricted reference move to candidate move independently forced at matched reference budgets and full history. Keep mate scores/bounds separate; reference is fallible. Cross-check difficult cases with independent engines/tablebases where available. Eval drop between successive own moves is a flag, not causal regret. Instrument baseline in diagnostic builds; measure release builds without instrumentation. Partition by opening pair, deduplicate, freeze independent holdout not drawn from E001; include quiet, tactical, winning, drawn and losing cases. No holdout tuning.
+
+Provisional screening targets: 20% fewer critical errors, 10% less mean reference regret, 25% fewer nodes to stable discovery, <=2% repeatable throughput regression, no legality/latency regression. These are not promises. Audit correctness, TT semantics, score bounds, memory lifetime, stop handling and patch scope. Sol validates device latency, memory and user experience.
+
+Store compact evidence, code, manifests and representative PGN in Git; large binaries, NNUE, bulk telemetry and generated output in ignored results/ or local arena. Check installed Fastchess help before enabling optional telemetry flags.
+
+F004 uses the same frozen executable as referee for every build and scores the common reference move and each distinct short-budget choice in separate, fresh forced-root searches. Preserve signed differences, bounds and mate values. E017 features must precede the intervention deadline; deeper reference scores are training targets. Compare E018 intervention outcomes independently.

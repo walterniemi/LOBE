@@ -1,0 +1,56 @@
+{
+  "schema": "lobe-octet-engine-v1",
+  "id": "LOBE-07",
+  "name": "NEXUS",
+  "common": "../common.json",
+  "version": "0.1-design",
+  "hypothesis": "Promotion readiness and attack-risk filtering may complement each other rather than simply add independent benefits.",
+  "control": "Factorial M384/P384/A384/PA384, common openings. Interaction = PA384 - P384 - A384 + M384 on a common outcome scale.",
+  "primary_metric": "Factorial interaction, combined regressions, stage preservation and paired equal-time outcome.",
+  "initial": {
+    "id": "PA384",
+    "status": "patch_available_unverified",
+    "source": {
+      "path": "research/engine/patches/E047-PA-combined.patch",
+      "git_blob_sha": "e159a27b774e44c4d4980411373d634fa7bf630e"
+    },
+    "upstream_commit": "edb0d9db6731067ec50ce619ff372b463bc4dd5d",
+    "weights": {
+      "promotion": 384,
+      "attack": 384,
+      "interaction": 0
+    },
+    "predicates": {
+      "promotion": "promotion_ready",
+      "attack": "pawn_risk_filtered_major_attack"
+    },
+    "scope": "quiet normal pawn move ordering only"
+  },
+  "variations": [
+    {
+      "id": "PA320",
+      "status": "proposed_not_implemented",
+      "weights": {
+        "promotion": 320,
+        "attack": 320,
+        "interaction": 0
+      },
+      "hypothesis": "Conservative combined predicates."
+    },
+    {
+      "id": "PA448",
+      "status": "proposed_not_implemented",
+      "weights": {
+        "promotion": 448,
+        "attack": 448,
+        "interaction": 0
+      },
+      "hypothesis": "Stronger combined predicates."
+    },
+    {
+      "id": "NEXUS-POL-R8",
+      "status": "proposed_not_implemented",
+      "hypothesis": "Conditional stage-local integer POL rank 8 (quiet stage only). Compare SF, M384, SF+POL, M384+POL; no production search changes until native parity and overhead gates."
+    }
+  ]
+}

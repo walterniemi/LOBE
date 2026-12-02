@@ -1,0 +1,51 @@
+{
+  "schema": "lobe-octet-engine-v1",
+  "id": "LOBE-02",
+  "name": "VELOCITY",
+  "common": "../common.json",
+  "version": "0.1-design",
+  "hypothesis": "Smaller ordering perturbations retain useful baseline history information and reduce wasted search.",
+  "control": "M384 and pinned SF19; compare with same predicates and unchanged network.",
+  "primary_metric": "Nodes to same reference move, elapsed time, NPS and quiet-stage cutoff rate.",
+  "initial": {
+    "id": "M320",
+    "status": "patch_available_unverified",
+    "source": {
+      "path": "research/engine/patches/E048-M320.patch",
+      "git_blob_sha": "e4e82ff03bb17961591e62125c7900c0d7c10a91"
+    },
+    "upstream_commit": "edb0d9db6731067ec50ce619ff372b463bc4dd5d",
+    "weights": {
+      "promotion": 320,
+      "attack": 320,
+      "interaction": 0
+    },
+    "predicates": {
+      "promotion": "original_seventh_proxy",
+      "attack": "major_attack"
+    },
+    "scope": "quiet normal pawn move ordering only"
+  },
+  "variations": [
+    {
+      "id": "M288",
+      "status": "proposed_not_implemented",
+      "weights": {
+        "promotion": 288,
+        "attack": 288,
+        "interaction": 0
+      },
+      "hypothesis": "Lower intensity only."
+    },
+    {
+      "id": "M352",
+      "status": "proposed_not_implemented",
+      "weights": {
+        "promotion": 352,
+        "attack": 352,
+        "interaction": 0
+      },
+      "hypothesis": "Intermediate intensity only."
+    }
+  ]
+}

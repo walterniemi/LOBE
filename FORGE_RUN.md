@@ -1,0 +1,5 @@
+# Forge from regular LOBE
+
+All research code is available on main; existing app files are unchanged. From the original LOBE directory run `./RUN_FORGE.bat` for gameplay (six simultaneous games) and, separately after gameplay exits, `./RUN_FORGE_REVIEW.bat` for the capped offline review. No extra worktree, no new study, no model rebuild. Both retain the original sibling LOBE-Arena study and review directories. Existing locks are never removed automatically. Both launchers clear only their own STOP file under the appropriate locks. Existing failed pair attempts require inspection before explicitly retrying. The review cap defaults to four distinct games per challenger, counting prior starts. Native Windows execution remains to be verified; preserve existing local binaries, upstream checkout, NNUE and LobbyChess dependencies.
+
+Consolidated from SANI Arena commit 329621abf777cd09223ca079f8fa492676da8eb5; game and review algorithms preserved. No existing main file modified. Existing research branches retained as historical references, not required for launching.

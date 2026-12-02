@@ -1,0 +1,56 @@
+{
+  "schema": "lobe-octet-engine-v1",
+  "id": "LOBE-04",
+  "name": "TITAN",
+  "common": "../common.json",
+  "version": "0.1-design",
+  "hypothesis": "A larger additive tactical ordering bias can be beneficial at very short budgets, but may over-prioritize weak pawn threats.",
+  "control": "M448 and M384; keep check bonus, history, captures and reductions unchanged.",
+  "primary_metric": "Consequential wins and losses, severe tactical regressions, cutoff quality and time forfeits.",
+  "initial": {
+    "id": "M512",
+    "status": "patch_available_unverified",
+    "source": {
+      "path": "research/engine/patches/E048-M512.patch",
+      "git_blob_sha": "77fc9e75b0b01387e881028f732a15a9c2b41e86"
+    },
+    "upstream_commit": "edb0d9db6731067ec50ce619ff372b463bc4dd5d",
+    "weights": {
+      "promotion": 512,
+      "attack": 512,
+      "interaction": 0
+    },
+    "predicates": {
+      "promotion": "original_seventh_proxy",
+      "attack": "major_attack"
+    },
+    "scope": "quiet normal pawn move ordering only"
+  },
+  "variations": [
+    {
+      "id": "M512-A384",
+      "status": "proposed_not_implemented",
+      "weights": {
+        "promotion": 512,
+        "attack": 384,
+        "interaction": 0
+      },
+      "hypothesis": "High promotion emphasis, moderate attack emphasis."
+    },
+    {
+      "id": "M512-P384",
+      "status": "proposed_not_implemented",
+      "weights": {
+        "promotion": 384,
+        "attack": 512,
+        "interaction": 0
+      },
+      "hypothesis": "Moderate promotion emphasis, high attack emphasis."
+    },
+    {
+      "id": "TITAN-N004-EFF",
+      "status": "proposed_not_implemented",
+      "hypothesis": "Conditional consequence-weighted N004 network; compare matched value and uniform-rank arms on common data."
+    }
+  ]
+}

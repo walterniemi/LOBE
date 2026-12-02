@@ -1,0 +1,44 @@
+{
+  "schema": "quantum-four-v1",
+  "upstream": "edb0d9db6731067ec50ce619ff372b463bc4dd5d",
+  "variants": [
+    {
+      "id": "QREL-1",
+      "patch": "../native/QREL-1.patch",
+      "file": "src/movepick.cpp",
+      "extra": [
+        "src/lobe_native_policy.h"
+      ],
+      "mechanism": "Signed marginal quiet knight relationships",
+      "hypothesis": "Fork potential, pawn support and opposing pawn pressure interact; a move is ranked by change in their signed relation score.",
+      "units": "ordering points"
+    },
+    {
+      "id": "QCOH-1",
+      "patch": "QCOH-1.patch",
+      "file": "src/evaluate.cpp",
+      "extra": [],
+      "mechanism": "Minor-piece central coordination residual",
+      "hypothesis": "Overlapping knight and bishop pseudoattack maps in central sixteen squares capture complementary control. Reward coordination difference bounded to +/-48 internal evaluation units; no pawn-exposure term.",
+      "units": "internal evaluation units"
+    },
+    {
+      "id": "QFLOW-1",
+      "patch": "QFLOW-1.patch",
+      "file": "src/search.cpp",
+      "extra": [],
+      "mechanism": "History-conflict reduction policy",
+      "hypothesis": "When main history and immediate continuation history have strong opposite signs, partially relieve LMR of quiet non-root non-checking moves. Reduce r by 512 fixed-point units (half nominal ply before integer rounding). No extra search call, no root-check policy.",
+      "units": "LMR fixed-point units"
+    },
+    {
+      "id": "QWINDOW-1",
+      "patch": "QWINDOW-1.patch",
+      "file": "src/search.cpp",
+      "extra": [],
+      "mechanism": "Score-uncertainty aspiration window",
+      "hypothesis": "Increase initial aspiration half-window by half the previous exact score-to-running-average displacement (capped at 64 internal units) from root iteration five, with decisive and invalid scores excluded. Reduce avoidable re-searches without altering LMR.",
+      "units": "internal evaluation units"
+    }
+  ]
+}

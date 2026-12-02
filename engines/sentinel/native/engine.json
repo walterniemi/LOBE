@@ -1,0 +1,12 @@
+{
+  "id": "SRISK-1",
+  "upstream": "edb0d9db6731067ec50ce619ff372b463bc4dd5d",
+  "source_file": "src/evaluate.cpp",
+  "source_blob": "7ec314fb898c017b132b099f8c344e8feeaf73f4",
+  "patch": "SRISK-1.patch",
+  "uci": "native Stockfish UCI; identify by binary digest and manifest",
+  "mechanism": "bounded symmetric pawn-exposure evaluation residual",
+  "description": "Add a symmetric, bounded static material-exposure residual after NNUE blending and before rule50 damping and existing TB clamp. Minors 12, majors 24 internal units; total capped +/-96. NNUE weights unchanged. Pawn support is not full defense, and pseudoattack geometry ignores pins. No move ordering or LMR changes.",
+  "status": "source implemented; full native compile and play not yet validated",
+  "opponent": "unmodified pinned Stockfish 19"
+}

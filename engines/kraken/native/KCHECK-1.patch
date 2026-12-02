@@ -1,0 +1,112 @@
+diff --git a/src/search.cpp b/src/search.cpp
+--- a/src/search.cpp
++++ b/src/search.cpp
+@@ -35,7 +35,8 @@
+ 
+ #include "bitboard.h"
+ #include "evaluate.h"
+-#include "history.h"
++#include "history.h"
++#include "lobe_native_policy.h"
+ #include "misc.h"
+ #include "movegen.h"
+ #include "movepick.h"
+@@ -68,7 +69,8 @@
+ 
+ namespace {
+ 
+-constexpr u64 NODES_LIMIT_OUTPUT = 10'000'000;
++constexpr u64 NODES_LIMIT_OUTPUT = 10'000'000;
++thread_local LobeNative::Relief octetRelief;
+ 
+ constexpr int SEARCHEDLIST_CAPACITY = 32;
+ using SearchedList                  = ValueList<Move, SEARCHEDLIST_CAPACITY>;
+@@ -318,7 +320,14 @@
+     if (skill.enabled())
+         multiPV = std::max(multiPV, usize(4));
+ 
+-    multiPV = std::min(multiPV, rootMoves.size());
++    multiPV = std::min(multiPV, rootMoves.size());
++
++    octetRelief = {};
++    octetRelief.enabled = mainThread && int(options["Threads"]) == 1
++        && multiPV == 1 && !skill.enabled() && rootMoves.size() > 1
++        && !limits.depth && !limits.mate && !limits.infinite && !limits.ponderMode
++        && limits.searchmoves.empty() && !tbConfig.rootInTB
++        && (limits.nodes || limits.movetime || limits.use_time_management());
+ 
+     int  searchAgainCounter = 0;
+     bool uciPvSent          = false;
+@@ -1366,7 +1375,13 @@
+             // beyond the first move depth.
+             // To prevent problems when the max value is less than the min value,
+             // std::clamp has been replaced by a more robust implementation.
+-            Depth d = std::max(1, std::min(newDepth - r / 1024, newDepth + 2)) + PvNode;
++            Depth d = std::max(1, std::min(newDepth - r / 1024, newDepth + 2)) + PvNode;
++
++            // KCHECK-1: protect one reduced late quiet checking move.
++            // No added search call, and never exceed nominal newDepth.
++            if (octetRelief.take(rootNode, givesCheck, !capture, rootDepth,
++                                 d, newDepth, threads.stop.load(std::memory_order_relaxed)))
++                ++d;
+ 
+             ss->reduction = newDepth - d;
+             value         = -search<NonPV>(pos, ss + 1, -(alpha + 1), -alpha, d, true);
+diff --git a/src/lobe_native_policy.h b/src/lobe_native_policy.h
+new file mode 100644
+--- /dev/null
++++ b/src/lobe_native_policy.h
+@@ -0,0 +1,53 @@
++// SPDX-License-Identifier: GPL-3.0-or-later
++#ifndef LOBE_NATIVE_POLICY_H_INCLUDED
++#define LOBE_NATIVE_POLICY_H_INCLUDED
++
++namespace Stockfish::LobeNative {
++
++// All coefficients are frozen experimental internal units, not UCI cp.
++// Signed cross terms distinguish supported opportunities from pawn risk.
++constexpr int relation(bool fork, bool support, bool risk) noexcept {
++    return 192 * int(fork) + 64 * int(support) - 96 * int(risk)
++         + 256 * int(fork && support) - 320 * int(fork && risk);
++}
++
++// Apply a marginal, not absolute, relationship score to a quiet knight move.
++constexpr int relation_delta(bool oldFork, bool oldSupport, bool oldRisk,
++                             bool newFork, bool newSupport, bool newRisk) noexcept {
++    return relation(newFork,newSupport,newRisk) - relation(oldFork,oldSupport,oldRisk);
++}
++
++// The threat proxy is a pawn attack on a non-pawn piece not pawn-supported.
++// White-black difference is converted to the mover's perspective by the caller.
++constexpr int exposure(int minors, int majors) noexcept {
++    return 12 * minors + 24 * majors;
++}
++constexpr int risk_residual(int own, int enemy) noexcept {
++    const int raw = enemy - own;
++    return raw < -96 ? -96 : raw > 96 ? 96 : raw;
++}
++
++// One ordinary LMR relief per root search, not an independent extension or
++// separate search. The existing search stop/time mechanism remains authoritative.
++struct Relief {
++    bool enabled = false;
++    bool spent = false;
++    constexpr bool take(bool root, bool checking, bool quiet, int iteration,
++                        int reduced, int nominal, bool stopped) noexcept {
++        if (!enabled || spent || !root || !checking || !quiet || stopped
++            || iteration < 6 || reduced >= nominal)
++            return false;
++        spent = true;
++        return true;
++    }
++};
++
++static_assert(relation(false,false,false) == 0);
++static_assert(relation(true,true,false) == 512);
++static_assert(relation(true,false,true) == -224);
++static_assert(relation_delta(false,false,false,true,true,false) == 512);
++static_assert(risk_residual(120,0) == -96);
++static_assert(risk_residual(0,120) == 96);
++static_assert(risk_residual(24,24) == 0);
++}
++#endif

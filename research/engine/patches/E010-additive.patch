@@ -1,0 +1,23 @@
+diff --git a/src/movepick.cpp b/src/movepick.cpp
+index b97508a..6723807 100644
+--- a/src/movepick.cpp
++++ b/src/movepick.cpp
+@@ -236,6 +236,18 @@ ExtMove* MovePicker::score(const MoveList<Type>& ml) {
+             m.value += (*continuationHistory[3])[pc][to];
+             m.value += (*continuationHistory[5])[pc][to];
+ 
++            // E010 additive control. Normal quiet pawn pushes only.
++            if (pt == PAWN && move.type_of() == NORMAL)
++            {
++                const Bitboard targets = Attacks::attacks_bb<PAWN>(to, us);
++                const bool attacksMajor = bool(targets & pos.pieces(~us, ROOK, QUEEN));
++                // Before a sixth-to-seventh push, the only possible opposing
++                // pawns ahead are on the adjacent seventh-rank squares.
++                const bool passedSeventh = relative_rank(us, to) == RANK_7
++                    && !(Attacks::attacks_bb<PAWN>(from, us) & pos.pieces(~us, PAWN));
++                m.value += 256 * int(passedSeventh) + 256 * int(attacksMajor);
++            }
++
+             // bonus for checks
+             m.value += ((pos.check_squares(pt) & to) && pos.see_ge(m, -75)) * 16384;
+ 

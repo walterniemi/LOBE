@@ -1,0 +1,56 @@
+{
+  "schema": "lobe-octet-engine-v1",
+  "id": "LOBE-06",
+  "name": "SENTINEL",
+  "common": "../common.json",
+  "version": "0.1-design",
+  "hypothesis": "Suppressing the major-piece attack bonus when an enemy pawn attacks the destination avoids misleading tactical priority.",
+  "control": "M384 (same weights, unfiltered attack), plus pinned SF19.",
+  "primary_metric": "Filtered/unfiltered cases, false suppression of sound moves, tactical regressions, runtime cost.",
+  "initial": {
+    "id": "A384",
+    "status": "patch_available_unverified",
+    "source": {
+      "path": "research/engine/patches/E047-A-attack-filter.patch",
+      "git_blob_sha": "72caedf42261d833045a03039864a014126ecbdf"
+    },
+    "upstream_commit": "edb0d9db6731067ec50ce619ff372b463bc4dd5d",
+    "weights": {
+      "promotion": 384,
+      "attack": 384,
+      "interaction": 0
+    },
+    "predicates": {
+      "promotion": "original_seventh_proxy",
+      "attack": "pawn_risk_filtered_major_attack"
+    },
+    "scope": "quiet normal pawn move ordering only"
+  },
+  "variations": [
+    {
+      "id": "A320",
+      "status": "proposed_not_implemented",
+      "weights": {
+        "promotion": 320,
+        "attack": 320,
+        "interaction": 0
+      },
+      "hypothesis": "Lower intensity, same filter."
+    },
+    {
+      "id": "A448",
+      "status": "proposed_not_implemented",
+      "weights": {
+        "promotion": 448,
+        "attack": 448,
+        "interaction": 0
+      },
+      "hypothesis": "Higher intensity, same filter."
+    },
+    {
+      "id": "SENTINEL-RISK",
+      "status": "proposed_not_implemented",
+      "hypothesis": "Conditional offline calibrated RISK + VOC successor; no timed activation until independent benefit and hard-budget enforcement established."
+    }
+  ]
+}

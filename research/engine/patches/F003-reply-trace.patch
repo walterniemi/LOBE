@@ -1,0 +1,162 @@
+diff --git a/src/search.cpp b/src/search.cpp
+index b7e6329..6503bee 100644
+--- a/src/search.cpp
++++ b/src/search.cpp
+@@ -726,6 +726,24 @@ Value Search::Worker::search(
+     const bool     allNode  = !(PvNode || cutNode);
+     const bool     seekMate = rootDepth >= 16 && std::abs(rootMoves[pvIdx].score) >= 2000;
+ 
++    // F003 diagnostic only. Match the requested root move and its reply.
++    static const char* parent = std::getenv("LOBE_TRACE_PARENT");
++    static const char* reply  = std::getenv("LOBE_TRACE_REPLY");
++    const bool watched = ss->ply == 1 && parent && reply
++                      && UCIEngine::move((ss - 1)->currentMove, pos.is_chess960()) == parent;
++    auto trace = [&](const char* event, const auto&... args) {
++        if (watched)
++        {
++            sync_cout << "info string LOBE_TRACE " << event << " iteration=" << rootDepth
++                      << " depth=" << depth << " nodes=" << nodes.load(std::memory_order_relaxed);
++            ((std::cout << args), ...);
++            std::cout << sync_endl;
++        }
++    };
++    if (watched)
++        trace("enter", " alpha=", alpha, " beta=", beta, " pv=", PvNode,
++              " excluded=", UCIEngine::move(ss->excludedMove));
++
+     // Dive into quiescence search when the depth reaches zero
+     if (depth <= 0)
+         return qsearch<PvNode ? PV : NonPV>(pos, ss, alpha, beta);
+@@ -822,6 +840,9 @@ Value Search::Worker::search(
+     ss->ttPv     = excludedMove ? ss->ttPv : PvNode || (ttHit && ttData.is_pv);
+     ttCapture    = ttData.move && pos.capture_stage(ttData.move);
+ 
++    if (watched && ttHit)
++        trace("tt_hit", " move=", UCIEngine::move(ttData.move, pos.is_chess960()),
++              " depth_tt=", ttData.depth, " bound=", int(ttData.bound), " value=", ttData.value);
+     // Step 5. Static evaluation of the position
+     Value unadjustedStaticEval = VALUE_NONE;
+ 
+@@ -902,13 +923,22 @@ Value Search::Worker::search(
+ 
+                 // Check that the ttValue after the tt move would also trigger a cutoff
+                 if (!is_valid(ttDataNext.value))
++                {
++                    trace("tt_cutoff");
+                     return ttData.value;
++                }
+ 
+                 if ((ttData.value >= beta) == (-ttDataNext.value >= beta))
++                {
++                    trace("tt_cutoff");
+                     return ttData.value;
++                }
+             }
+             else
++            {
++                trace("tt_cutoff");
+                 return ttData.value;
++            }
+         }
+     }  // No cutoff, but why? Compare the aspiration window to the inexact bound
+     else if (!PvNode && !excludedMove && ttData.depth > depth - (ttData.value <= beta)
+@@ -1135,6 +1165,9 @@ moves_loop:  // When in check, search starts here
+             continue;
+ 
+         ss->moveCount = ++moveCount;
++        const bool watchedReply = watched && UCIEngine::move(move, pos.is_chess960()) == reply;
++        if (watchedReply)
++            trace("ordered", " rank=", moveCount, " tt_first=", move == ttData.move);
+ 
+         if (rootNode && is_mainthread() && nodes > NODES_LIMIT_OUTPUT)
+         {
+@@ -1167,7 +1200,10 @@ moves_loop:  // When in check, search starts here
+         {
+             // Skip quiet moves if movecount exceeds our threshold
+             if (moveCount >= (3 + depth * depth) / (2 - improving))
++            {
++                trace("skip_remaining_quiets", " rank=", moveCount);
+                 mp.skip_quiet_moves();
++            }
+ 
+             // Reduced depth of the next LMR search
+             int lmrDepth = newDepth - r / 1024;
+@@ -1203,7 +1239,10 @@ moves_loop:  // When in check, search starts here
+ 
+                 // Continuation history based pruning
+                 if (history < -4136 * depth)
++                {
++                    if (watchedReply) trace("pruned_history");
+                     continue;
++                }
+ 
+                 history += 69 * mainHistory[us][move.raw()] / 32;
+ 
+@@ -1220,6 +1259,7 @@ moves_loop:  // When in check, search starts here
+                     if (bestValue <= futilityValue && !is_decisive(bestValue)
+                         && !is_win(futilityValue))
+                         bestValue = futilityValue;
++                    if (watchedReply) trace("pruned_futility");
+                     continue;
+                 }
+ 
+@@ -1227,7 +1267,10 @@ moves_loop:  // When in check, search starts here
+ 
+                 // Prune moves with negative SEE
+                 if (!pos.see_ge(move, -23 * lmrDepth * lmrDepth))
++                {
++                    if (watchedReply) trace("pruned_see");
+                     continue;
++                }
+             }
+         }
+ 
+@@ -1368,6 +1411,8 @@ moves_loop:  // When in check, search starts here
+             // std::clamp has been replaced by a more robust implementation.
+             Depth d = std::max(1, std::min(newDepth - r / 1024, newDepth + 2)) + PvNode;
+ 
++            if (watchedReply)
++                trace("lmr", " nominal=", newDepth, " searched=", d);
+             ss->reduction = newDepth - d;
+             value         = -search<NonPV>(pos, ss + 1, -(alpha + 1), -alpha, d, true);
+             ss->reduction = 0;
+@@ -1384,7 +1429,10 @@ moves_loop:  // When in check, search starts here
+                 newDepth += doDeeperSearch - doShallowerSearch;
+ 
+                 if (newDepth > d)
++                {
++                    if (watchedReply) trace("lmr_research", " searched=", newDepth);
+                     value = -search<NonPV>(pos, ss + 1, -(alpha + 1), -alpha, newDepth, !cutNode);
++                }
+ 
+                 // Post LMR continuation history updates
+                 update_continuation_histories(ss, movedPiece, move.to_sq(), 1334);
+@@ -1419,6 +1467,7 @@ moves_loop:  // When in check, search starts here
+                     || ttData.depth > 1))
+                 newDepth = std::max(newDepth, 1);
+ 
++            if (watchedReply) trace("pv_search", " searched=", newDepth);
+             value = -search<PV>(pos, ss + 1, -beta, -alpha, newDepth, false);
+         }
+ 
+@@ -1434,6 +1483,10 @@ moves_loop:  // When in check, search starts here
+         if (threads.stop.load(std::memory_order_relaxed))
+             return VALUE_ZERO;
+ 
++        if (watchedReply)
++            trace("returned", " value=", value, " alpha=", alpha, " beta=", beta,
++                  " bound=", value >= beta ? "lower" : value <= alpha ? "upper" : "exact");
++
+         if (rootNode)
+         {
+             RootMove& rm = *std::find(rootMoves.begin(), rootMoves.end(), move);
+@@ -1527,6 +1580,9 @@ moves_loop:  // When in check, search starts here
+                 {
+                     // (*Scaler) Infrequent and small updates scale well
+                     ss->cutoffCnt += (extension < 2) || PvNode;
++                    if (watched)
++                        trace("beta_cutoff", " move=", UCIEngine::move(move, pos.is_chess960()),
++                              " rank=", moveCount);
+                     assert(value >= beta);  // Fail high
+                     break;
+                 }

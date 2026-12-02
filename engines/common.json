@@ -1,0 +1,50 @@
+{
+  "schema": "lobe-octet-v1",
+  "scope": "design registry only; no executable launch",
+  "source_commit": "04030883dc0d6767b0f8c6e5b9dc97b6e53926fc",
+  "upstream_stockfish_commit": "edb0d9db6731067ec50ce619ff372b463bc4dd5d",
+  "baseline": {
+    "name": "SF19-A",
+    "known_windows_binary_sha256": "5fac99764189fc29f795e0bfd442c2f4854a0652e0127884d34aba7bb3707746",
+    "eval_file": "research/engine/upstream/stockfish/src/nn-1a298aa575a0.nnue",
+    "eval_file_sha256": "1a298aa575a085434d29027978dc36867fe9c5bcea9376654b7a8eba1e52dfc2",
+    "other_network_files": "Pin any other effective network file/hash identically; record UCI defaults. Do not silently substitute."
+  },
+  "uci": {
+    "Threads": 1,
+    "Hash": 32,
+    "MultiPV": 1,
+    "Ponder": false,
+    "UCI_LimitStrength": false,
+    "SyzygyProbeLimit": 0
+  },
+  "match": {
+    "primary_time_control": "10+0.1",
+    "diagnostic_nodes_per_move": 100000,
+    "secondary_time_control": "60+0.6",
+    "max_concurrent_games": 4,
+    "initial_pairs_per_engine": 1,
+    "preliminary_pairs_per_engine": 5,
+    "screen_pairs_per_engine": 20,
+    "batch_soft_seconds": 300,
+    "one_active_experiment": true,
+    "normal_uci_state_retention": true,
+    "opening_pair_color_reversal": true,
+    "opening_seed": "freeze before first game",
+    "require_explicit_run": true
+  },
+  "runtime_features": {
+    "e018": false,
+    "risk": false,
+    "voc": false,
+    "pol": false,
+    "nnue_change": false
+  },
+  "notes": [
+    "Common source/compiler/network/options and idle hardware.",
+    "Cumulative paired opening targets; no automatic run or promotion.",
+    "Fixed-node diagnostics are separate from timed games.",
+    "Actual elapsed and nodes; capture crashes, forfeits and unfinished games separately.",
+    "Check prior exact roots and opening lineages; report limits of independence."
+  ]
+}

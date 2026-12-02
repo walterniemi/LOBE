@@ -1,0 +1,52 @@
+{
+  "schema": "lobe-octet-engine-v1",
+  "id": "LOBE-01",
+  "name": "MAGNITUDE",
+  "common": "../common.json",
+  "version": "0.1-design",
+  "hypothesis": "A sparse additive pawn-threat ordering bonus improves short-budget search without changing evaluation.",
+  "control": "Pinned unmodified SF19; use M384 as family control for predicate and intensity changes.",
+  "primary_metric": "First-move cutoff rate, feature activation strata and signed decision gain; native time and paired match score.",
+  "initial": {
+    "id": "M384",
+    "status": "frozen_executable_documented_local_availability_unverified",
+    "source": {
+      "path": "research/engine/patches/E020-F-magnitude.patch",
+      "git_blob_sha": "c5bf688fb65554caa24146508d3cee4ecc96ee50"
+    },
+    "upstream_commit": "edb0d9db6731067ec50ce619ff372b463bc4dd5d",
+    "weights": {
+      "promotion": 384,
+      "attack": 384,
+      "interaction": 0
+    },
+    "predicates": {
+      "promotion": "original_seventh_proxy",
+      "attack": "major_attack"
+    },
+    "scope": "quiet normal pawn move ordering only",
+    "known_windows_binary_sha256": "0c6b013d0f257ad25a4060a861a17186e86208adebe82e4282040a6bf5585b99"
+  },
+  "variations": [
+    {
+      "id": "M384-P256",
+      "status": "proposed_not_implemented",
+      "weights": {
+        "promotion": 256,
+        "attack": 384,
+        "interaction": 0
+      },
+      "hypothesis": "Reduce only seventh-rank proxy weight."
+    },
+    {
+      "id": "M384-A256",
+      "status": "proposed_not_implemented",
+      "weights": {
+        "promotion": 384,
+        "attack": 256,
+        "interaction": 0
+      },
+      "hypothesis": "Reduce only major-attack weight."
+    }
+  ]
+}

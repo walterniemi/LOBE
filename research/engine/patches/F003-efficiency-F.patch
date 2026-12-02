@@ -1,0 +1,229 @@
+diff --git a/src/search.cpp b/src/search.cpp
+--- a/src/search.cpp
++++ b/src/search.cpp
+@@ -16,7 +16,8 @@
+   along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+ 
+-#include "search.h"
++#include "search.h"
++#include "lobe_search_metrics.h"
+ 
+ #include <algorithm>
+ #include <array>
+@@ -188,7 +189,8 @@
+     (void) (network[numaAccessToken]);
+ }
+ 
+-void Search::Worker::start_searching() {
++void Search::Worker::start_searching() {
++    LobeTelemetry::metrics = {};
+ 
+     accumulatorStack.reset();
+ 
+@@ -261,7 +263,22 @@
+         ponder = UCIEngine::move(bestThread->rootMoves[0].pv[1], rootPos.is_chess960());
+ 
+     auto bestmove = UCIEngine::move(bestThread->rootMoves[0].pv[0], rootPos.is_chess960());
+-    main_manager()->updates.onBestmove(bestmove, ponder);
++    // One aggregated UCI line, before bestmove. Only the main worker is reported.
++    const auto& lm = LobeTelemetry::metrics;
++    sync_cout << "info string LOBE_METRICS v=1 threads=" << int(options["Threads"])
++              << " nodes=" << nodes.load(std::memory_order_relaxed);
++    for (unsigned i = 0; i < 4; ++i)
++        std::cout << " scored" << i << "=" << lm.scored[i]
++                  << " ordered" << i << "=" << lm.ordered[i]
++                  << " completed" << i << "=" << lm.completed[i]
++                  << " cutoff" << i << "=" << lm.cutoff[i];
++    for (unsigned i = 0; i < 3; ++i)
++        std::cout << " beta" << i << "=" << lm.beta[i]
++                  << " first" << i << "=" << lm.first[i]
++                  << " moves_at_cutoff" << i << "=" << lm.movesAtCutoff[i];
++    std::cout << " lmr=" << lm.lmrAttempts
++              << " lmr_research=" << lm.lmrResearches << sync_endl;
++    main_manager()->updates.onBestmove(bestmove, ponder);
+ }
+ 
+ // Main iterative deepening loop. It calls search() repeatedly with increasing
+@@ -1113,9 +1130,11 @@
+ 
+     value = bestValue;
+ 
+-    int moveCount = 0;
+-
+-    // Step 14. Loop through all pseudo-legal moves until no moves remain
++    int moveCount = 0;
++    unsigned completedMoves = 0;
++    const unsigned metricsBucket = PvNode ? 0u : cutNode ? 1u : 2u;
++
++    // Step 14. Loop through all pseudo-legal moves until no moves remain
+     // or a beta cutoff occurs.
+     while ((move = mp.next_move()) != Move::none())
+     {
+@@ -1134,9 +1153,14 @@
+         if (rootNode && !std::count(rootMoves.begin() + pvIdx, rootMoves.begin() + pvLast, move))
+             continue;
+ 
+-        ss->moveCount = ++moveCount;
+-
+-        if (rootNode && is_mainthread() && nodes > NODES_LIMIT_OUTPUT)
++        ss->moveCount = ++moveCount;
++        const bool metricsEligible = !rootNode && LobeTelemetry::eligible(pos, move);
++        const unsigned metricsFeature =
++          metricsEligible ? LobeTelemetry::featureClass(pos, move) : 0u;
++        if (metricsEligible)
++            ++LobeTelemetry::metrics.ordered[metricsFeature];
++
++        if (rootNode && is_mainthread() && nodes > NODES_LIMIT_OUTPUT)
+         {
+             main_manager()->updates.onIter(
+               {depth, UCIEngine::move(move, pos.is_chess960()), moveCount + pvIdx});
+@@ -1368,7 +1392,9 @@
+             // std::clamp has been replaced by a more robust implementation.
+             Depth d = std::max(1, std::min(newDepth - r / 1024, newDepth + 2)) + PvNode;
+ 
+-            ss->reduction = newDepth - d;
++            if (!rootNode)
++                ++LobeTelemetry::metrics.lmrAttempts;
++            ss->reduction = newDepth - d;
+             value         = -search<NonPV>(pos, ss + 1, -(alpha + 1), -alpha, d, true);
+             ss->reduction = 0;
+ 
+@@ -1383,8 +1409,12 @@
+ 
+                 newDepth += doDeeperSearch - doShallowerSearch;
+ 
+-                if (newDepth > d)
+-                    value = -search<NonPV>(pos, ss + 1, -(alpha + 1), -alpha, newDepth, !cutNode);
++                if (newDepth > d)
++                {
++                    if (!rootNode)
++                        ++LobeTelemetry::metrics.lmrResearches;
++                    value = -search<NonPV>(pos, ss + 1, -(alpha + 1), -alpha, newDepth, !cutNode);
++                }
+ 
+                 // Post LMR continuation history updates
+                 update_continuation_histories(ss, movedPiece, move.to_sq(), 1334);
+@@ -1431,10 +1461,14 @@
+         // If a stop occurred, the value of the search cannot be trusted,
+         // and we return immediately without updating the best move,
+         // principal variation or transposition table.
+-        if (threads.stop.load(std::memory_order_relaxed))
+-            return VALUE_ZERO;
+-
+-        if (rootNode)
++        if (threads.stop.load(std::memory_order_relaxed))
++            return VALUE_ZERO;
++
++        ++completedMoves;
++        if (metricsEligible)
++            ++LobeTelemetry::metrics.completed[metricsFeature];
++
++        if (rootNode)
+         {
+             RootMove& rm = *std::find(rootMoves.begin(), rootMoves.end(), move);
+ 
+@@ -1526,8 +1560,18 @@
+                 if (value >= beta)
+                 {
+                     // (*Scaler) Infrequent and small updates scale well
+-                    ss->cutoffCnt += (extension < 2) || PvNode;
+-                    assert(value >= beta);  // Fail high
++                    ss->cutoffCnt += (extension < 2) || PvNode;
++                    if (!rootNode)
++                    {
++                        auto& lm = LobeTelemetry::metrics;
++                        ++lm.beta[metricsBucket];
++                        lm.movesAtCutoff[metricsBucket] += completedMoves;
++                        if (completedMoves == 1)
++                            ++lm.first[metricsBucket];
++                        if (metricsEligible)
++                            ++lm.cutoff[metricsFeature];
++                    }
++                    assert(value >= beta);  // Fail high
+                     break;
+                 }
+ 
+diff --git a/src/movepick.cpp b/src/movepick.cpp
+--- a/src/movepick.cpp
++++ b/src/movepick.cpp
+@@ -24,7 +24,8 @@
+ 
+ #include "bitboard.h"
+ #include "misc.h"
+-#include "position.h"
++#include "position.h"
++#include "lobe_search_metrics.h"
+ 
+ namespace Stockfish {
+ 
+@@ -236,7 +237,15 @@
+             m.value += (*continuationHistory[3])[pc][to];
+             m.value += (*continuationHistory[5])[pc][to];
+ 
+-            // bonus for checks
++            // F003: same binary predicates as E020; diagnostic scoring only.
++            if (pt == PAWN && move.type_of() == NORMAL)
++            {
++                const unsigned feature = LobeTelemetry::featureClass(pos, move);
++                ++LobeTelemetry::metrics.scored[feature];
++                m.value += LobeTelemetry::bonus(feature, 384);
++            }
++
++            // bonus for checks
+             m.value += ((pos.check_squares(pt) & to) && pos.see_ge(m, -75)) * 16384;
+ 
+             // penalty for moving to a square threatened by a lesser piece
+diff --git a/src/lobe_search_metrics.h b/src/lobe_search_metrics.h
+new file mode 100644
+--- /dev/null
++++ b/src/lobe_search_metrics.h
+@@ -0,0 +1,48 @@
++// SPDX-License-Identifier: GPL-3.0-or-later
++#ifndef LOBE_SEARCH_METRICS_H_INCLUDED
++#define LOBE_SEARCH_METRICS_H_INCLUDED
++
++#include <array>
++#include <cstdint>
++#include "bitboard.h"
++#include "position.h"
++
++namespace Stockfish::LobeTelemetry {
++
++// Diagnostic builds only, one worker thread per supported run.
++struct Metrics {
++    using Counts = std::array<std::uint64_t, 4>;
++    Counts scored{}, ordered{}, completed{}, cutoff{};
++    // Non-root main search only: PV, cut, all node buckets.
++    std::array<std::uint64_t, 3> beta{}, first{}, movesAtCutoff{};
++    std::uint64_t lmrAttempts = 0, lmrResearches = 0;
++};
++inline thread_local Metrics metrics{};
++
++// E020 predicate, intentionally unchanged; seventh-rank proxy, not a full
++// passed-pawn test. 0=neither, 1=promotion, 2=attack, 3=both.
++inline unsigned featureClass(const Position& pos, Move move) {
++    const auto us = pos.side_to_move();
++    const auto from = move.from_sq();
++    const auto to = move.to_sq();
++    const bool promotion = relative_rank(us, to) == RANK_7
++        && !(Attacks::attacks_bb<PAWN>(from, us) & pos.pieces(~us, PAWN));
++    const bool attack = bool(Attacks::attacks_bb<PAWN>(to, us)
++                             & pos.pieces(~us, ROOK, QUEEN));
++    return unsigned(promotion) + 2u * unsigned(attack);
++}
++
++inline bool eligible(const Position& pos, Move move) {
++    return move.type_of() == NORMAL && type_of(pos.moved_piece(move)) == PAWN
++        && !pos.capture_stage(move) && !pos.checkers();
++}
++
++constexpr int bonus(unsigned feature, int weight) {
++    return weight * int(bool(feature & 1u)) + weight * int(bool(feature & 2u));
++}
++static_assert(bonus(0, 384) == 0 && bonus(1, 384) == 384
++              && bonus(2, 384) == 384 && bonus(3, 384) == 768);
++static_assert(bonus(3, 0) == 0);
++
++}  // namespace Stockfish::LobeTelemetry
++#endif
