@@ -4,7 +4,8 @@
 #include <cmath>
 using namespace Stockfish::FlowGen5;
 int main() {
-    assert(resonance(0,80,30,65,40)>=104);
+    assert(resonance(0,80,30,65,40)==100);
+    assert(resonance(0,80,0,80,0)==108);
     assert(resonance(0,100,20,21,22)==100);
     assert(resonance(0,0,100,101,100)==100);
     assert(resonance(0,0,0,500,-500)==110);

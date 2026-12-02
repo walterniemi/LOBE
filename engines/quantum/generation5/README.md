@@ -29,3 +29,7 @@ py -3 -u engines/quantum/generation5/run_generation5.py --game-cpus $gameCPUs --
 ```
 
 Use previously verified CPU masks, not necessarily the illustrative ones. Resume using same command and commit. STOP path: LOBE-Arena/flow-generation5-study-v1/STOP. Remove both STOP files only when intentionally resuming a stopped batch. Full native build, Windows tests, probe and matches pending.
+
+## Validation completed
+
+All four native patch hunk counts, old context/removal lines and embedded header identity checked against the exact pinned source. Standalone arithmetic suite compiled and executed with GCC 14.2.0, -std=c++17 -O2 -Wall -Wextra -Werror. Initial test expected a premium for a decaying oscillation (late variation 60 vs early 130); corrected the test to require no premium and added a sustained oscillation test. No policy coefficients changed. Tested Git blob IDs: header 25729d41395567db70f927907c0dbc127a14db31, test 10a701854ca0daadb5869f6b7c74f52fa5c7db4b. Full native compilation and runtime verification remain pending.
