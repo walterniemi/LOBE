@@ -1,6 +1,6 @@
 import unittest
 from run_m448 import (PLY_CAP,PAIRS,BASELINE,SELF_PLAY,DESCENDANTS,
-                       schedule,termination_cause,command)
+                       schedule,termination_cause,command,QUANTUM,GAME_WORKERS,REVIEW_WORKERS,mask_of,take_games)
 
 class TestTournament(unittest.TestCase):
     def test_cap(self):
@@ -17,7 +17,13 @@ class TestTournament(unittest.TestCase):
     def test_shared_schedule(self):
         roots=[str(i) for i in range(PAIRS)]
         tasks=schedule(roots,list(DESCENDANTS))
-        self.assertEqual(len(tasks),400)
+        self.assertEqual(len(tasks),480)
+        self.assertIn(QUANTUM,DESCENDANTS)
+        self.assertEqual((GAME_WORKERS,REVIEW_WORKERS),(6,4))
+        self.assertEqual(len(take_games(tasks,set(),GAME_WORKERS)),6)
+        self.assertEqual(mask_of("0,1,2,3,4,5",GAME_WORKERS),63)
+        with self.assertRaises(ValueError):
+            mask_of("0,1,2,3",GAME_WORKERS)
         for i,r in enumerate(roots,1):
             self.assertEqual({(t["variant"],t["color"]) for t in tasks if t["round"]==i},
                              {(v,c) for v in DESCENDANTS for c in ("white","black")})

@@ -11,7 +11,7 @@ import chess
 import chess.engine
 import build_m448 as b
 from affinity_exec import pin
-from run_m448 import placement,identity
+from run_m448 import placement,identity,GAME_WORKERS,REVIEW_WORKERS
 
 NODES=2_000_000
 
@@ -40,7 +40,7 @@ def probe_task(ref,net,mask,fen,role,index,barrier):
 def phase(ref,net,cpus,fens,with_reviews):
     tasks=[("game",i,cpus["game_mask"],fen) for i,fen in enumerate(fens)]
     if with_reviews:
-        tasks += [("review",i,cpus["review_mask"],fen) for i,fen in enumerate(fens)]
+        tasks += [("review",i,cpus["review_mask"],fen) for i,fen in enumerate(fens[:REVIEW_WORKERS])]
     with mp.Manager() as manager:
         barrier=manager.Barrier(len(tasks))
         with ProcessPoolExecutor(max_workers=len(tasks)) as pool:
@@ -54,7 +54,7 @@ def main():
     p.add_argument("--builds",type=Path,default=b.DEFAULT_BUILD)
     p.add_argument("--game-cpus",required=True)
     p.add_argument("--review-cpus",required=True)
-    p.add_argument("--out",type=Path,default=b.ARENA/"m448-ablation-probe.json")
+    p.add_argument("--out",type=Path,default=b.ARENA/"m448-ablation-probe-v3.json")
     p.add_argument("--run",action="store_true")
     a=p.parse_args()
     cpus=placement(a)
@@ -64,21 +64,21 @@ def main():
     a.out=a.out.resolve()
     b.outside(a.out,b.ROOT)
     b.outside(a.out,a.builds)
-    # Use four distinct prior roots for machine measurement, never tuning.
+    # Use six distinct prior roots for machine measurement, never tuning.
     old=b.load(b.ARENA/"quantum-four-study-v1/plan.json")
-    fens=[chess.Board.from_epd(x)[0].fen() for x in old["openings"][:4]]
-    if len(fens)!=4:
-        raise ValueError("four benchmark roots required")
-    b.log(f"RESOURCE PROBE | 4 game searches alone, then 4 game + 4 review searches | {NODES:,} nodes each")
+    fens=[chess.Board.from_epd(x)[0].fen() for x in old["openings"][:GAME_WORKERS]]
+    if len(fens)!=GAME_WORKERS:
+        raise ValueError("six benchmark roots required")
+    b.log(f"RESOURCE PROBE | 6 game searches alone, then 6 game + 4 review searches | {NODES:,} nodes each")
     if not a.run:
         b.log("Preview only. No engine launched.")
         return
     if a.out.exists():
         raise ValueError("probe output already exists; use a new filename")
     with b.lab_lock():
-        b.log("PROBE 1/2 | isolated four game searches")
+        b.log("PROBE 1/2 | isolated six game searches")
         alone=phase(ref["path"],net["path"],cpus,fens,False)
-        b.log("PROBE 2/2 | concurrent four game + four review searches")
+        b.log("PROBE 2/2 | concurrent six game + four review searches")
         concurrent=phase(ref["path"],net["path"],cpus,fens,True)
         isolated=mean(r["nps"] for r in alone)
         loaded=mean(r["nps"] for r in concurrent if r["role"]=="game")

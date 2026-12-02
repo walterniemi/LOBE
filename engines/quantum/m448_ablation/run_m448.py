@@ -1,4 +1,4 @@
-"""M448 ablation: four native arms plus identical-binary self-play, 80 games each.
+"""M448 ablation: four native arms, StockfishC and archived QREL-FLOW, 80 games each.
 
 Explicit --run only. Never launches another research experiment automatically.
 Immutable single-game receipts; source/assets/openings/CPU masks frozen.
@@ -35,7 +35,7 @@ import review_queue as review
 from run_four import result_chunks, key, exclusions, parse_opening_root, BOOK_SHA, elo, bootstrap, heartbeat, stamp
 from build_m448 import BASELINE, ARENA, ROOT, sha, dump, load, log
 
-SCHEMA="m448-ablation-individual-v2"
+SCHEMA="m448-ablation-individual-v3"
 TC="300+5"  # generous safety clock; fixed nodes is the competitive limit
 NODES=100000
 PLY_CAP=200
@@ -43,8 +43,12 @@ PAIRS=40
 SEED=20261218
 SCORES={"1-0":1.0,"0-1":0.0,"1/2-1/2":.5}
 SELF_PLAY="StockfishC"
-DESCENDANTS=(*b.VARIANTS,SELF_PLAY)
-GAME_WORKERS=4
+QUANTUM="QREL-FLOW"
+QUANTUM_SHA="6be61cdb1ff3121a06b9d74bc5548de920bf612a088133206e8f1e71974ba21e"
+QUANTUM_EVIDENCE_SHA="b7bceddd68a34f3662df22a88c5b86dea3525225a218bd0fe9f3c3a59964fd68"
+QUANTUM_TREE="a4d736fd8d227dca320f813b6b8b6c4fb3242e40"
+DESCENDANTS=(*b.VARIANTS,SELF_PLAY,QUANTUM)
+GAME_WORKERS=6
 REVIEW_WORKERS=4
 WATCHDOG=600
 SAMPLE_LINES=4096
@@ -110,21 +114,21 @@ def read_one(raw,task):
 
 
 
-def mask_of(spec):
+def mask_of(spec,minimum):
     ids=[int(x.strip()) for x in spec.split(",")]
-    if len(ids)<4 or len(set(ids))!=len(ids) or min(ids)<0 or max(ids)>=64:
-        raise ValueError("specify at least four distinct logical CPU indices, 0..63")
+    if len(ids)<minimum or len(set(ids))!=len(ids) or min(ids)<0 or max(ids)>=64:
+        raise ValueError(f"specify at least {minimum} distinct logical CPU indices, 0..63")
     return sum(1<<i for i in ids)
 
 
 def placement(a):
     if not a.game_cpus or not a.review_cpus:
         raise ValueError("explicit --game-cpus and --review-cpus required; choose separate physical cores where possible")
-    g,r=mask_of(a.game_cpus),mask_of(a.review_cpus)
+    g,r=mask_of(a.game_cpus,GAME_WORKERS),mask_of(a.review_cpus,REVIEW_WORKERS)
     if g&r or (g|r)&~available_mask():
         raise ValueError("CPU assignments overlap or are outside allowed affinity")
     return dict(game_mask=g,review_mask=r,allowed_mask=available_mask(),
-                game_workers=4,review_workers=4,physical_isolation_verified=False)
+                game_workers=GAME_WORKERS,review_workers=REVIEW_WORKERS,physical_isolation_verified=False)
 
 
 def source_paths():
@@ -152,6 +156,18 @@ def input_plan(a):
             raise ValueError("native patch does not match validated build")
     # Alias only; two separate UCI processes, exactly the same native executable.
     binmap[SELF_PLAY]=dict(binmap[BASELINE])
+    # Use the exact archived discovery/confirmation binary, not a new rebuild.
+    qdir=ARENA/"qrel-generation2-build"/QUANTUM
+    qexe=(qdir/"stockfish/src/stockfish.exe").resolve(strict=True)
+    qevidence=(qdir/"validated.json").resolve(strict=True)
+    qdata=load(qevidence)
+    if (sha(qexe)!=QUANTUM_SHA or sha(qevidence)!=QUANTUM_EVIDENCE_SHA
+            or qdata["binary_sha256"]!=QUANTUM_SHA or qdata["staged_tree"]!=QUANTUM_TREE
+            or qdata["id"]!=QUANTUM or qdata["plan"]["upstream"]!=b.PIN
+            or qdata["plan"]["net_sha256"]!=b.NET_SHA):
+        raise ValueError("archived QREL-FLOW binary/build evidence mismatch")
+    binmap[QUANTUM]=dict(path=str(qexe),sha256=QUANTUM_SHA,
+                         evidence_sha256=QUANTUM_EVIDENCE_SHA,staged_tree=QUANTUM_TREE)
     chessjs=identity(a.chess_js)
     bookjs=identity(a.chess_js.resolve().parent/"opening_book.8fa1135a.js")
     node=identity(Path(__import__("shutil").which(a.node) or a.node))
@@ -180,7 +196,13 @@ def input_plan(a):
                 variants=list(DESCENDANTS),
                 opponent=BASELINE,seed=SEED,pairs_per_variant=PAIRS,
                 time_control=TC,game_nodes=NODES,game_ply_cap=PLY_CAP,cap_policy="draw; separate sensitivity analysis",
-                self_play=dict(alias=SELF_PLAY,binary=BASELINE),game_threads=1,game_hash_mib=32,
+                self_play=dict(alias=SELF_PLAY,binary=BASELINE),
+                quantum_reference=dict(id=QUANTUM,source="qrel-generation2-study-v1",
+                    discovery_plan_sha256="6f19e494ac0f27c176875e2347c4622550640b6f6ae04e69db9c62fd34b09b62",
+                    discovery_summary_sha256="61d55c50ceda5803087a681bcd27a13ece905f1ad9e3e69d656a5bc42ac32511",
+                    discovery_wdl=[13,19,8],confirmation_wdl=[19,24,23],
+                    prior_time_control="10+0.1",note="archived binary, separate build provenance"),
+                game_threads=1,game_hash_mib=32,
                 review_depth=15,great_depth=20,review_multipv=2,review_hash_mib=16,
                 review_threads=1,review_node_cap=None,placement=cpu,resource_probe=identity(a.probe_report),
                 measured_throughput_ratio=ratio,accept_contention=a.accept_contention,
@@ -452,6 +474,7 @@ def game_report(done,plan):
     for v in variants:
         if v!=SELF_PLAY:
             contrasts[v+"_minus_stockfishC"]=contrast([s[v][i]-control[i] for i in common])
+    contrasts["original_minus_qrel_flow"]=contrast([s[o][i]-s[QUANTUM][i] for i in common])
     cap_roots={g["round"] for g in done.values() if g["cause"]=="ply_cap_draw"}
     uncapped=[i for i in common if i not in cap_roots]
     cap_sensitivity={v:contrast([s[v][i]-control[i] for i in uncapped])
@@ -647,8 +670,8 @@ def main():
     p.add_argument("--fastchess",type=Path,default=ARENA/"fastchess/fastchess-windows-x86-64/fastchess.exe")
     p.add_argument("--chess-js",type=Path,default=ROOT.parent/"LobbyChess-Review-Source/static/js/chess.min.js")
     p.add_argument("--node",default="node")
-    p.add_argument("--out",type=Path,default=ARENA/"m448-ablation-study-v2")
-    p.add_argument("--probe-report",type=Path,default=ARENA/"m448-ablation-probe.json")
+    p.add_argument("--out",type=Path,default=ARENA/"m448-ablation-study-v3")
+    p.add_argument("--probe-report",type=Path,default=ARENA/"m448-ablation-probe-v3.json")
     p.add_argument("--accept-contention",action="store_true")
     p.add_argument("--game-cpus")
     p.add_argument("--review-cpus")
@@ -656,7 +679,7 @@ def main():
     p.add_argument("--batch-seconds",type=int,default=1800)
     p.add_argument("--retry-failed-games",action="store_true")
     p.add_argument("--review-only",action="store_true")
-    p.add_argument("--pilot",action="store_true",help="Only first reversed-color opening block (10 games); same frozen full study")
+    p.add_argument("--pilot",action="store_true",help="Only first reversed-color opening block (12 games); same frozen full study")
     p.add_argument("--run",action="store_true")
     a=p.parse_args()
     if sys.platform!="win32":
@@ -674,7 +697,7 @@ def main():
             p.error("output cannot contain other study/build/source directory")
     if not a.game_cpus or not a.review_cpus:
         log("Allowed logical CPU indices: "+",".join(str(i) for i in range(64) if available_mask()&(1<<i)))
-        p.error("provide disjoint --game-cpus and --review-cpus; at least four logical CPUs each")
+        p.error("provide disjoint --game-cpus and --review-cpus; at least six game CPUs and four review CPUs")
     if not a.probe_report.is_file():
         p.error("run probe_resources.py with the same CPU assignments before tournament preview")
     base=input_plan(a)
@@ -688,9 +711,10 @@ def main():
     if plan["inputs"]!=base:
         raise ValueError("frozen inputs changed; do not mix profiles")
     done=scan(a,plan)
-    log(f"M448 ABLATION | {len(done)}/{len(plan['tasks'])} games accepted | four games + four reviews")
+    log(f"M448 ABLATION | {len(done)}/{len(plan['tasks'])} games accepted | six games + four reviews")
     log("CPU masks: "+str(base["placement"])+"; logical isolation does not establish physical isolation")
     log(f"StockfishC = {base['binaries'][SELF_PLAY]['sha256']} (same as {BASELINE}); {PLY_CAP}-ply cap")
+    log(f"Archived {QUANTUM} = {base['binaries'][QUANTUM]['sha256']}")
     if not a.run:
         log("Preview only. No native engine or match launched.")
         return
