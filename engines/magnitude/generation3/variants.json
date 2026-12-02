@@ -1,0 +1,84 @@
+{
+  "schema": "forge-magnitude-gen3-v1",
+  "upstream": "edb0d9db6731067ec50ce619ff372b463bc4dd5d",
+  "variants": [
+    {
+      "id": "MAGNITUDE-VECTOR",
+      "patch": "MAGNITUDE-VECTOR.patch",
+      "file": "src/movepick.cpp",
+      "extra": [
+        "src/qimo.h"
+      ],
+      "hypothesis": "Signed change in count of attacked enemy major pieces, retaining original promotion proxy.",
+      "range": [
+        -896,
+        1344
+      ]
+    },
+    {
+      "id": "MAGNITUDE-HORIZON",
+      "patch": "MAGNITUDE-HORIZON.patch",
+      "file": "src/movepick.cpp",
+      "extra": [
+        "src/qimo.h"
+      ],
+      "hypothesis": "Reward advance on ranks 5/6/7 only if next square empty and destination not enemy-pawn-attacked; keep major attack bonus.",
+      "range": [
+        0,
+        896
+      ]
+    },
+    {
+      "id": "MAGNITUDE-BASTION",
+      "patch": "MAGNITUDE-BASTION.patch",
+      "file": "src/movepick.cpp",
+      "extra": [
+        "src/qimo.h"
+      ],
+      "hypothesis": "Modulate M448 by friendly pawn support and enemy pawn risk; risk overrides support.",
+      "range": [
+        0,
+        1120
+      ]
+    },
+    {
+      "id": "MAGNITUDE-ESCAPE",
+      "patch": "MAGNITUDE-ESCAPE.patch",
+      "file": "src/movepick.cpp",
+      "extra": [
+        "src/qimo.h"
+      ],
+      "hypothesis": "Add signed pawn-attack danger differential to M448, including ordinary quiet pawn moves.",
+      "range": [
+        -256,
+        1152
+      ]
+    },
+    {
+      "id": "MAGNITUDE-FORK",
+      "patch": "MAGNITUDE-FORK.patch",
+      "file": "src/movepick.cpp",
+      "extra": [
+        "src/qimo.h"
+      ],
+      "hypothesis": "Reward attacks on two distinct enemy non-pawn, non-king pieces, including minor-piece forks.",
+      "range": [
+        0,
+        1088
+      ]
+    },
+    {
+      "id": "MAGNITUDE-RELAY",
+      "patch": "MAGNITUDE-RELAY.patch",
+      "file": "src/movepick.cpp",
+      "extra": [
+        "src/qimo.h"
+      ],
+      "hypothesis": "Replace seventh-rank proxy with actual enemy-pawn corridor absence and graded advance ranks 5/6/7.",
+      "range": [
+        0,
+        1024
+      ]
+    }
+  ]
+}
