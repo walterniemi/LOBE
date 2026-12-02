@@ -34,3 +34,12 @@ network, book, Fastchess and training bytes verified on startup. Windows
 Fastchess runtime has not been tested in this environment. 40 games per
 challenger are exploratory. No claim of playing-strength improvement
 until actual results. Do not change assets or source mid-study.
+
+## Fast opening selection
+The runner counts raw lines in binary chunks, collects at most 2,048 seeded
+sample lines for the normal 20-opening run, then parses only until 20 unused,
+legal, nonterminal, distinct opening roots are selected. No full-book chess
+parsing or giant unique-root dictionary. Selection is uniform over raw lines,
+not unique roots. The full book hash is still checked. A frozen plan is reused
+on subsequent invocations. If a plan already exists from the older revision,
+retain its old checkout or use a new study directory; do not silently change it.

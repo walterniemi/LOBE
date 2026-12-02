@@ -125,32 +125,57 @@ def heartbeat(label, detail=None):
 
 
 def select_book_live(path,excluded,rounds,seed):
-    # Same parse, terminal filter, canonical key and sorted seeded selection
-    # as E020 select_book. Stream lines and expose actual scan progress.
-    pool={}
-    last=time.monotonic()
-    lineno=0
-    with path.open(encoding="utf-8-sig") as f:
-        for lineno,line in enumerate(f,1):
-            if not line.strip() or line.lstrip().startswith("#"):
-                continue
-            try:
-                board=parse_opening_root(line)
-            except ValueError as exc:
-                raise ValueError(f"Invalid opening in {path}:{lineno}: {exc}") from exc
-            if not board.is_game_over(claim_draw=True):
-                k=key(board)
-                if k not in excluded:
-                    pool.setdefault(k,board.epd(en_passant="legal"))
-            now=time.monotonic()
-            if now-last>=3:
-                log(f"  BOOK | {lineno:,} lines scanned | {len(pool):,} eligible unique roots")
-                last=now
-    if len(pool)<rounds:
-        raise ValueError("Insufficient unused opening roots")
-    chosen=random.Random(seed).sample(sorted(pool),rounds)
-    log(f"  BOOK DONE | {lineno:,} lines | {len(pool):,} eligible unique roots | {rounds} selected")
-    return [pool[k] for k in chosen],len(pool)
+    """Sample raw line indices without constructing millions of chess boards.
+
+    Uniform sampling without replacement of raw lines, not unique board
+    identities. Reject blanks, comments, terminal and previously used roots.
+    The sampled cohort is frozen by the existing plan mechanism.
+    """
+    log("  BOOK | counting raw lines (no chess parsing)")
+    before=path.stat()
+    n=0
+    last=b""
+    with path.open("rb") as f:
+        for block in iter(lambda:f.read(4*1024*1024),b""):
+            n+=block.count(b"\n")
+            last=block[-1:]
+    if last and last!=b"\n":n+=1
+    if n<rounds:raise ValueError("Insufficient opening book lines")
+    limit=min(n,max(2048,rounds*100))
+    indices=random.Random(seed).sample(range(n),limit)
+    wanted=set(indices)
+    raw={}
+    log(f"  BOOK | {n:,} raw lines; collecting {limit:,} seeded candidates")
+    with path.open("rb") as f:
+        for i,line in enumerate(f):
+            if i in wanted:
+                raw[i]=line
+                if len(raw)==limit:break
+    after=path.stat()
+    if len(raw)!=limit or (before.st_size,before.st_mtime_ns)!=(after.st_size,after.st_mtime_ns):
+        raise ValueError("Opening book changed during sampling")
+    chosen=[]
+    seen=set(excluded)
+    tested=0
+    for i in indices:
+        tested+=1
+        line=raw[i].decode("utf-8-sig")
+        if not line.strip() or line.lstrip().startswith("#"):continue
+        try:
+            board=parse_opening_root(line)
+        except ValueError as exc:
+            raise ValueError(f"Invalid sampled opening in {path}:{i+1}: {exc}") from exc
+        if board.is_game_over(claim_draw=True):continue
+        k=key(board)
+        if k in seen:continue
+        seen.add(k)
+        chosen.append(board.epd(en_passant="legal"))
+        log(f"  BOOK | selected {len(chosen)}/{rounds} | tested {tested} sampled lines")
+        if len(chosen)==rounds:break
+    if len(chosen)!=rounds:
+        raise ValueError(f"Only {len(chosen)} eligible openings among {tested} sampled lines; no plan written")
+    log(f"  BOOK DONE | {tested} chess candidates checked; {rounds} selected")
+    return chosen,dict(raw_lines=n,sample_limit=limit,tested_lines=tested,selected=rounds)
 
 
 def stamp():
@@ -235,7 +260,7 @@ def freeze(a,base):
     if not used:
         raise ValueError("no previously recorded opening roots found")
     with heartbeat("Selecting shared opening cohort (first invocation only)"):
-        openings,eligible=select_book_live(Path(base["book"]["path"]),used,PAIRS,SEED)
+        openings,sampling=select_book_live(Path(base["book"]["path"]),used,PAIRS,SEED)
     tasks=[]
     for i,opening in enumerate(openings,1):
         k=(i-1)%len(VARIANTS)
@@ -244,7 +269,7 @@ def freeze(a,base):
             order.reverse()
         tasks.extend(dict(round=i,variant=v,opening=opening) for v in order)
     return dict(inputs=base,openings=openings,tasks=tasks,prior_pgns=records,
-                excluded_roots=len(used),training_excluded=training_excluded,eligible_roots=eligible,
+                excluded_roots=len(used),training_excluded=training_excluded,book_sampling=sampling,
                 note="Shared 20 unused recorded exact roots, excluding Forge training histories; opening-family independence not established.")
 
 
