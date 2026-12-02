@@ -4,16 +4,17 @@ from run_m448 import (PLY_CAP,PAIRS,BASELINE,SELF_PLAY,DESCENDANTS,
 
 class TestTournament(unittest.TestCase):
     def test_cap(self):
-        self.assertEqual(termination_cause(200,"*","*","1/2-1/2","adjudication","Draw by adjudication"),"ply_cap_draw")
-        self.assertEqual(termination_cause(200,"1-0","1-0","1-0","normal",""),"board_supported")
-        self.assertEqual(termination_cause(199,"*","1/2-1/2","1/2-1/2","normal",""),"board_supported")
-        for n in (199,201):
+        self.assertEqual(PLY_CAP,300)
+        self.assertEqual(termination_cause(300,"*","*","1/2-1/2","adjudication","Draw by adjudication"),"ply_cap_draw")
+        self.assertEqual(termination_cause(300,"1-0","1-0","1-0","normal",""),"board_supported")
+        self.assertEqual(termination_cause(299,"*","1/2-1/2","1/2-1/2","normal",""),"board_supported")
+        for n in (299,301):
             with self.assertRaises(ValueError):
                 termination_cause(n,"*","*","1/2-1/2","adjudication","")
         with self.assertRaises(ValueError):
-            termination_cause(200,"*","*","1-0","adjudication","")
+            termination_cause(300,"*","*","1-0","adjudication","")
         with self.assertRaises(ValueError):
-            termination_cause(200,"*","*","1/2-1/2","time forfeit","")
+            termination_cause(300,"*","*","1/2-1/2","time forfeit","")
     def test_shared_schedule(self):
         roots=[str(i) for i in range(PAIRS)]
         tasks=schedule(roots,list(DESCENDANTS))
@@ -33,7 +34,7 @@ class TestTournament(unittest.TestCase):
         cmd=command(b,{"variant":SELF_PLAY,"color":"white"},"root.epd","game.pgn")
         self.assertEqual(cmd.count("cmd=stockfish.exe"),2)
         self.assertIn("name="+SELF_PLAY,cmd)
-        self.assertEqual(cmd[cmd.index("-maxmoves")+1],"100")
+        self.assertEqual(cmd[cmd.index("-maxmoves")+1],"150")
         self.assertIn("nodes=100000",cmd)
 
 if __name__=="__main__":

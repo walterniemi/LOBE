@@ -35,10 +35,10 @@ import review_queue as review
 from run_four import result_chunks, key, exclusions, parse_opening_root, BOOK_SHA, elo, bootstrap, heartbeat, stamp
 from build_m448 import BASELINE, ARENA, ROOT, sha, dump, load, log
 
-SCHEMA="m448-ablation-individual-v3"
+SCHEMA="m448-ablation-individual-v4"
 TC="300+5"  # generous safety clock; fixed nodes is the competitive limit
 NODES=100000
-PLY_CAP=200
+PLY_CAP=300
 PAIRS=40
 SEED=20261218
 SCORES={"1-0":1.0,"0-1":0.0,"1/2-1/2":.5}
@@ -670,7 +670,7 @@ def main():
     p.add_argument("--fastchess",type=Path,default=ARENA/"fastchess/fastchess-windows-x86-64/fastchess.exe")
     p.add_argument("--chess-js",type=Path,default=ROOT.parent/"LobbyChess-Review-Source/static/js/chess.min.js")
     p.add_argument("--node",default="node")
-    p.add_argument("--out",type=Path,default=ARENA/"m448-ablation-study-v3")
+    p.add_argument("--out",type=Path,default=ARENA/"m448-ablation-study-v4")
     p.add_argument("--probe-report",type=Path,default=ARENA/"m448-ablation-probe-v3.json")
     p.add_argument("--accept-contention",action="store_true")
     p.add_argument("--game-cpus")
