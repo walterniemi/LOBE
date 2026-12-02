@@ -1,0 +1,22 @@
+{
+  "schema": "entropy-time-admission-v1",
+  "upstream": "edb0d9db6731067ec50ce619ff372b463bc4dd5d",
+  "variants": [
+    {
+      "id": "ENTROPY-TIME",
+      "patch": "ENTROPY-TIME.patch",
+      "file": "src/search.cpp",
+      "extra": [
+        "src/lobe_flow_gen5.h"
+      ]
+    },
+    {
+      "id": "ENTROPY-TIME-TRACE",
+      "patch": "ENTROPY-TIME-TRACE.patch",
+      "file": "src/search.cpp",
+      "extra": [
+        "src/lobe_flow_gen5.h"
+      ]
+    }
+  ]
+}
