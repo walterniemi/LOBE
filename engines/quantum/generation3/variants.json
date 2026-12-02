@@ -1,0 +1,50 @@
+{
+  "schema": "flow-generation3-v1",
+  "upstream": "edb0d9db6731067ec50ce619ff372b463bc4dd5d",
+  "variants": [
+    {
+      "id": "FLOW-ADAPTIVE",
+      "patch": "FLOW-ADAPTIVE.patch",
+      "file": "src/movepick.cpp",
+      "extra": [
+        "src/lobe_native_policy.h",
+        "src/lobe_flow_gen3.h",
+        "src/search.cpp"
+      ],
+      "mechanism": "Depth and ordinal-adaptive relational/history thresholds"
+    },
+    {
+      "id": "FLOW-GUARDIAN",
+      "patch": "FLOW-GUARDIAN.patch",
+      "file": "src/movepick.cpp",
+      "extra": [
+        "src/lobe_native_policy.h",
+        "src/lobe_flow_gen3.h",
+        "src/search.cpp"
+      ],
+      "mechanism": "Original trigger plus parent-board pin and SEE gate"
+    },
+    {
+      "id": "FLOW-BUDGET",
+      "patch": "FLOW-BUDGET.patch",
+      "file": "src/movepick.cpp",
+      "extra": [
+        "src/lobe_native_policy.h",
+        "src/lobe_flow_gen3.h",
+        "src/search.cpp"
+      ],
+      "mechanism": "Original trigger plus reduced-depth cost proxy"
+    },
+    {
+      "id": "FLOW-PHASE",
+      "patch": "FLOW-PHASE.patch",
+      "file": "src/movepick.cpp",
+      "extra": [
+        "src/lobe_native_policy.h",
+        "src/lobe_flow_gen3.h",
+        "src/search.cpp"
+      ],
+      "mechanism": "Material-phase-dependent relational threshold"
+    }
+  ]
+}
