@@ -1,0 +1,50 @@
+{
+  "schema": "flow-generation4-v1",
+  "upstream": "edb0d9db6731067ec50ce619ff372b463bc4dd5d",
+  "variants": [
+    {
+      "id": "FLOW-REFLEX",
+      "patch": "FLOW-REFLEX.patch",
+      "file": "src/movepick.cpp",
+      "extra": [
+        "src/lobe_native_policy.h",
+        "src/lobe_flow_gen4.h",
+        "src/search.cpp"
+      ],
+      "mechanism": "Stable PV and low completed-iteration score range: 8% soft time discount"
+    },
+    {
+      "id": "FLOW-PULSE",
+      "patch": "FLOW-PULSE.patch",
+      "file": "src/movepick.cpp",
+      "extra": [
+        "src/lobe_native_policy.h",
+        "src/lobe_flow_gen4.h",
+        "src/search.cpp"
+      ],
+      "mechanism": "Stable root move but volatile score range: capped 4–12% soft time premium"
+    },
+    {
+      "id": "FLOW-RECHECK",
+      "patch": "FLOW-RECHECK.patch",
+      "file": "src/movepick.cpp",
+      "extra": [
+        "src/lobe_native_policy.h",
+        "src/lobe_flow_gen4.h",
+        "src/search.cpp"
+      ],
+      "mechanism": "Repeated fail-high and changed root PV: restore at most one retry ply"
+    },
+    {
+      "id": "FLOW-COMMITTEE",
+      "patch": "FLOW-COMMITTEE.patch",
+      "file": "src/movepick.cpp",
+      "extra": [
+        "src/lobe_native_policy.h",
+        "src/lobe_flow_gen4.h",
+        "src/search.cpp"
+      ],
+      "mechanism": "Opposing history estimators plus knight relation and safety: one LMR relief"
+    }
+  ]
+}

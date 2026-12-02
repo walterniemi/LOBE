@@ -1,0 +1,205 @@
+diff --git a/src/movepick.cpp b/src/movepick.cpp
+--- a/src/movepick.cpp
++++ b/src/movepick.cpp
+@@ -24,7 +24,8 @@
+ 
+ #include "bitboard.h"
+ #include "misc.h"
+-#include "position.h"
++#include "position.h"
++#include "lobe_native_policy.h"
+ 
+ namespace Stockfish {
+ 
+@@ -236,7 +237,20 @@
+             m.value += (*continuationHistory[3])[pc][to];
+             m.value += (*continuationHistory[5])[pc][to];
+ 
+-            // bonus for checks
++            // QREL-1: marginal knight relationships, quiet stage only.
++            if (pt == KNIGHT && move.type_of() == NORMAL)
++            {
++                const Bitboard targets = pos.pieces(~us, ROOK, QUEEN, KING);
++                const Bitboard oldTargets = Attacks::attacks_bb<KNIGHT>(from) & targets;
++                const Bitboard newTargets = Attacks::attacks_bb<KNIGHT>(to) & targets;
++                const Bitboard support = pos.attacks_by<PAWN>(us);
++                const Bitboard risk = threatByLesser[KNIGHT];
++                m.value += LobeNative::relation_delta(
++                    bool(oldTargets & (oldTargets - 1)), bool(support & from), bool(risk & from),
++                    bool(newTargets & (newTargets - 1)), bool(support & to), bool(risk & to));
++            }
++
++            // bonus for checks
+             m.value += ((pos.check_squares(pt) & to) && pos.see_ge(m, -75)) * 16384;
+ 
+             // penalty for moving to a square threatened by a lesser piece
+diff --git a/src/lobe_native_policy.h b/src/lobe_native_policy.h
+new file mode 100644
+--- /dev/null
++++ b/src/lobe_native_policy.h
+@@ -0,0 +1,53 @@
++// SPDX-License-Identifier: GPL-3.0-or-later
++#ifndef LOBE_NATIVE_POLICY_H_INCLUDED
++#define LOBE_NATIVE_POLICY_H_INCLUDED
++
++namespace Stockfish::LobeNative {
++
++// All coefficients are frozen experimental internal units, not UCI cp.
++// Signed cross terms distinguish supported opportunities from pawn risk.
++constexpr int relation(bool fork, bool support, bool risk) noexcept {
++    return 192 * int(fork) + 64 * int(support) - 96 * int(risk)
++         + 256 * int(fork && support) - 320 * int(fork && risk);
++}
++
++// Apply a marginal, not absolute, relationship score to a quiet knight move.
++constexpr int relation_delta(bool oldFork, bool oldSupport, bool oldRisk,
++                             bool newFork, bool newSupport, bool newRisk) noexcept {
++    return relation(newFork,newSupport,newRisk) - relation(oldFork,oldSupport,oldRisk);
++}
++
++// The threat proxy is a pawn attack on a non-pawn piece not pawn-supported.
++// White-black difference is converted to the mover's perspective by the caller.
++constexpr int exposure(int minors, int majors) noexcept {
++    return 12 * minors + 24 * majors;
++}
++constexpr int risk_residual(int own, int enemy) noexcept {
++    const int raw = enemy - own;
++    return raw < -96 ? -96 : raw > 96 ? 96 : raw;
++}
++
++// One ordinary LMR relief per root search, not an independent extension or
++// separate search. The existing search stop/time mechanism remains authoritative.
++struct Relief {
++    bool enabled = false;
++    bool spent = false;
++    constexpr bool take(bool root, bool checking, bool quiet, int iteration,
++                        int reduced, int nominal, bool stopped) noexcept {
++        if (!enabled || spent || !root || !checking || !quiet || stopped
++            || iteration < 6 || reduced >= nominal)
++            return false;
++        spent = true;
++        return true;
++    }
++};
++
++static_assert(relation(false,false,false) == 0);
++static_assert(relation(true,true,false) == 512);
++static_assert(relation(true,false,true) == -224);
++static_assert(relation_delta(false,false,false,true,true,false) == 512);
++static_assert(risk_residual(120,0) == -96);
++static_assert(risk_residual(0,120) == 96);
++static_assert(risk_residual(24,24) == 0);
++}
++#endif
+diff --git a/src/lobe_flow_gen4.h b/src/lobe_flow_gen4.h
+new file mode 100644
+--- /dev/null
++++ b/src/lobe_flow_gen4.h
+@@ -0,0 +1,31 @@
++// SPDX-License-Identifier: GPL-3.0-or-later
++#ifndef LOBE_FLOW_GEN4_H_INCLUDED
++#define LOBE_FLOW_GEN4_H_INCLUDED
++namespace Stockfish::FlowGen4 {
++// All thresholds are provisional native search units, not UCI centipawns.
++// Use completed finite nondecisive iterations only, checked by caller.
++constexpr int min2(int a,int b) noexcept { return a<b?a:b; }
++constexpr int max2(int a,int b) noexcept { return a>b?a:b; }
++constexpr int range5(int a,int b,int c,int d,int e) noexcept {
++    return max2(max2(max2(a,b),max2(c,d)),e)
++         - min2(min2(min2(a,b),min2(c,d)),e);
++}
++constexpr int reflex_percent(int depth,int stable,int spread) noexcept {
++    return depth>=10 && stable>=5 && spread<=16 ? 92 : 100;
++}
++constexpr int pulse_percent(int depth,int stable,int spread) noexcept {
++    return depth>=8 && stable>=3 && spread>=64
++        ? 100 + min2(12, 4+(spread-64)/16) : 100;
++}
++constexpr int retry_penalty(int failedHigh,int depth,bool changedPV) noexcept {
++    return failedHigh - int(depth>=8 && failedHigh>=2 && changedPV);
++}
++constexpr bool committee(int relation,int main,int cont,bool risk) noexcept {
++    const bool oppose=(main<=-512 && cont>=256)||(main>=256 && cont<=-512);
++    return relation>=192 && 2*main+cont<=-512 && oppose && !risk;
++}
++constexpr int relieve(int actual,int nominal,bool eligible,bool spent) noexcept {
++    return eligible && !spent && actual<nominal ? actual+1:actual;
++}
++}
++#endif
+diff --git a/src/search.cpp b/src/search.cpp
+--- a/src/search.cpp
++++ b/src/search.cpp
+@@ -41,7 +41,9 @@
+ #include "movepick.h"
+ #include "nnue/network.h"
+ #include "nnue/nnue_accumulator.h"
+-#include "position.h"
++#include "position.h"
++#include "lobe_native_policy.h"
++#include "lobe_flow_gen4.h"
+ #include "syzygy/tbprobe.h"
+ #include "thread.h"
+ #include "timeman.h"
+@@ -1113,7 +1115,8 @@
+ 
+     value = bestValue;
+ 
+-    int moveCount = 0;
++    int moveCount = 0;
++    bool committeeSpent = false;
+ 
+     // Step 14. Loop through all pseudo-legal moves until no moves remain
+     // or a beta cutoff occurs.
+@@ -1302,7 +1305,35 @@
+                 extension = -3;
+         }
+ 
+-        u64 nodeCount = rootNode ? u64(nodes) : 0;
++        // Independent history estimators disagree. Compute only on parent
++        // board and only for ordinary late quiet knights. No extra search.
++        bool committeeEligible = false;
++        if (!committeeSpent && !rootNode && !ss->inCheck && !capture && !givesCheck
++            && move != ttData.move && depth >= 4 && moveCount > 1
++            && move.type_of() == NORMAL && type_of(movedPiece) == KNIGHT)
++        {
++            const int main = mainHistory[us][move.raw()];
++            const int cont = (*contHist[0])[movedPiece][move.to_sq()];
++            const bool oppose = (main <= -512 && cont >= 256)
++                             || (main >= 256 && cont <= -512);
++            if (oppose && 2 * main + cont <= -512)
++            {
++                const Square from = move.from_sq(), to = move.to_sq();
++                const Bitboard targets = pos.pieces(~us, ROOK, QUEEN, KING);
++                const Bitboard oldTargets = Attacks::attacks_bb<KNIGHT>(from) & targets;
++                const Bitboard newTargets = Attacks::attacks_bb<KNIGHT>(to) & targets;
++                const Bitboard support = pos.attacks_by<PAWN>(us);
++                const Bitboard risk = pos.attacks_by<PAWN>(~us);
++                const int relation = LobeNative::relation_delta(
++                    bool(oldTargets & (oldTargets - 1)), bool(support & from), bool(risk & from),
++                    bool(newTargets & (newTargets - 1)), bool(support & to), bool(risk & to));
++                committeeEligible = FlowGen4::committee(relation, main, cont, bool(risk & to))
++                                 && !(pos.blockers_for_king(us) & from)
++                                 && pos.see_ge(move, 0);
++            }
++        }
++
++        u64 nodeCount = rootNode ? u64(nodes) : 0;
+ 
+         // Step 17. Make the move
+         do_move(pos, move, st, givesCheck, ss);
+@@ -1366,7 +1397,13 @@
+             // beyond the first move depth.
+             // To prevent problems when the max value is less than the min value,
+             // std::clamp has been replaced by a more robust implementation.
+-            Depth d = std::max(1, std::min(newDepth - r / 1024, newDepth + 2)) + PvNode;
++            Depth d = std::max(1, std::min(newDepth - r / 1024, newDepth + 2)) + PvNode;
++            const Depth restored = FlowGen4::relieve(d, newDepth, committeeEligible, committeeSpent);
++            if (restored > d)
++            {
++                d = restored;
++                committeeSpent = true;
++            }
+ 
+             ss->reduction = newDepth - d;
+             value         = -search<NonPV>(pos, ss + 1, -(alpha + 1), -alpha, d, true);
