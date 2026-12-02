@@ -22,6 +22,8 @@ import time
 from types import SimpleNamespace
 import zipfile
 import math
+import signal
+import threading
 
 import chess
 import chess.pgn
@@ -46,7 +48,7 @@ WATCHDOG=300
 SAMPLE_LINES=4096
 
 
-def read_one(raw,task):
+def read_one(raw,task,baseline=BASELINE):
     games=[]
     v=task["variant"]
     opening=key(chess.Board.from_epd(task["opening"])[0])
@@ -55,7 +57,7 @@ def read_one(raw,task):
         if g is None or g.errors:
             raise ValueError("PGN parse error")
         h=g.headers
-        if {h.get("White"),h.get("Black")}!={v,BASELINE} or h.get("Result")!=marker:
+        if {h.get("White"),h.get("Black")}!={v,baseline} or h.get("Result")!=marker:
             raise ValueError("unexpected players/result")
         if h.get("TimeControl")!=TC:
             raise ValueError("unexpected time control")
@@ -156,7 +158,7 @@ def input_plan(a):
     if ratio<.90 and not a.accept_contention:
         raise ValueError("probe measured >10% throughput loss; investigate or explicitly --accept-contention")
     log(f"Resource probe | game throughput {ratio:.1%} of isolated")
-    return dict(schema=SCHEMA,source_commit=head,upstream=b.PIN,
+    result=dict(schema=SCHEMA,source_commit=head,upstream=b.PIN,
                 build_folder=str(a.builds),build_plan_sha256=sha(a.builds/"build-plan.json"),
                 binaries=binmap,net=identity(bp["net"],b.NET_SHA),
                 book=identity(a.book,BOOK_SHA),fastchess=identity(a.fastchess),
@@ -170,6 +172,16 @@ def input_plan(a):
                 measured_throughput_ratio=ratio,accept_contention=a.accept_contention,
                 environment=dict(python=sys.version,chess=chess.__version__,platform=platform.platform()),
                 review_origin_commit="9abf22f525d973d25ebbcded34964c425494b386")
+    if a.forge_export is not None:
+        sys.path.insert(0,str(ROOT/"research/engine/experiments/N004"))
+        import run_forge_tournament as forge
+        fp=forge.inputs(SimpleNamespace(forge=a.forge_export,engine=a.forge_engine,book=a.book,fastchess=a.fastchess))
+        result.update(schema="sani-arena-forge-v1",variants=list(forge.VARIANTS),opponent=forge.BASELINE,
+                      forge_inputs=fp,game_nets=fp["nets"])
+        result["binaries"].update({name:fp["engine"] for name in (forge.BASELINE,*forge.VARIANTS)})
+        for p in (Path(forge.__file__),Path(forge.__file__).with_name("forge_scheduler.py")):
+            result["sources"][p.relative_to(ROOT).as_posix()]=sha(p)
+    return result
 
 
 def schedule(openings,variants):
@@ -232,6 +244,8 @@ def sampled_roots(path,used):
 
 
 def freeze(a,base):
+    if base.get('forge_inputs'):
+        return freeze_forge(a,base)
     required=[ROOT/"research/engine/evidence/E001-control.pgn",ARENA/"E020-Magnitude-vs-SF19.pgn"]
     if any(not p.is_file() for p in required):
         raise ValueError("required historical E001/Magnitude PGNs missing")
@@ -265,6 +279,29 @@ def freeze(a,base):
                 historical_pgns=records,historical_plans=plans,excluded_roots=len(used),selection=book)
 
 
+def freeze_forge(a,base):
+    # Reuse Forge's fast sampling, training replay exclusions and prior PGNs.
+    import run_forge_tournament as forge
+    used=set()
+    prior=[]
+    for p in sorted(ARENA.glob("*/plan.json")):
+        if p.resolve()==(a.out/"plan.json").resolve():continue
+        d=load(p)
+        if not isinstance(d.get("openings"),list):continue
+        for root in d["openings"]:
+            if isinstance(root,str):
+                try:used.add(key(parse_opening_root(root)))
+                except ValueError:raise ValueError("Invalid historical opening: "+str(p))
+        prior.append(identity(p))
+    # The original Forge freeze excludes the full set of training/PGN roots.
+    # Re-use those exact checks by passing any sampled overlap to a deterministic
+    # replacement draw only via the same Forge freeze helper (see its optional exclusions).
+    old=forge.freeze(a,base["forge_inputs"],extra_excluded=used)
+    return dict(inputs=base,openings=old["openings"],tasks=schedule(old["openings"],base["variants"]),
+                historical_pgns=old["prior_pgns"],historical_plans=prior,
+                excluded_roots=old["excluded_roots"],selection=old["book_sampling"],
+                note="New separate cohort; original Forge study untouched.")
+
 def validate_plan(plan):
     roots=plan["openings"]
     if len(roots)!=PAIRS or len(set(roots))!=PAIRS:
@@ -295,7 +332,7 @@ def scan(a,plan):
                 continue
             r=load(f)
             raw=(attempt/"games.pgn").read_bytes()
-            game=read_one(raw,task)
+            game=read_one(raw,task,plan["inputs"]["opponent"])
             if r["task"]!=task or r["pgn_sha256"]!=sha(attempt/"games.pgn") or r["game"]!=game:
                 raise ValueError("accepted receipt mismatch "+task["id"])
             if not isinstance(r["accepted_ns"],int) or r["accepted_ns"]<=0:
@@ -307,13 +344,15 @@ def scan(a,plan):
 
 
 def command(base,task,epd,pgn):
-    white,black=(task["variant"],BASELINE) if task["color"]=="white" else (BASELINE,task["variant"])
+    opponent=base["opponent"]
+    white,black=(task["variant"],opponent) if task["color"]=="white" else (opponent,task["variant"])
     cmd=[base["fastchess"]["path"]]
     for name in (white,black):
         p=Path(base["binaries"][name]["path"])
-        cmd+=["-engine","cmd="+p.name,"dir="+str(p.parent),"name="+name]
+        cmd+=["-engine","cmd="+p.name,"dir="+str(p.parent),"name="+name,
+              "option.EvalFile="+base.get("game_nets",{}).get(name,base["net"])["path"]]
     return cmd+["-each","proto=uci","tc="+TC,"option.Threads=1","option.Hash=32",
-                "option.EvalFile="+base["net"]["path"],"option.SyzygyProbeLimit=0",
+                "option.SyzygyProbeLimit=0",
                 "option.UCI_LimitStrength=false","option.Ponder=false",
                 "-openings","file="+str(epd),"format=epd","order=sequential",
                 "-srand",str(SEED),"-rounds","1","-games","1","-concurrency","1",
@@ -345,7 +384,7 @@ def play(a,base,task):
                 raise
         if rc:
             raise RuntimeError(f"Fastchess exit {rc}")
-        game=read_one(pgn.read_bytes(),task)
+        game=read_one(pgn.read_bytes(),task,base["opponent"])
         # Acceptance is atomic and individual, not conditional on reverse color.
         receipt=dict(task=task,pgn_sha256=sha(pgn),game=game,accepted_ns=time.time_ns())
         dump(folder/"accepted.json",receipt)
@@ -388,8 +427,14 @@ def snapshot(a,plan,done,ra,session,errors):
     dump(a.out/"summary.json",matches)
     known=sorted(done.values(),key=lambda j:(j["accepted_ns"],j["id"]))
     ratings=review.snapshot(ra,known,session)
+    # Original review rating fields refer to the opposing player, not necessarily SF.
+    if plan["inputs"]["opponent"]!=BASELINE:
+        for row in ratings["variants"].values():
+            for field in ("rating","accuracy"):
+                row["opponent_mean_"+field]=row.pop("stockfish_mean_"+field)
+    ratings["opponent"]=plan["inputs"]["opponent"]
     dump(a.out/"combined.json",dict(matches=matches,reviews=ratings,errors=errors))
-    log(f"QREL II | {len(done)}/{len(plan['tasks'])} accepted | {ratings['completed_reviews']} reviewed")
+    log(f"ARENA | {len(done)}/{len(plan['tasks'])} accepted | {ratings['completed_reviews']} reviewed")
     for v,r in matches["variants"].items():
         log(f"{v:16} {r['games']:2}/40 | {r['wins']}/{r['draws']}/{r['losses']} | Elo* {r['descriptive_elo']} | time losses {r['time_losses']}")
     return ratings
@@ -404,11 +449,42 @@ def archive(a):
     log("Upload: "+str(bundle))
 
 
+def live_status(a,plan,done,active_g,active_r,completed,errors,start):
+    """Lightweight live counters; no engine search, PGN replay or bootstrap."""
+    variants={}
+    for v in plan["inputs"]["variants"]:
+        games=[j for j in done.values() if j["variant"]==v]
+        c=Counter(j["points"] for j in games)
+        score=sum(j["points"] for j in games)/len(games) if games else None
+        variants[v]=dict(games=len(games),wins=c[1],draws=c[.5],losses=c[0],score=score,
+                         descriptive_elo=elo(score) if score is not None else None,
+                         time_losses=sum(j["cause"]=="time_forfeit" and j["points"]==0 for j in games))
+    positions=sum(r.get("positions",0) for r in completed.values())
+    qualified=sum(r.get("qualified",0) for r in completed.values())
+    nodes=sum(r.get("nodes",0) for r in completed.values())
+    fully=sum(bool(r.get("complete")) for r in completed.values())
+    state=dict(elapsed_seconds=time.monotonic()-start,accepted_games=len(done),
+               planned_games=len(plan["tasks"]),game_workers_busy=len(active_g),
+               review_workers_busy=len(active_r),completed_reviews=fully,
+               review_backlog=len(done)-fully,checkpointed_positions=positions,
+               qualified_positions=qualified,checkpointed_review_nodes=nodes,
+               variants=variants,errors=errors,
+               note="Review counters from returned/checkpointed summaries, not in-flight node estimates.")
+    dump(a.out/"live.json",state)
+    log(f"LIVE | {len(done)}/{len(plan['tasks'])} games | {len(active_g)} playing | {len(active_r)} reviewing | {fully} reviewed | {len(done)-fully} backlog | {nodes:,} checkpointed review nodes | {state['elapsed_seconds']:.0f}s")
+    for v,r in variants.items():
+        rate="--" if r["score"] is None else f"{r['score']:.1%}"
+        log(f"  {v:24} {r['games']:2}/40 | W/D/L {r['wins']}/{r['draws']}/{r['losses']} | {rate} | time losses {r['time_losses']}")
+    return state
+
+
 def run(a,plan):
     base=plan["inputs"]
     # One global lock for the whole pipeline. No standalone review coordinator,
     # builds or previous tournament may run concurrently.
     with b.lab_lock(), review.queue_lock(a.out/"reviews"):
+        for entry in (*base["binaries"].values(),base["net"],*base.get("game_nets",{}).values(),base["fastchess"]):
+            if sha(Path(entry["path"]))!=entry["sha256"]:raise ValueError("asset changed before batch: "+entry["path"])
         mp=a.out/"plan.json"
         if mp.exists():
             if load(mp)!=plan:
@@ -433,7 +509,16 @@ def run(a,plan):
         blocked=[t["id"] for t in pending if list(task_dir(a,t).glob("attempt-*"))]
         if blocked and not a.retry_failed_games:
             raise ValueError("inspect prior unsuccessful attempts before --retry-failed-games: "+", ".join(blocked))
-        deadline=time.monotonic()+a.batch_seconds
+        start=time.monotonic()
+        deadline=start+a.batch_seconds
+        completed={}
+        for j in done.values():
+            _,_=review.checkpoint(ra.out,j)
+            status=ra.out/j['id']/'status.json'
+            if status.exists():completed[j['id']]=load(status)
+        stop_requested=threading.Event()
+        previous_handler=signal.signal(signal.SIGINT,lambda *_:stop_requested.set())
+        last_live=0.0
         active_g={}
         active_r={}
         errors={"games":{},"reviews":{}}
@@ -461,31 +546,30 @@ def run(a,plan):
                             continue
                         del active_r[f]
                         try:
-                            f.result()
+                            completed[j["id"]]=f.result()
                         except Exception as exc:
                             errors["reviews"][j["id"]]=repr(exc)
                             log("REVIEW FAILED "+j["id"]+" "+repr(exc))
                         changed=True
-                    admitting=time.monotonic()<deadline and not (a.out/"STOP").exists()
+                    admitting=time.monotonic()<deadline and not stop_requested.is_set() and not (a.out/"STOP").exists()
                     if admitting and not errors["games"] and not a.review_only:
-                        while pending and len(active_g)<GAME_WORKERS and time.monotonic()<deadline:
+                        while pending and len(active_g)<GAME_WORKERS and time.monotonic()<deadline and not stop_requested.is_set() and not (a.out/"STOP").exists():
                             t=pending.pop(0)
                             active_g[gp.submit(play,a,base,t)]=t
                     if admitting and not (ra.out/"STOP").exists():
                         busy={j["id"] for j in active_r.values()}
                         for j in sorted(done.values(),key=lambda j:(j["accepted_ns"],j["id"])):
-                            if len(active_r)>=REVIEW_WORKERS or time.monotonic()>=deadline:
+                            if len(active_r)>=REVIEW_WORKERS or time.monotonic()>=deadline or stop_requested.is_set() or (a.out/"STOP").exists() or (ra.out/"STOP").exists():
                                 break
                             if j["id"] in busy or j["id"] in errors["reviews"]:
                                 continue
-                            if review.checkpoint(ra.out,j)[1]:
+                            if completed.get(j["id"],{}).get("complete"):
                                 continue
                             log("REVIEW ASSIGN "+j["id"])
                             active_r[rp.submit(review.worker,ra,session,j,0,deadline)]=j
-                    if changed:
-                        # Avoid rebuilding the expensive bootstrap/report on every
-                        # polling tick. Final snapshot always comes from receipts.
-                        log(f"PIPELINE | {len(active_g)} games | {len(active_r)} reviews | {len(done)} accepted")
+                    if changed or time.monotonic()-last_live>=10:
+                        live_status(a,plan,done,active_g,active_r,completed,errors,start)
+                        last_live=time.monotonic()
                     active=list(active_g)+list(active_r)
                     if not active:
                         break
@@ -493,7 +577,10 @@ def run(a,plan):
         finally:
             # Process pools drain before archive. Never trust in-memory success
             # over the immutable receipts after interruption.
+            signal.signal(signal.SIGINT,previous_handler)
             durable=scan(a,plan)
+            completed={j["id"]:load(ra.out/j["id"]/"status.json") for j in durable.values() if (ra.out/j["id"]/"status.json").exists()}
+            live_status(a,plan,durable,{}, {},completed,errors,start)
             snapshot(a,plan,durable,ra,session,errors)
             archive(a)
         if errors["games"] or errors["reviews"]:
@@ -507,7 +594,9 @@ def main():
     p.add_argument("--fastchess",type=Path,default=ARENA/"fastchess/fastchess-windows-x86-64/fastchess.exe")
     p.add_argument("--chess-js",type=Path,default=ROOT.parent/"LobbyChess-Review-Source/static/js/chess.min.js")
     p.add_argument("--node",default="node")
-    p.add_argument("--out",type=Path,default=ARENA/"qrel-generation2-study-v1")
+    p.add_argument("--out",type=Path)
+    p.add_argument("--forge-export",type=Path,help="optional frozen N004 export; new cohort only")
+    p.add_argument("--forge-engine",type=Path,default=Path(r"C:\Users\walte\chessprogram\LOBE\research\engine\results\n002-builds\18959cbb45ac9989-20261201T160951701417Z\src\stockfish.exe"))
     p.add_argument("--probe-report",type=Path,default=ARENA/"qrel-generation2-probe.json")
     p.add_argument("--accept-contention",action="store_true")
     p.add_argument("--game-cpus")
@@ -523,12 +612,13 @@ def main():
         p.error("Windows Fastchess workflow")
     if not 1<=a.batch_seconds<=3600:
         p.error("batch seconds must be 1..3600")
+    if a.out is None:a.out=ARENA/("sani-forge-live-v1" if a.forge_export else "sani-qrel-live-v1")
     a.out=a.out.resolve()
     a.builds=a.builds.resolve(strict=True)
     a.book=a.book.resolve(strict=True)
     a.chess_js=a.chess_js.resolve(strict=True)
     a.probe_report=a.probe_report.resolve()
-    for forbidden in (ROOT,a.builds,ARENA/"quantum-four-study-v1",ARENA/"game-reviews"):
+    for forbidden in (ROOT,a.builds,ARENA/"quantum-four-study-v1",ARENA/"game-reviews",ARENA/"forge-tournament-study-v1",ARENA/"qrel-generation2-study-v1",*( [a.forge_export] if a.forge_export else [] )):
         b.outside(a.out,forbidden)
         if a.out in forbidden.resolve().parents:
             p.error("output cannot contain other study/build/source directory")
@@ -548,7 +638,7 @@ def main():
     if plan["inputs"]!=base:
         raise ValueError("frozen inputs changed; do not mix profiles")
     done=scan(a,plan)
-    log(f"QREL II | {len(done)}/{len(plan['tasks'])} games accepted | four games + four reviews")
+    log(f"SANI ARENA | {len(done)}/{len(plan['tasks'])} games accepted | four games + four reviews")
     log("CPU masks: "+str(base["placement"])+"; logical isolation does not establish physical isolation")
     if not a.run:
         log("Preview only. No native engine or match launched.")
