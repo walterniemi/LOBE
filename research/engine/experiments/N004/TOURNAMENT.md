@@ -42,3 +42,22 @@ a soft admission deadline. No other engine workload should run concurrently.
 
 Native Windows Fastchess integration requires execution on the user's
 machine. No new training, teacher search, or promotion.
+
+## FORGE spectator (default console)
+Run the same command with --resume-scheduler-upgrade to retain frozen
+openings and accepted results. The default console shows active game
+colors, round, manager-reported finishes, validated results and standings.
+Windows VT consoles refresh once per second; redirected output gives a
+snapshot every ten seconds. Raw Fastchess output remains in each log.
+Optional --live-uci enables Fastchess engine trace logging (documented
+-log engine=true realtime=false). Last announced UCI move, exact score
+from challenger perspective, depth and clock values at last go are
+shown only if thread, engine and frozen opening can be associated.
+Unrecognized or ambiguous telemetry remains blank. The local Fastchess
+version must support this flag; omit --live-uci if not. Trace I/O may
+change timed performance; recorded separately in execution.json.
+For uncontaminated comparisons use default without trace, or the same
+trace setting throughout a new study. --plain restores raw console.
+live.json is a display snapshot, not result evidence. No game-review
+worker is started by this tournament runner. Native Windows smoke
+and actual trace format verification still required.
