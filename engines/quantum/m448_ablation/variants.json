@@ -1,0 +1,42 @@
+{
+  "schema": "m448-ablation-v1",
+  "upstream": "edb0d9db6731067ec50ce619ff372b463bc4dd5d",
+  "variants": [
+    {
+      "id": "M448-ORIGINAL",
+      "patch": "M448-ORIGINAL.patch",
+      "file": "src/movepick.cpp",
+      "extra": [
+        "src/qimo.h"
+      ],
+      "mechanism": "original E048 M448"
+    },
+    {
+      "id": "M448-SEVENTH",
+      "patch": "M448-SEVENTH.patch",
+      "file": "src/movepick.cpp",
+      "extra": [
+        "src/qimo.h"
+      ],
+      "mechanism": "original seventh-rank predicate only"
+    },
+    {
+      "id": "M448-ATTACK",
+      "patch": "M448-ATTACK.patch",
+      "file": "src/movepick.cpp",
+      "extra": [
+        "src/qimo.h"
+      ],
+      "mechanism": "original attack-major predicate only"
+    },
+    {
+      "id": "M384-REFERENCE",
+      "patch": "M384-REFERENCE.patch",
+      "file": "src/movepick.cpp",
+      "extra": [
+        "src/qimo.h"
+      ],
+      "mechanism": "original E020 M384 coefficient control"
+    }
+  ]
+}
