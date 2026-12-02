@@ -668,6 +668,7 @@ def main():
     p.add_argument("--batch-pairs",type=int,choices=range(1,TOTAL+1),default=TOTAL)
     p.add_argument("--batch-seconds",type=int,default=0,help="soft admission deadline; zero means no batch time limit")
     p.add_argument("--retry-pair",action="store_true")
+    p.add_argument("--resume-only",action="store_true",help="require existing frozen plan; never sample new openings")
     p.add_argument("--resume-stop",action="store_true",help="clear only this tournament STOP after acquiring the Arena lock")
     p.add_argument("--workers",type=int,choices=(2,4,6,8),default=6,help="total simultaneous games, two per opening pair")
     p.add_argument("--resume-scheduler-upgrade",action="store_true",help="explicitly allow scheduler-only source migration, retaining original plan and receipts")
@@ -687,8 +688,10 @@ def main():
     log(f"Forge: {a.forge} | engine: {a.engine}")
     for label,path in (("Forge export",a.forge),("engine",a.engine),("opening book",a.book),("Fastchess",a.fastchess)):
         if not path.exists():p.error(f"{label} missing: {path.resolve()}")
-    base=inputs(a)
     mp=a.out/"plan.json"
+    if a.resume_only and not mp.is_file():
+        p.error(f"Existing frozen tournament plan not found: {mp}; no games or opening selection started")
+    base=inputs(a)
     if mp.exists():
         log("STARTUP 3/3 | loading previously frozen opening cohort")
         plan=load(mp)

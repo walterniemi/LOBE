@@ -6,16 +6,18 @@ Identical pinned engine, networks, 20 shared openings, reversed colors,
 default: three independent two-game Fastchess processes, each playing
 one opening pair. --workers 2,4,6,8 sets total game slots, not threads.
 
-## Windows PowerShell from the existing LOBE-FORGE worktree
+## Windows PowerShell from the original LOBE checkout
 
 Stop the prior runner at a pair boundary using its STOP file, then wait
 until it exits before updating. Do not pull during live games.
 
-    git pull --ff-only origin research/forge-tournament
+    git pull --ff-only origin main
     py -3 -m unittest discover -s research/engine/experiments/N004 -p test_forge_scheduler.py
-    py -3 -u research/engine/experiments/N004/run_forge_tournament.py --run --workers 6 --resume-scheduler-upgrade
+    py -3 -u research/engine/experiments/N004/run_forge_tournament.py --resume-only --workers 6 --resume-scheduler-upgrade
+    py -3 -u research/engine/experiments/N004/run_forge_tournament.py --run --resume-only --workers 6 --resume-scheduler-upgrade --resume-stop
 
-Remove the STOP file only after the previous session has exited.
+Use --resume-stop to clear the tournament STOP only under the Arena lock.
+--resume-only refuses to create a new opening cohort.
 If a previous pair was interrupted, inspect its attempt log and add
 --retry-pair only if retrying that unaccepted pair is appropriate.
 

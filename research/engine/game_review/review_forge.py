@@ -1,7 +1,7 @@
 """Review existing accepted Forge games; no new matches or native builds."""
 import argparse
 from contextlib import nullcontext
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from review_dispatch import dispatch
 from datetime import datetime, timezone
 from pathlib import Path
 import shutil
@@ -51,7 +51,26 @@ def run(a):
         raise ValueError('Expected original frozen Forge tournament')
     if {v:n['sha256'] for v,n in base['nets'].items()}!={v:forge.NETS[m] for v,m in forge.MODELS.items()}:
         raise ValueError('Unexpected Forge model identities')
-    ref=ag.ident(a.referee);net=ag.ident(a.network)
+    # An execution worktree has no local build artifacts. Prefer the existing
+    # frozen session's paths, then known original checkout locations.
+    prior=ag.load(a.out/'session.json') if (a.out/'session.json').is_file() else {}
+    def asset(explicit,field,candidates,expected):
+        if explicit is not None:
+            paths=[explicit]
+        elif field in prior:
+            paths=[Path(prior[field]['path'])]
+        else:
+            paths=candidates
+        for path in paths:
+            if path.is_file():
+                ident=ag.ident(path)
+                if ident['sha256']==expected:
+                    print(f"Verified {field}: {ident['path']}",flush=True)
+                    return ident
+        raise ValueError(f"No verified {field}; use --{field} with the original asset. Checked: "+", ".join(map(str,paths)))
+    upstream=ROOT.parent/'LOBE/research/engine/upstream/stockfish/src'
+    ref=asset(a.referee,'referee',[ARENA/'stockfish-e000.exe',upstream/'stockfish.exe'],FULL_SHA)
+    net=asset(a.network,'network',[upstream/'nn-1a298aa575a0.nnue',ARENA/'nn-1a298aa575a0.nnue'],NET_SHA)
     if ref['sha256']!=FULL_SHA or net['sha256']!=NET_SHA: raise ValueError('Frozen independent referee mismatch')
     s=dict(schema='forge-existing-review-v1',study=str(a.study),tournament_plan_sha256=ag.sha(a.study/'plan.json'),referee=ref,network=net,chess_js=ag.ident(a.chess_js),book=ag.ident(a.chess_js.parent/'opening_book.8fa1135a.js'),node=ag.ident(Path(a.node)),depth=15,node_cap=None,great_verify_depth=20,threads=1,hash_mib=16,multipv=2,sources={p.name:ag.sha(p) for p in [Path(__file__),Path(review.__file__),ag.HERE/'analyze_game.py',ag.HERE/'review.js',ag.HERE/'provenance.json',*sorted((ag.HERE/'vendor').glob('*.js'))]})
     subprocess.run([a.node,str(ag.HERE/'review.js'),str(a.chess_js)],input='{"positions":[],"moves":[]}',text=True,encoding='utf-8',stdout=subprocess.PIPE,check=True,timeout=60)
@@ -65,6 +84,9 @@ def run(a):
         chosen=select_jobs(all_jobs,existing,a.review_per_variant)
         return chosen,[j for j in chosen if not existing.get(j['id'],False)]
     print(f'FORGE REVIEW | {a.workers} offline reviewers | D15/D20 | no new games',flush=True)
+    print(f'Review cap: {a.review_per_variant} games per variant (including prior starts).',flush=True)
+    print(f'Study: {a.study} | output: {a.out}',flush=True)
+    print('Validating accepted games and review checkpoints...',flush=True)
     if not a.run:
         all_jobs=known();chosen,pending=selection(all_jobs)
         print(f'Preview: {len(all_jobs)} accepted games; {len(chosen)} selected within cap; {len(pending)} unfinished; output {a.out}',flush=True);return
@@ -84,7 +106,9 @@ def run(a):
             ag.save(mp,s)
         if a.resume_stop and (a.out/'STOP').exists():
             (a.out/'STOP').unlink()
-            print('Cleared previous review STOP under Arena lock.',flush=True)
+            print('Cleared review STOP under shared Arena lock.',flush=True)
+        if (a.out/'STOP').exists():
+            raise RuntimeError('Review STOP exists; resume intentionally with --resume-stop')
         all_jobs=known();chosen,pending=selection(all_jobs)
         print(f'Review budget: {a.review_per_variant}/variant including existing starts; {len(chosen)} selected; {len(pending)} unfinished',flush=True)
         if not pending:
@@ -97,7 +121,7 @@ def run(a):
                 state=ag.load(cp)
                 if state.get('job')==j:completed[j['id']]=state
         ag.save(a.out/('review-ui-'+datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')+'.json'),
-                dict(runner=ag.sha(Path(__file__)),dashboard=ag.sha(HERE/'review_dashboard.py'),budget_source=ag.sha(HERE/'review_budget.py'),review_per_variant=a.review_per_variant,selected_jobs=[j['id'] for j in chosen],workers=a.workers,plain=a.plain))
+                dict(runner=ag.sha(Path(__file__)),dashboard=ag.sha(HERE/'review_dashboard.py'),dispatch=ag.sha(HERE/'review_dispatch.py'),budget_source=ag.sha(HERE/'review_budget.py'),review_per_variant=a.review_per_variant,selected_jobs=[j['id'] for j in chosen],workers=a.workers,plain=a.plain))
         deadline=time.monotonic()+a.batch_seconds; errors={}
         # Ctrl+C prevents further batches; existing workers finish their current
         # bounded review or stop after the soft deadline. STOP is checked by workers.
@@ -108,23 +132,18 @@ def run(a):
         try:
             with (dash if dash else nullcontext()):
                 if dash:ag.say=dash.record
-                with ThreadPoolExecutor(max_workers=a.workers) as pool:
-                    for start in range(0,len(pending),a.workers):
-                        if time.monotonic()>=deadline or (a.out/'STOP').exists():break
-                        active={}
-                        for j in pending[start:start+a.workers]:
-                            if dash:dash.launch(j)
-                            active[pool.submit(review.worker,a,s,j,0,deadline)]=j
-                        for f in as_completed(active):
-                            j=active[f]
-                            try:
-                                r=f.result()
-                                if dash:dash.finish(j,r)
-                                else:print('REVIEW',j['id'],r['positions'],'/',r['total'],'complete',r['complete'],flush=True)
-                            except Exception as e:
-                                errors[j['id']]=repr(e)
-                                if dash:dash.finish(j,error=e)
-                                else:print('FAILED',j['id'],repr(e),flush=True)
+                def stopped():
+                    return time.monotonic()>=deadline or (a.out/'STOP').exists()
+                def finish(job,result,error):
+                    if error is not None:
+                        errors[job['id']]=repr(error)
+                        if dash:dash.finish(job,error=error)
+                        else:print('FAILED',job['id'],repr(error),flush=True)
+                    elif dash:dash.finish(job,result)
+                    else:print('REVIEW',job['id'],result['positions'],'/',result['total'],'complete',result['complete'],flush=True)
+                dispatch(pending,a.workers,stopped,
+                         lambda job:review.worker(a,s,job,0,deadline),finish,
+                         dash.launch if dash else lambda job:None)
         finally:
             ag.say=old_say
             signal.signal(signal.SIGINT,previous)
@@ -145,15 +164,15 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--study',type=Path,default=ARENA/'forge-tournament-study-v1')
     p.add_argument('--out',type=Path,default=ARENA/'forge-existing-review-v1')
-    p.add_argument('--referee',type=Path,default=ARENA/'stockfish-e000.exe')
-    p.add_argument('--network',type=Path,default=ROOT.parent/'LOBE/research/engine/upstream/stockfish/src/nn-1a298aa575a0.nnue')
+    p.add_argument('--referee',type=Path,help='override pinned referee location')
+    p.add_argument('--network',type=Path,help='override pinned full NNUE location')
     p.add_argument('--chess-js',type=Path,default=ROOT.parent/'LobbyChess-Review-Source/static/js/chess.min.js')
     p.add_argument('--node',default='node');p.add_argument('--workers',type=int,choices=range(1,7),default=6)
     p.add_argument('--batch-seconds',type=int,choices=range(1,3601),default=240,metavar='1-3600')
     p.add_argument('--review-per-variant',type=int,choices=range(1,41),default=4,metavar='1-40',help='lifetime distinct game budget per variant, including previously started reviews')
     p.add_argument('--plain',action='store_true',help='show raw evaluator logs instead of dashboard')
-    p.add_argument('--resume-stop',action='store_true',help='clear only this review STOP after acquiring both locks')
     p.add_argument('--resume-dashboard-upgrade',action='store_true',help='allow runner UI/budget change for existing review session')
+    p.add_argument('--resume-stop',action='store_true',help='clear review STOP only while holding the Arena lock')
     p.add_argument('--run',action='store_true');run(p.parse_args())
 
 if __name__=='__main__':main()
