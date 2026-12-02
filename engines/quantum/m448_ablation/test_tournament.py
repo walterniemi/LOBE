@@ -1,0 +1,34 @@
+import unittest
+from run_m448 import (PLY_CAP,PAIRS,BASELINE,SELF_PLAY,DESCENDANTS,
+                       schedule,termination_cause,command)
+
+class TestTournament(unittest.TestCase):
+    def test_cap(self):
+        self.assertEqual(termination_cause(200,"*","*","1/2-1/2","adjudication","Draw by adjudication"),"ply_cap_draw")
+        self.assertEqual(termination_cause(200,"1-0","1-0","1-0","normal",""),"board_supported")
+        self.assertEqual(termination_cause(199,"*","1/2-1/2","1/2-1/2","normal",""),"board_supported")
+        for n in (199,201):
+            with self.assertRaises(ValueError):
+                termination_cause(n,"*","*","1/2-1/2","adjudication","")
+        with self.assertRaises(ValueError):
+            termination_cause(200,"*","*","1-0","adjudication","")
+        with self.assertRaises(ValueError):
+            termination_cause(200,"*","*","1/2-1/2","time forfeit","")
+    def test_shared_schedule(self):
+        roots=[str(i) for i in range(PAIRS)]
+        tasks=schedule(roots,list(DESCENDANTS))
+        self.assertEqual(len(tasks),400)
+        for i,r in enumerate(roots,1):
+            self.assertEqual({(t["variant"],t["color"]) for t in tasks if t["round"]==i},
+                             {(v,c) for v in DESCENDANTS for c in ("white","black")})
+            self.assertTrue(all(t["opening"]==r for t in tasks if t["round"]==i))
+    def test_alias_command(self):
+        b={"fastchess":{"path":"fastchess.exe"},"binaries":{BASELINE:{"path":"stockfish.exe"},SELF_PLAY:{"path":"stockfish.exe"}},"net":{"path":"net.nnue"}}
+        cmd=command(b,{"variant":SELF_PLAY,"color":"white"},"root.epd","game.pgn")
+        self.assertEqual(cmd.count("cmd=stockfish.exe"),2)
+        self.assertIn("name="+SELF_PLAY,cmd)
+        self.assertEqual(cmd[cmd.index("-maxmoves")+1],"100")
+        self.assertIn("nodes=100000",cmd)
+
+if __name__=="__main__":
+    unittest.main()

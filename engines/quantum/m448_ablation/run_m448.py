@@ -1,4 +1,4 @@
-"""M448 ablation: four fixed-node arms, 80 games each vs stock SF19.
+"""M448 ablation: four native arms plus identical-binary self-play, 80 games each.
 
 Explicit --run only. Never launches another research experiment automatically.
 Immutable single-game receipts; source/assets/openings/CPU masks frozen.
@@ -10,6 +10,7 @@ import argparse
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, ProcessPoolExecutor, wait, FIRST_COMPLETED
 import io
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -34,18 +35,35 @@ import review_queue as review
 from run_four import result_chunks, key, exclusions, parse_opening_root, BOOK_SHA, elo, bootstrap, heartbeat, stamp
 from build_m448 import BASELINE, ARENA, ROOT, sha, dump, load, log
 
-SCHEMA="m448-ablation-individual-v1"
+SCHEMA="m448-ablation-individual-v2"
 TC="300+5"  # generous safety clock; fixed nodes is the competitive limit
 NODES=100000
+PLY_CAP=200
 PAIRS=40
 SEED=20261218
 SCORES={"1-0":1.0,"0-1":0.0,"1/2-1/2":.5}
-DESCENDANTS=b.VARIANTS
+SELF_PLAY="StockfishC"
+DESCENDANTS=(*b.VARIANTS,SELF_PLAY)
 GAME_WORKERS=4
 REVIEW_WORKERS=4
 WATCHDOG=600
 SAMPLE_LINES=4096
 
+
+def termination_cause(plies,natural,claim,marker,term,comment):
+    if not 0<plies<=PLY_CAP:
+        raise ValueError("empty game or ply cap exceeded")
+    if natural!="*" and natural!=marker:
+        raise ValueError("reported result contradicts terminal board")
+    if term in ("time forfeit","timeout","time loss","time") or re.search(
+            r"loses on time|time forfeit|time loss|flag fell|time expired",comment.lower()):
+        raise ValueError("safety-clock forfeit invalidates fixed-node game")
+    if term=="normal" and claim==marker:
+        return "board_supported"
+    if (term in ("normal","adjudication") and plies==PLY_CAP
+            and marker=="1/2-1/2" and natural=="*"):
+        return "board_supported" if claim==marker else "ply_cap_draw"
+    raise ValueError("unqualified termination or premature adjudication")
 
 def read_one(raw,task):
     games=[]
@@ -61,39 +79,31 @@ def read_one(raw,task):
         if h.get("TimeControl")!=TC:
             raise ValueError("unexpected time control")
         term=h.get("Termination","").strip().lower()
-        if term not in ("normal","time forfeit","timeout","time loss","time"):
+        if term not in ("normal","adjudication","time forfeit","timeout","time loss","time"):
             raise ValueError("unrecognized/abnormal termination: "+repr(term))
         b=g.board()
         if b.chess960 or not b.is_valid() or key(b)!=opening:
             raise ValueError("wrong opening")
         initial=b.fen()
         plies=0
+        sequence=[]
         for m in g.mainline_moves():
             if m not in b.legal_moves or b.is_game_over():
                 raise ValueError("illegal game continuation")
+            sequence.append(m.uci())
             b.push(m)
             plies+=1
         if not plies or ("PlyCount" in h and int(h["PlyCount"])!=plies):
             raise ValueError("empty game or incorrect ply count")
         natural=b.result(claim_draw=False)
         claim=b.result(claim_draw=True)
-        if natural!="*" and natural!=marker:
-            raise ValueError("reported result contradicts terminal board")
-        # Time forfeits are real competitive outcomes. Keep them separate.
-        # Do not infer the cause of a nonterminal manager result.
-        final_comment=g.end().comment.lower()
-        timeout=(term!="normal" or bool(re.search(r"loses on time|time forfeit|time loss|flag fell|time expired",final_comment)))
-        if timeout:
-            raise ValueError("safety-clock forfeit invalidates fixed-node game")
-        cause=("time_forfeit" if timeout else "board_supported" if claim==marker
-               else "manager_nonterminal")
-        if cause!="board_supported":
-            raise ValueError("nonterminal manager outcome is not a qualified fixed-node result")
+        cause=termination_cause(plies,natural,claim,marker,term,g.end().comment)
         white=h["White"]==v
         points=SCORES[marker] if white else 1-SCORES[marker]
         games.append(dict(variant=v,white=white,fen=initial,result=marker,
                           points=points,plies=plies,termination=term,cause=cause,
-                          duration=h.get("GameDuration"),final_comment=g.end().comment))
+                          duration=h.get("GameDuration"),final_comment=g.end().comment,
+                          move_sequence_sha256=hashlib.sha256(" ".join(sequence).encode()).hexdigest()))
     if len(games)!=1 or games[0]["white"]!=(task["color"]=="white"):
         raise ValueError("expected one completed game with scheduled color")
     return games[0]
@@ -140,6 +150,8 @@ def input_plan(a):
         head=b.git(ROOT,"rev-parse","HEAD").decode().strip()
         if any(b.patch_identity(v,head)[1]!=bp["patches"][v["id"]] for v in b.CONFIG["variants"]):
             raise ValueError("native patch does not match validated build")
+    # Alias only; two separate UCI processes, exactly the same native executable.
+    binmap[SELF_PLAY]=dict(binmap[BASELINE])
     chessjs=identity(a.chess_js)
     bookjs=identity(a.chess_js.resolve().parent/"opening_book.8fa1135a.js")
     node=identity(Path(__import__("shutil").which(a.node) or a.node))
@@ -167,7 +179,8 @@ def input_plan(a):
                 sources={p.relative_to(ROOT).as_posix():sha(p) for p in source_paths()},
                 variants=list(DESCENDANTS),
                 opponent=BASELINE,seed=SEED,pairs_per_variant=PAIRS,
-                time_control=TC,game_nodes=NODES,game_threads=1,game_hash_mib=32,
+                time_control=TC,game_nodes=NODES,game_ply_cap=PLY_CAP,cap_policy="draw; separate sensitivity analysis",
+                self_play=dict(alias=SELF_PLAY,binary=BASELINE),game_threads=1,game_hash_mib=32,
                 review_depth=15,great_depth=20,review_multipv=2,review_hash_mib=16,
                 review_threads=1,review_node_cap=None,placement=cpu,resource_probe=identity(a.probe_report),
                 measured_throughput_ratio=ratio,accept_contention=a.accept_contention,
@@ -313,7 +326,7 @@ def job_for(task,attempt,receipt):
     return dict(id=task["id"],pgn=str(attempt/"games.pgn"),sha256=receipt["pgn_sha256"],
                 game=1,variant=task["variant"],round=task["round"],color=task["color"],
                 plies=g["plies"],result=g["result"],points=g["points"],cause=g["cause"],
-                accepted_ns=receipt["accepted_ns"])
+                move_sequence_sha256=g["move_sequence_sha256"],accepted_ns=receipt["accepted_ns"])
 
 
 def scan(a,plan):
@@ -348,7 +361,7 @@ def command(base,task,epd,pgn):
                 "option.UCI_LimitStrength=false","option.Ponder=false",
                 "-openings","file="+str(epd),"format=epd","order=sequential",
                 "-srand",str(SEED),"-rounds","1","-games","1","-concurrency","1",
-                "-scoreinterval","1","-pgnout","nodes=true","file="+str(pgn)]
+                "-maxmoves",str(PLY_CAP//2),"-scoreinterval","1","-pgnout","nodes=true","file="+str(pgn)]
 
 
 def play(a,base,task):
@@ -405,6 +418,11 @@ def game_report(done,plan):
                     descriptive_elo=elo(score) if score is not None else None,
                     paired_bootstrap=bootstrap(list(pairs.values())),
                     complete_opening_pairs=len(pairs),opening_pair_scores=pairs,
+                    natural_draws=sum(g["cause"]=="board_supported" and g["result"]=="1/2-1/2" for g in games),
+                    ply_cap_draws=sum(g["cause"]=="ply_cap_draw" for g in games),
+                    mean_plies=sum(g["plies"] for g in games)/len(games) if games else None,
+                    white_score=(sum(g["points"] for g in games if g["color"]=="white")/sum(g["color"]=="white" for g in games)) if any(g["color"]=="white" for g in games) else None,
+                    black_score=(sum(g["points"] for g in games if g["color"]=="black")/sum(g["color"]=="black" for g in games)) if any(g["color"]=="black" for g in games) else None,
                     time_losses=sum(g["cause"]=="time_forfeit" and g["points"]==0 for g in games))
     common=sorted(set.intersection(*(set(p) for p in complete_pairs.values())))
     differences={v:{w:sum(complete_pairs[v][i]-complete_pairs[w][i] for i in common)/len(common)
@@ -428,10 +446,30 @@ def game_report(done,plan):
         "original_minus_seventh":contrast([s[o][i]-s[p][i] for i in common]),
         "original_minus_attack":contrast([s[o][i]-s[t][i] for i in common]),
         "factorial_interaction":contrast([s[o][i]-s[p][i]-s[t][i]+.5 for i in common])}
+    # Secondary: matched self-play difference and cap-free complete blocks.
+    # Cap-free conditioning is outcome-dependent; descriptive sensitivity only.
+    control=complete_pairs[SELF_PLAY]
+    for v in variants:
+        if v!=SELF_PLAY:
+            contrasts[v+"_minus_stockfishC"]=contrast([s[v][i]-control[i] for i in common])
+    cap_roots={g["round"] for g in done.values() if g["cause"]=="ply_cap_draw"}
+    uncapped=[i for i in common if i not in cap_roots]
+    cap_sensitivity={v:contrast([s[v][i]-control[i] for i in uncapped])
+                     for v in variants if v!=SELF_PLAY}
+    controls={}
+    for g in done.values():
+        if g["variant"]==SELF_PLAY:
+            controls.setdefault(g["round"],[]).append(g)
+    cpairs=[gs for gs in controls.values() if len(gs)==2]
+    control_repeat=dict(completed_pairs=len(cpairs),
+                        identical_move_sequences=sum(gs[0]["move_sequence_sha256"]==gs[1]["move_sequence_sha256"] for gs in cpairs),
+                        identical_board_results=sum(gs[0]["result"]==gs[1]["result"] for gs in cpairs),
+                        complementary_role_scores=sum(gs[0]["points"]+gs[1]["points"]==1 for gs in cpairs))
     return dict(accepted_games=len(done),planned_games=len(plan["tasks"]),variants=out,
                 common_openings=common,common_opening_score_differences=differences,
-                planned_contrasts=contrasts,
-                note="80-game/arm fixed-node screening; paired descriptive intervals, not simultaneous inference. No strength promotion.")
+                planned_contrasts=contrasts,stockfishC_repeatability=control_repeat,
+                cap_free_common_openings=uncapped,cap_free_sensitivity=cap_sensitivity,
+                note="80-game/arm fixed-node screening; capped draws are included in primary scores, cap-free sensitivity is descriptive and selection-conditioned. Paired intervals not simultaneous inference. No strength promotion.")
 
 
 
@@ -450,7 +488,7 @@ def snapshot(a,plan,done,ra,session,errors):
     dump(a.out/"combined.json",dict(matches=matches,reviews=ratings,errors=errors))
     log(f"M448 ABLATION | {len(done)}/{len(plan['tasks'])} accepted | {ratings['completed_reviews']} reviewed")
     for v,r in matches["variants"].items():
-        log(f"{v:16} {r['games']:2}/{PAIRS*2} | {r['wins']}/{r['draws']}/{r['losses']} | Elo* {r['descriptive_elo']} | time losses {r['time_losses']}")
+        log(f"{v:16} {r['games']:2}/{PAIRS*2} | {r['wins']}/{r['draws']}/{r['losses']} | Elo* {r['descriptive_elo']} | cap draws {r['ply_cap_draws']}")
     return ratings
 
 
@@ -609,7 +647,7 @@ def main():
     p.add_argument("--fastchess",type=Path,default=ARENA/"fastchess/fastchess-windows-x86-64/fastchess.exe")
     p.add_argument("--chess-js",type=Path,default=ROOT.parent/"LobbyChess-Review-Source/static/js/chess.min.js")
     p.add_argument("--node",default="node")
-    p.add_argument("--out",type=Path,default=ARENA/"m448-ablation-study-v1")
+    p.add_argument("--out",type=Path,default=ARENA/"m448-ablation-study-v2")
     p.add_argument("--probe-report",type=Path,default=ARENA/"m448-ablation-probe.json")
     p.add_argument("--accept-contention",action="store_true")
     p.add_argument("--game-cpus")
@@ -618,7 +656,7 @@ def main():
     p.add_argument("--batch-seconds",type=int,default=1800)
     p.add_argument("--retry-failed-games",action="store_true")
     p.add_argument("--review-only",action="store_true")
-    p.add_argument("--pilot",action="store_true",help="Only first reversed-color opening block (8 games); same frozen full study")
+    p.add_argument("--pilot",action="store_true",help="Only first reversed-color opening block (10 games); same frozen full study")
     p.add_argument("--run",action="store_true")
     a=p.parse_args()
     if sys.platform!="win32":
@@ -652,6 +690,7 @@ def main():
     done=scan(a,plan)
     log(f"M448 ABLATION | {len(done)}/{len(plan['tasks'])} games accepted | four games + four reviews")
     log("CPU masks: "+str(base["placement"])+"; logical isolation does not establish physical isolation")
+    log(f"StockfishC = {base['binaries'][SELF_PLAY]['sha256']} (same as {BASELINE}); {PLY_CAP}-ply cap")
     if not a.run:
         log("Preview only. No native engine or match launched.")
         return
