@@ -1,0 +1,42 @@
+{
+  "schema": "forge-magnitude-gen2-v1",
+  "upstream": "edb0d9db6731067ec50ce619ff372b463bc4dd5d",
+  "variants": [
+    {
+      "id": "FORGE-VANGUARD",
+      "patch": "FORGE-VANGUARD.patch",
+      "file": "src/movepick.cpp",
+      "extra": [
+        "src/qimo.h"
+      ],
+      "hypothesis": "Promotion-focused 576/320; same combined bonus as M448."
+    },
+    {
+      "id": "FORGE-HAMMER",
+      "patch": "FORGE-HAMMER.patch",
+      "file": "src/movepick.cpp",
+      "extra": [
+        "src/qimo.h"
+      ],
+      "hypothesis": "Attack-focused 320/576; same combined bonus as M448."
+    },
+    {
+      "id": "FORGE-RESONANCE",
+      "patch": "FORGE-RESONANCE.patch",
+      "file": "src/movepick.cpp",
+      "extra": [
+        "src/qimo.h"
+      ],
+      "hypothesis": "Bounded compensatory gate on native quiet ordering score, 0.5 to 1.5 times M448."
+    },
+    {
+      "id": "FORGE-TRIDENT",
+      "patch": "FORGE-TRIDENT.patch",
+      "file": "src/movepick.cpp",
+      "extra": [
+        "src/qimo.h"
+      ],
+      "hypothesis": "Distinguish rook, queen and double major threats; 448 promotion, 320 rook, 576 queen, 768 compound."
+    }
+  ]
+}

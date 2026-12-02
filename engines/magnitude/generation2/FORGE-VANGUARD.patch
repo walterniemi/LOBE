@@ -1,0 +1,60 @@
+diff --git a/src/movepick.cpp b/src/movepick.cpp
+--- a/src/movepick.cpp
++++ b/src/movepick.cpp
+@@ -25,6 +25,7 @@
+ #include "bitboard.h"
+ #include "misc.h"
+ #include "position.h"
++#include "qimo.h"
+ 
+ namespace Stockfish {
+ 
+@@ -236,6 +237,17 @@
+             m.value += (*continuationHistory[3])[pc][to];
+             m.value += (*continuationHistory[5])[pc][to];
+ 
++            // Forge Magnitude II: frozen quiet-pawn ordering policy.
++            if (pt == PAWN && move.type_of() == NORMAL)
++            {
++                const Bitboard targets = Attacks::attacks_bb<PAWN>(to, us);
++                const bool attacksMajor = bool(targets & pos.pieces(~us, ROOK, QUEEN));
++                const bool passedSeventh = relative_rank(us, to) == RANK_7
++                    && !(Attacks::attacks_bb<PAWN>(from, us) & pos.pieces(~us, PAWN));
++                // Preserve native quiet score and check bonus semantics.
++                m.value += Qimo::promotion(passedSeventh, attacksMajor);
++            }
++
+             // bonus for checks
+             m.value += ((pos.check_squares(pt) & to) && pos.see_ge(m, -75)) * 16384;
+ 
+diff --git a/src/qimo.h b/src/qimo.h
+new file mode 100644
+--- /dev/null
++++ b/src/qimo.h
+@@ -0,0 +1,26 @@
++// SPDX-License-Identifier: GPL-3.0-or-later
++#ifndef LOBE_QIMO_H_INCLUDED
++#define LOBE_QIMO_H_INCLUDED
++
++namespace Stockfish::Qimo {
++
++// All outputs are move-ordering units, never evaluation centipawns.
++constexpr int promotion(bool p, bool a) noexcept {
++    return 576 * int(p) + 320 * int(a);
++}
++constexpr int attack(bool p, bool a) noexcept {
++    return 320 * int(p) + 576 * int(a);
++}
++constexpr int history(bool p, bool a, int nativeScore) noexcept {
++    const int base = 448 * (int(p) + int(a));
++    const int h = nativeScore < -4096 ? -4096 : nativeScore > 4096 ? 4096 : nativeScore;
++    // Compensate for a low native quiet ordering score; bounded to 0.5--1.5x.
++    return base - base * h / 8192;
++}
++constexpr int directional(bool p, bool rook, bool queen, bool compound) noexcept {
++    // compound is a pair of distinct enemy major pieces in the pawn's attack mask.
++    return 448 * int(p) + (compound ? 768 : queen ? 576 : rook ? 320 : 0);
++}
++
++}  // namespace Stockfish::Qimo
++#endif
