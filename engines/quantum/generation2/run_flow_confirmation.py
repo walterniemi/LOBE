@@ -408,7 +408,14 @@ def snapshot(a,plan,done,ra,session,errors):
     matches=game_report(done,plan)
     dump(a.out/"summary.json",matches)
     known=sorted(done.values(),key=lambda j:(j["accepted_ns"],j["id"]))
-    ratings=review.snapshot(ra,known,session)
+    # The imported review reporter assumes 40 games/variant; retain its
+    # data but suppress that obsolete console denominator.
+    say=review.ag.say
+    try:
+        review.ag.say=lambda *args,**kwargs: None
+        ratings=review.snapshot(ra,known,session)
+    finally:
+        review.ag.say=say
     dump(a.out/"combined.json",dict(matches=matches,reviews=ratings,errors=errors))
     log(f"FLOW CONFIRMATION | {len(done)}/{len(plan['tasks'])} accepted | {ratings['completed_reviews']} reviewed")
     for v,r in matches["variants"].items():

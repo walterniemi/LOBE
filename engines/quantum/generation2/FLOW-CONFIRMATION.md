@@ -27,3 +27,14 @@ Existing probe uses these exact masks (32 logical CPUs available in discovery). 
 Separate offline matched-board fixed-node and fixed-time searches of stock, QREL-1 and FLOW, fresh hash and full history. Stratify by material phase and knight presence. Compare actual candidates from identical positions using existing F004 constrained D30, exact-depth and convergence qualification. Non-differing choices stay in denominator; unresolved never counted as inferior. Discovery positions are not holdout evidence. No intervention counterfactual from root-only observation; need separate diagnostic build logging relation, history, phase, nominal and original depth, actual relief, subtree nodes and result. Node expenditure of relieved subtree is not incremental cost without matched control. Future FLOW adaptive, guardian, budget, oracle, memory and phase are isolated ablations, not part of this confirmation. Do not tune against confirmation roots; further held-out tests required.
 
 Native winners already ran on user's Windows host. New runner source has not been executed locally. No native engine runs authorized by this commit.
+
+## Runnable matched-board pilot
+
+Separate offline diagnostic, 24 discovery boards, 8 in each of three predefined material/knight strata. One board per opening root within each stratum. 3 frozen engines x 3 budgets (200k nodes, 1M nodes, 250ms) x 24 = 216 individual searches. No D30 runs. Fresh hash per search, full history, rotated sequential engine order. Exports matched choices and only differing candidates for later F004. Compare disagreements with denominators including agreements. This measures choice changes, not strength, and does not include internal intervention telemetry. Run only after timed competition stops.
+
+```powershell
+py -3 -m unittest discover -s engines/quantum/generation2 -p "test_flow_confirmation.py"
+py -3 -u engines/quantum/generation2/flow_matched_diagnostics.py
+# Explicit offline pilot; no competitive matches or D30
+py -3 -u engines/quantum/generation2/flow_matched_diagnostics.py --run
+```
