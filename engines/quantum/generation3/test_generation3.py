@@ -11,6 +11,14 @@ class Tests(unittest.TestCase):
         for i in range(0,160,4):
             self.assertEqual(len({t["variant"] for t in tasks[i:i+4]}),4)
 
+    def test_one_slot_per_candidate(self):
+        tasks=r.schedule([str(i) for i in range(20)],list(r.DESCENDANTS))
+        busy={r.DESCENDANTS[0]}
+        chosen=r.take_games(tasks,busy,3)
+        self.assertEqual(len(chosen),3)
+        self.assertEqual({t["variant"] for t in chosen},set(r.DESCENDANTS)-busy)
+        self.assertEqual(len(r.take_games(tasks,set(),0)),0)
+
     def test_mask(self):
         self.assertEqual(r.mask_of("0,2,4,6"),85)
         with self.assertRaises(ValueError):

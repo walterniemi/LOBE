@@ -37,7 +37,7 @@ from build_generation3 import BASELINE, ARENA, ROOT, sha, dump, load, log
 SCHEMA="flow-generation3-individual-v1"
 TC="10+0.1"
 PAIRS=20
-SEED=20261301
+SEED=20270101
 SCORES={"1-0":1.0,"0-1":0.0,"1/2-1/2":.5}
 DESCENDANTS=b.VARIANTS
 GAME_WORKERS=4
@@ -273,6 +273,8 @@ def freeze(a,base):
 
 def validate_plan(plan):
     roots=plan["openings"]
+    if plan["inputs"]["schema"]!=SCHEMA or plan["inputs"]["variants"]!=list(DESCENDANTS):
+        raise ValueError("wrong frozen discovery profile")
     if len(roots)!=PAIRS or len(set(roots))!=PAIRS:
         raise ValueError("invalid opening cohort")
     if plan["tasks"]!=schedule(roots,plan["inputs"]["variants"]):
@@ -418,6 +420,19 @@ def archive(a):
     log("Upload: "+str(bundle))
 
 
+def take_games(pending,busy,slots):
+    """Select at most one game per idle candidate, respecting its queue order."""
+    selected=[]
+    occupied=set(busy)
+    for t in pending:
+        if len(selected)>=slots:
+            break
+        if t["variant"] not in occupied:
+            selected.append(t)
+            occupied.add(t["variant"])
+    return selected
+
+
 def init_reviewer(mask):
     pin(mask)
     # Suppress per-position logs only, not exceptions or persisted evidence.
@@ -502,10 +517,16 @@ def run(a,plan):
                         changed=True
                     admitting=time.monotonic()<deadline and not (a.out/"STOP").exists()
                     if admitting and not errors["games"] and not a.review_only:
-                        while pending and len(active_g)<GAME_WORKERS and time.monotonic()<deadline:
-                            t=pending.pop(0)
+                        # Each candidate owns one independent game slot. A slow
+                        # candidate does not block other candidates' opening queues.
+                        busy={t["variant"] for t in active_g.values()}
+                        for t in take_games(pending,busy,GAME_WORKERS-len(active_g)):
+                            if time.monotonic()>=deadline or (a.out/"STOP").exists():
+                                break
+                            pending.remove(t)
                             active_g[gp.submit(play,a,base,t)]=t
-                    if not a.review_only and (len(done)==len(plan["tasks"]) or (a.out/"STOP").exists()):
+                    if not a.review_only and (len(done)==len(plan["tasks"]) or (a.out/"STOP").exists()
+                            or (errors["games"] and not active_g)):
                         if not (ra.out/"STOP").exists():
                             (ra.out/"STOP").touch()
                             log("COMPETITIVE STOP | checkpointing current reviews, no backlog drain")
