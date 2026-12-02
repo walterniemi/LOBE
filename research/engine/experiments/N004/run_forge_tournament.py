@@ -86,7 +86,11 @@ def lab_lock():
     for loc in locations:
         if list(loc.glob("*.lock")):raise RuntimeError("research lock exists in "+str(loc))
     shared=ARENA/"runs";shared.mkdir(parents=True,exist_ok=True)
+    if (shared/".review-queue.lock").exists():
+        raise RuntimeError("Review session still active: "+str(shared/".review-queue.lock"))
     lock=shared/".active.lock"
+    if lock.exists():
+        raise RuntimeError("Another Arena session owns "+str(lock)+"; stop it before resuming.")
     with lock.open("x",encoding="utf-8") as f:f.write("FORGE "+str(os.getpid())+"\n")
     try:
         for loc in locations:
@@ -573,6 +577,9 @@ def run(a,plan,base):
                 dump(mp,plan)
             status["accepted_plan"]=True
             done=scan(folder,plan)
+            if a.resume_stop and (folder/"STOP").exists():
+                (folder/"STOP").unlink()
+                log("Cleared previous tournament STOP under the Arena lock.")
             started=time.monotonic()
             initial=len(done)
             scoreboard(summarize(done))
@@ -661,6 +668,7 @@ def main():
     p.add_argument("--batch-pairs",type=int,choices=range(1,TOTAL+1),default=TOTAL)
     p.add_argument("--batch-seconds",type=int,default=0,help="soft admission deadline; zero means no batch time limit")
     p.add_argument("--retry-pair",action="store_true")
+    p.add_argument("--resume-stop",action="store_true",help="clear only this tournament STOP after acquiring the Arena lock")
     p.add_argument("--workers",type=int,choices=(2,4,6,8),default=6,help="total simultaneous games, two per opening pair")
     p.add_argument("--resume-scheduler-upgrade",action="store_true",help="explicitly allow scheduler-only source migration, retaining original plan and receipts")
     p.add_argument("--plain",action="store_true",help="original streaming console (no UCI trace)")
@@ -677,6 +685,8 @@ def main():
     outside(a.out,a.forge)
     log(f"Output: {a.out} | max {a.batch_pairs} pairs this batch | {a.workers} concurrent games")
     log(f"Forge: {a.forge} | engine: {a.engine}")
+    for label,path in (("Forge export",a.forge),("engine",a.engine),("opening book",a.book),("Fastchess",a.fastchess)):
+        if not path.exists():p.error(f"{label} missing: {path.resolve()}")
     base=inputs(a)
     mp=a.out/"plan.json"
     if mp.exists():
