@@ -15,6 +15,8 @@ import subprocess
 import sys
 import time
 import zipfile
+from types import SimpleNamespace
+from statistics import mean
 
 import analyze_game as ag
 import chess
@@ -116,10 +118,10 @@ def session(a,plan):
     subprocess.run([a.node,str(ag.HERE/"review.js"),cj["path"]],
                    input='{"positions":[],"moves":[]}',text=True,encoding="utf-8",
                    stdout=subprocess.PIPE,check=True,timeout=60)
-    return dict(schema="lobbychess-live-review-v1",study=str(a.study),
+    return dict(schema="lobbychess-production-review-v2",study=str(a.study),
                 tournament_plan_sha256=ag.sha(a.study/"plan.json"),referee=ref,
-                network=net,chess_js=cj,depth=a.depth,node_cap=a.nodes,
-                threads=1,hash_mib=128,multipv=2,
+                network=net,chess_js=cj,book=ag.ident(a.chess_js.resolve().parent/"opening_book.8fa1135a.js"),depth=15,node_cap=None,great_verify_depth=20,
+                threads=1,hash_mib=16,multipv=2,
                 sources={p.name:ag.sha(p) for p in [Path(__file__),ag.HERE/"analyze_game.py",
                                                   ag.HERE/"review.js",ag.HERE/"provenance.json"]})
 
@@ -133,6 +135,22 @@ def checkpoint(out,j):
     if data["job"]!=j:
         raise ValueError("job identity changed: "+j["id"])
     return data["positions"],data["complete"]
+
+
+def evaluate(e,b,depth):
+    # LobbyChess service evaluates the FEN, not the game history. Fresh hash
+    # per search is intentional for deterministic checkpoint/restart semantics.
+    if b.is_game_over():
+        return ag.analyze(e,b,SimpleNamespace(depth=depth,nodes=None))
+    return ag.analyze(e,b.copy(stack=False),SimpleNamespace(depth=depth,nodes=None))
+
+
+def classify(a,s,data,positions,checks,loser):
+    payload=dict(data,positions=positions,greatChecks=checks,loser=loser)
+    r=subprocess.run([a.node,str(ag.HERE/"review.js"),s["chess_js"]["path"]],
+                     input=json.dumps(payload),text=True,encoding="utf-8",
+                     stdout=subprocess.PIPE,stderr=subprocess.PIPE,check=True,timeout=60)
+    return payload,json.loads(r.stdout)
 
 
 def worker(a,s,j,flags,deadline):
@@ -165,32 +183,56 @@ def worker(a,s,j,flags,deadline):
     if todo and eligible(a) and time.monotonic()<deadline and not (a.out/"STOP").exists():
         kw={"creationflags":flags} if sys.platform=="win32" else {}
         with chess.engine.SimpleEngine.popen_uci(s["referee"]["path"],
-                  cwd=str(Path(s["referee"]["path"]).parent),timeout=30,**kw) as e:
+                  cwd=str(Path(s["referee"]["path"]).parent),timeout=60,**kw) as e:
             if e.id.get("name")!="Stockfish 19":
                 raise ValueError("unexpected referee UCI id")
-            e.configure(dict(Threads=1,Hash=128,EvalFile=s["network"]["path"],
+            e.configure(dict(Threads=1,Hash=16,EvalFile=s["network"]["path"],
                              SyzygyProbeLimit=0,UCI_LimitStrength=False))
             for i in todo:
                 if time.monotonic()>=deadline or (a.out/"STOP").exists() or not eligible(a):
                     break
                 start=time.monotonic()
-                r=ag.analyze(e,boards[i],a)
+                r=evaluate(e,boards[i],15)
                 r["elapsed_seconds"]=time.monotonic()-start
                 ag.save(folder/f"position-{i:04d}.json",r)
                 positions[i]=r
                 ag.say(f"{j['id']} | position {i}/{len(boards)-1} | {r['status']} D{r['depth']} | {r['nodes']:,} nodes")
-    # Use the exact same classifier; no missing scores synthesized.
-    payload=dict(data,positions=positions)
-    result=subprocess.run([a.node,str(ag.HERE/"review.js"),s["chess_js"]["path"]],
-                 input=json.dumps(payload),text=True,encoding="utf-8",
-                 stdout=subprocess.PIPE,stderr=subprocess.PIPE,check=True,timeout=60)
-    review=json.loads(result.stdout)
-    ag.save(folder/"review.json",dict(payload,**review))
+    # Production Great pass at D20. Retain explicit unverified state if
+    # interrupted, and resume the remaining candidates before marking complete.
+    loser=None
+    if boards[-1].is_checkmate():
+        loser="white" if boards[-1].turn else "black"
+    elif j["cause"]=="time_forfeit" or "resign" in str(data["headers"].get("Termination","")).lower():
+        loser={"1-0":"black","0-1":"white"}.get(j["result"])
+    checks={}
+    for f in folder.glob("great-*.json"):
+        i=int(f.stem.split("-")[1])
+        checks[str(i)]=ag.load(f)
+    payload,review=classify(a,s,data,positions,checks,loser)
     n=sum(r is not None for r in positions)
     q=sum(bool(r and r["qualified"]) for r in positions)
+    pending=[i for i in review["greatCandidates"] if str(i) not in checks]
+    if n==len(boards) and pending and time.monotonic()<deadline and eligible(a) and not (a.out/"STOP").exists():
+        kw={"creationflags":flags} if sys.platform=="win32" else {}
+        with chess.engine.SimpleEngine.popen_uci(s["referee"]["path"],
+                  cwd=str(Path(s["referee"]["path"]).parent),timeout=60,**kw) as e:
+            if e.id.get("name")!="Stockfish 19":
+                raise ValueError("unexpected referee UCI id")
+            e.configure(dict(Threads=1,Hash=16,EvalFile=s["network"]["path"],SyzygyProbeLimit=0,UCI_LimitStrength=False))
+            for i in pending:
+                if time.monotonic()>=deadline or not eligible(a) or (a.out/"STOP").exists():
+                    break
+                r=evaluate(e,boards[i],20)
+                ag.save(folder/f"great-{i:04d}.json",r)
+                checks[str(i)]=r
+                ag.say(f"{j['id']} | GREAT VERIFY ply {i+1} | {r['status']} D20")
+        payload,review=classify(a,s,data,positions,checks,loser)
+    pending=[i for i in review["greatCandidates"] if str(i) not in checks]
+    ag.save(folder/"review.json",dict(payload,**review))
     summary=dict(job=j,positions=n,total=len(boards),qualified=q,
-                 complete=n==len(boards),grades=review["stats"],accuracy=review["accuracy"],
-                 phase_accuracy=review["phases"],nodes=sum(r["nodes"] for r in positions if r))
+                 complete=n==len(boards) and not pending,grades=review["stats"],accuracy=review["accuracy"],
+                 game_rating=review["gameRating"],great_checks=len(checks),great_pending=len(pending),
+                 phase_accuracy=review["phases"],nodes=sum(r["nodes"] for r in positions if r)+sum(r["nodes"] for r in checks.values()))
     ag.save(folder/"status.json",summary)
     ag.say(f"{j['id']} | {n}/{len(boards)} attempted | {q} qualified | {'DONE' if summary['complete'] else 'checkpoint'}")
     return summary
@@ -209,7 +251,27 @@ def snapshot(a,known,s):
                  attempted_positions=sum(r["positions"] for r in rows),
                  games=rows,
                  note="Complete means every position attempted, not every position qualified. Live analysis may affect timed games.")
+    # Only games with both sides rated enter a paired rating average.
+    variants={}
+    for v in sorted({j["variant"] for j in known}):
+        subset=[r for r in rows if r["job"]["variant"]==v and r["complete"]]
+        paired=[]
+        for r in subset:
+            scores=r.get("game_rating")
+            side=r["job"]["color"]
+            other="black" if side=="white" else "white"
+            if scores and scores[side]["rating"] is not None and scores[other]["rating"] is not None:
+                paired.append((scores[side]["rating"],scores[other]["rating"],scores[side]["accuracy"],scores[other]["accuracy"]))
+        variants[v]=dict(completed_games=len(subset),rated_pairs=len(paired),
+            variant_mean_rating=mean(p[0] for p in paired) if paired else None,
+            stockfish_mean_rating=mean(p[1] for p in paired) if paired else None,
+            mean_rating_delta=mean(p[0]-p[1] for p in paired) if paired else None,
+            variant_mean_accuracy=mean(p[2] for p in paired) if paired else None,
+            stockfish_mean_accuracy=mean(p[3] for p in paired) if paired else None)
+    summary["variants"]=variants
     ag.save(a.out/"summary.json",summary)
+    for v,r in variants.items():
+        ag.say(f"{v:10} | {r['completed_games']}/40 reviewed | {r['rated_pairs']} rated games | Game Rating {r['variant_mean_rating']} vs {r['stockfish_mean_rating']}")
     ag.say(f"REVIEW QUEUE | {summary['completed_reviews']}/{accepted} games attempted in full | "
            f"{summary['qualified_positions']}/{summary['attempted_positions']} qualified positions")
     return summary
@@ -217,7 +279,7 @@ def snapshot(a,known,s):
 
 def run(a,s,plan,flags):
     deadline=time.monotonic()+a.batch_seconds
-    known=[]
+    known=list(jobs(a.study,plan))
     active={}
     failed=set()
     next_scan=0
@@ -227,7 +289,7 @@ def run(a,s,plan,flags):
             stop=now>=deadline or (a.out/"STOP").exists()
             if now>=next_scan and not stop:
                 known=list(jobs(a.study,plan))
-                next_scan=now+5
+                next_scan=now+(60 if not a.allow_live else 5)
             busy={j["id"] for j in active.values()}
             if not stop and eligible(a):
                 # Complete earliest games first rather than spreading partial
@@ -278,22 +340,20 @@ def main():
     p.add_argument("--chess-js",type=Path,default=ag.ROOT.parent/"lobbychess/static/js/chess.min.js")
     p.add_argument("--node",default="node")
     p.add_argument("--workers",type=int,choices=range(1,5),default=4)
-    p.add_argument("--depth",type=int,default=16)
-    p.add_argument("--nodes",type=int,default=1000000)
-    p.add_argument("--chunk-positions",type=int,default=12)
+    p.add_argument("--chunk-positions",type=int,default=1000)
     p.add_argument("--batch-seconds",type=int,default=240)
     p.add_argument("--run",action="store_true")
     p.add_argument("--allow-live",action="store_true")
     a=p.parse_args()
-    if not (1<=a.depth<=30 and 1000<=a.nodes<=50000000 and 1<=a.chunk_positions<=40 and 1<=a.batch_seconds<=3600):
+    if not (1<=a.chunk_positions<=1000 and 1<=a.batch_seconds<=3600):
         p.error("invalid analysis limits")
     a.study=a.study.resolve(strict=True)
     plan=ag.load(a.study/"plan.json")
     tournament.validate_plan(plan)
-    a.out=(a.out or ag.ARENA/"game-reviews"/(a.study.name+"-d"+str(a.depth)+"-n"+str(a.nodes)+"-live-v1")).resolve()
+    a.out=(a.out or ag.ARENA/"game-reviews"/(a.study.name+"-lobbychess-d15-d20-v2")).resolve()
     if a.out==a.study or a.study in a.out.parents or a.out==ag.ROOT or ag.ROOT in a.out.parents:
         p.error("review output must be separate from match evidence and checkout")
-    ag.say(f"LOBBYCHESS QUEUE | {a.workers} workers | D{a.depth} | {a.nodes:,} nodes/position")
+    ag.say(f"LOBBYCHESS QUEUE | {a.workers} workers | D15 MultiPV2 | D20 Great verification | no node cap")
     s=session(a,plan)
     known=list(jobs(a.study,plan))
     ag.say(f"{len(known)} accepted games available | {os.cpu_count()} logical CPUs | output {a.out}")
