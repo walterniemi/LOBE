@@ -28,3 +28,7 @@ This is a research-only branch of LOBE, descended from main at 39ec1aa75db87e5f3
 Read [CHARTER](CHARTER.md), [UPSTREAM](UPSTREAM.md), [ROADMAP](ROADMAP.md), [EXPERIMENT_PROTOCOL](EXPERIMENT_PROTOCOL.md), [atlas](atlas/README.md) and [experiment registry](experiments/registry.csv). Reuse the existing LOBE arena and harness where appropriate. No new competitive results are claimed.
 
 The full editable source is committed and Git tree/blob identity is verified. Original network verification, native builds and runtime parity remain pending. See [tools](tools/README.md) for optional local verification or recovery of a clean mirror. Do not publish binaries or alter other branches without separate approval.
+
+## Active development
+
+[Dual-axis architecture](DUAL_AXIS.md) and [S016 RFC profiler](experiments/S016-RFC/SPEC.md). The pristine S000 source is retained at commit `99cbdc174bba11581872255d325dc29d6fdb663b`. The current branch adds compile-time opt-in research instrumentation; do not confuse it with verified runtime parity.

@@ -30,6 +30,10 @@
 #include "nnue_architecture.h"
 #include "nnue_common.h"
 
+#ifdef LOBE_RFC_PROFILE
+    #include "lobe_rfc.h"
+#endif
+
 namespace Stockfish {
 class Position;
 }
@@ -78,6 +82,9 @@ struct AccumulatorCaches {
 
     template<typename Network>
     void clear(const Network& network) {
+#ifdef LOBE_RFC_PROFILE
+        rfcProfile.invalidate();
+#endif
         for (auto& entries1D : entries)
             for (auto& entry : entries1D)
                 entry.clear(network.featureTransformer.biases);
@@ -86,6 +93,9 @@ struct AccumulatorCaches {
     std::array<Entry, COLOR_NB>& operator[](Square sq) { return entries[sq]; }
 
     std::array<std::array<Entry, COLOR_NB>, SQUARE_NB> entries;
+#ifdef LOBE_RFC_PROFILE
+    LobeRfc::Profile rfcProfile;
+#endif
 };
 
 

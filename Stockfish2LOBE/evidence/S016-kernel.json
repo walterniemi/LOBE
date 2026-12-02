@@ -1,0 +1,22 @@
+{
+  "experiment_id": "S016",
+  "gate": "standalone synthetic kernel",
+  "status": "passed",
+  "source_blobs": {
+    "engine/src/nnue/lobe_rfc.h": "60187c681c3a83614eb433469fff610fd6ee8ea8",
+    "experiments/S016-RFC/test_rfc.cpp": "8fdd75e978d3ee8c5361f76ec7a3411ffe7c8e98"
+  },
+  "compiler": "g++ C++17",
+  "commands": [
+    "g++ -std=c++17 -O2 -Wall -Wextra -Werror -pedantic test_rfc.cpp -o test_rfc && ./test_rfc",
+    "g++ -std=c++17 -O1 -g -Wall -Wextra -Werror -fsanitize=undefined test_rfc.cpp -o test_rfc_ubsan && ./test_rfc_ubsan"
+  ],
+  "random_seed": 16016,
+  "random_cases": 2000,
+  "stdout": "RFC multiset and modular arithmetic: 2000 randomized cases plus edge cases passed",
+  "limitations": [
+    "synthetic modular arithmetic, not actual NNUE or native SIMD parity",
+    "full engine not built; container cannot resolve github.com",
+    "no runtime profile, NPS, match, or mobile result"
+  ]
+}

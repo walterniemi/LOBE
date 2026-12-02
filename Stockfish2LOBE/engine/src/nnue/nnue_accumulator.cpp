@@ -95,6 +95,9 @@ void AccumulatorStack::evaluate(const Position&           pos,
                                 const FeatureTransformer& featureTransformer,
                                 // Silence spurious warning on GCC 10
                                 [[maybe_unused]] AccumulatorCaches& cache) noexcept {
+#ifdef LOBE_RFC_PROFILE
+    ++cache.rfcProfile.evaluations;
+#endif
     const usize last_white = find_last_usable_accumulator(WHITE);
     const usize last_black = find_last_usable_accumulator(BLACK);
 
@@ -883,6 +886,9 @@ void update_accumulator_refresh_cache(Color                     perspective,
                                       AccumulatorState&         accumulator,
                                       AccumulatorCaches&        cache) {
 
+#ifdef LOBE_RFC_PROFILE
+    const auto rfcStart = LobeRfc::Profile::Clock::now();
+#endif
     const Square             ksq   = pos.square<KING>(perspective);
     auto&                    entry = cache[ksq][perspective];
     PSQFeatureSet::IndexList removed, added;
@@ -946,6 +952,9 @@ void update_accumulator_refresh_cache(Color                     perspective,
 
         store_psqt(j, accumulator.psqtAccumulation[perspective].data(), psqt);
     }
+#ifdef LOBE_RFC_PROFILE
+    cache.rfcProfile.observe(unsigned(perspective), unsigned(ksq), active, rfcStart);
+#endif
 }
 
 }
