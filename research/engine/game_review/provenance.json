@@ -1,0 +1,31 @@
+{
+  "repository": "walterniemi/lobbychess",
+  "commit": "13ca23961c4324ccdc2916c0690813006600ca23",
+  "files": {
+    "vendor/move_classifier.js": {
+      "source": "static/js/move_classifier.js",
+      "git_blob": "418ce8b975859c6fd312c6074273c5594df6dd20"
+    },
+    "vendor/move_classifier.test.js": {
+      "source": "static/js/move_classifier.test.js",
+      "git_blob": "fafc71d75753be846f051000b4e8fe49a14b570e"
+    },
+    "vendor/game_score.js": {
+      "source": "static/js/game_score.js",
+      "git_blob": "09ed860cae1f93faf5c815fb98f7742947b53580"
+    },
+    "vendor/accuracy-model.md": {
+      "source": "docs/accuracy-model.md",
+      "git_blob": "71ea08bba6fdbe16c4987d9d1bd0280a2113db11"
+    },
+    "vendor/move-classifier.md": {
+      "source": "docs/move-classifier.md",
+      "git_blob": "c208da149e87d81300f97f2c6878103c048edfc4"
+    }
+  },
+  "chess_dependency": {
+    "source": "static/js/chess.min.js",
+    "git_blob": "ed78b9bc5861fbe51d4a2d602bc735522c228b50",
+    "note": "Load from existing local LobbyChess checkout; not redistributed because dependency license notice was not found in source tree."
+  }
+}
