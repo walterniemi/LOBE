@@ -4,7 +4,7 @@ Standalone sidecar, not a tournament modification. Reads only the runner's
 accepted pair receipts and the exact hash-verified PGNs. No opening selection,
 no builds, no reruns of competitive games. Four workers maximum, one Stockfish
 thread per worker, 128 MiB hash each, D16 / 1M nodes per position by default,
-12 positions per work quantum. Reuses the pinned LobbyChess grading adapter.
+12 positions per work quantum, earliest games first. Reuses the pinned LobbyChess grading adapter.
 Preserves checkpoints, reports failed work, archives a cumulative summary.
 Uses the network and baseline binary from the frozen tournament plan.
 
@@ -14,7 +14,7 @@ mix live and non-live results without recording that condition. Prefer a separat
 analysis computer, or start with offline mode for this already-running study.
 Live mode requires at least workers+4 reported logical CPUs; this is not a
 guarantee of physical-core or memory/thermal isolation. No automatic affinity
-changes. Do not run other research or review processes at the same time.
+changes. Do not run builds or other research or review processes at the same time. The builder and tournament share the same lock label; the live sidecar cannot distinguish them by that label.
 
 From the separate review worktree, preview (checks dependencies, no engine):
 
@@ -28,7 +28,7 @@ Repeat to resume; omit --allow-live to run after the tournament, with the global
 Arena lock. A soft deadline stops new position admissions, then waits for
 in-flight positions and report/ZIP writes. It is not a hard process deadline.
 STOP in the review output folder stops review admission, not competitive play.
-Remove that STOP only when ready to resume. Do not delete a live queue lock.
+Remove that STOP only when ready to resume. Do not delete a live queue lock (Arena/runs/.review-queue.lock).
 A stale lock after an abnormal process exit requires manual verification first.
 
 Each game uses its immutable pair PGN and ordinal. Each position is analyzed

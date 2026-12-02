@@ -53,7 +53,9 @@ def jobs(study,plan):
 @contextmanager
 def queue_lock(out):
     out.mkdir(parents=True,exist_ok=True)
-    lock=out/".queue.lock"
+    # One coordinator across all review profiles on this Arena.
+    lock=ag.ARENA/"runs"/".review-queue.lock"
+    lock.parent.mkdir(parents=True,exist_ok=True)
     with lock.open("x",encoding="utf-8") as f:
         f.write(str(os.getpid())+"\n")
     try:
@@ -87,8 +89,8 @@ def eligible(a):
         return True
     if not a.allow_live:
         return False
-    # Only overlap the specifically authorized QUANTUM match, not builds or
-    # other research jobs. The tournament lock itself is never changed.
+    # The QUANTUM builder and match share this lock prefix; the operator must
+    # not launch a build alongside live review. Other named locks are refused.
     try:
         content=lock.read_text(encoding="utf-8").strip()
     except OSError:
@@ -228,14 +230,15 @@ def run(a,s,plan,flags):
                 next_scan=now+5
             busy={j["id"] for j in active.values()}
             if not stop and eligible(a):
-                # Round-robin across games: least attempted positions first.
+                # Complete earliest games first rather than spreading partial
+                # reviews over the whole archive.
                 pending=[]
                 for j in known:
                     if j["id"] in busy or j["id"] in failed:
                         continue
                     count,complete=checkpoint(a.out,j)
                     if not complete:
-                        pending.append((count,j["round"],j["variant"],j["game"],j))
+                        pending.append((j["round"],j["variant"],j["game"],count,j))
                 for *_,j in sorted(pending,key=lambda x:x[:4])[:max(0,a.workers-len(active))]:
                     ag.say("ASSIGN "+j["id"])
                     active[pool.submit(worker,a,s,j,flags,deadline)]=j
@@ -308,7 +311,7 @@ def main():
             if ag.load(mp)!=s:
                 raise ValueError("review session inputs changed")
         else:
-            if any(x.name!=".queue.lock" for x in a.out.iterdir()):
+            if any(a.out.iterdir()):
                 raise ValueError("unplanned review output")
             ag.save(mp,s)
         # In offline mode own the global lock; eligible must recognize it.
