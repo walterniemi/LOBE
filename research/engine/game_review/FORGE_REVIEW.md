@@ -39,3 +39,20 @@ scientific session and checkpoints. New UI provenance is recorded separately.
 Three local dashboard tests use synthetic events; Windows integration is
 not yet exercised. VT console updates once per second; plain redirected
 output reports every ten seconds.
+
+## Games first, review budget second
+For gameplay use the FORGE runner in the same checkout:
+
+    py -3 -u research/engine/experiments/N004/run_forge_tournament.py --run --workers 6 --resume-scheduler-upgrade
+
+This runs only chess games, with the spectator dashboard. It resumes the
+original 120-game study (40 per challenger) and does not invoke review.
+No automatic evaluation tail. No inherited build/probe dependency.
+The separate offline review command now caps distinct started games at
+four per variant (12 total), including prior completed or partial
+reviews. Additional games do not automatically expand the review sample.
+If already satisfied, no evaluator is launched. New selections prefer
+losses, balance colors within each result class, and omit time forfeits.
+Increase --review-per-variant only intentionally. Existing historical
+reviews are preserved. --resume-dashboard-upgrade allows the runner-only
+budget change without changing the frozen referee session.

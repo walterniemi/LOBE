@@ -6,7 +6,7 @@ if __name__=="__main__":
     print("THE FORGE | starting Python and loading tournament modules...",flush=True)
 
 import argparse
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from collections import Counter
 from datetime import datetime, timezone
 import io
@@ -49,6 +49,7 @@ DEFAULT_EXE=Path(r"C:\Users\walte\chessprogram\LOBE\research\engine\results\n002
 sys.path.insert(0,str(R/"experiments/E020"))
 from run_magnitude import parse_opening_root,exclusions,key,BOOK_SHA
 from forge_scheduler import schedule
+from forge_dashboard import Dashboard
 
 def sha(path):
     h=hashlib.sha256()
@@ -209,7 +210,7 @@ def inputs(a):
             nets[name]=entry
             log("  VERIFIED "+name+" | "+entry["sha256"][:12])
     head=git(ROOT,"rev-parse","HEAD").decode().strip()
-    paths=[Path(__file__).resolve(),HERE/"forge_scheduler.py",R/"experiments/E020/run_magnitude.py"]
+    paths=[Path(__file__).resolve(),HERE/"forge_scheduler.py",HERE/"forge_dashboard.py",R/"experiments/E020/run_magnitude.py"]
     with heartbeat("STARTUP 2/3 | hashing opening book and Fastchess"):
         book=identity(a.book,BOOK_SHA)
         fast=identity(a.fastchess)
@@ -394,16 +395,19 @@ def command(base,task,epd,pgn):
     return cmd
 
 
-def play(folder,base,task,execution):
+def play(folder,base,task,execution,dash=None):
     folder.mkdir(parents=True,exist_ok=False)
     dump(folder/"execution.json",execution)
     epd=folder/"opening.epd"
     epd.write_text(task["opening"]+"\n",encoding="utf-8")
     pgn=folder/"games.pgn"
     cmd=command(base,task,epd,pgn)
+    if execution.get("live_uci"):
+        cmd += ["-log","file="+str(folder/"uci.log"),"level=warn","engine=true","realtime=false","compress=false","append=false"]
     dump(folder/"command.json",dict(task=task,command=cmd))
-    log(f"PAIR {task['round']:02d}/{PAIRS} | {task['variant']} vs {BASELINE} | {TC}")
-    log(f"  Opening: {task['opening']}")
+    if dash is None:
+        log(f"PAIR {task['round']:02d}/{PAIRS} | {task['variant']} vs {BASELINE} | {TC}")
+        log(f"  Opening: {task['opening']}")
     expired=threading.Event()
     start=time.monotonic()
     proc=None
@@ -416,7 +420,7 @@ def play(folder,base,task,execution):
             subprocess.run(["taskkill","/PID",str(proc.pid),"/T","/F"],
                            stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,check=False)
     try:
-        with heartbeat(f"LIVE {task['variant']} opening {task['round']}/{PAIRS}",detail), (folder/"fastchess.log").open("x",encoding="utf-8") as f:
+        with (heartbeat(f"LIVE {task['variant']} opening {task['round']}/{PAIRS}",detail) if dash is None else nullcontext()), (folder/"fastchess.log").open("x",encoding="utf-8") as f:
             proc=subprocess.Popen(cmd,cwd=ARENA,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,
                                   text=True,encoding="utf-8",errors="replace",
                                   creationflags=subprocess.CREATE_NEW_PROCESS_GROUP)
@@ -424,7 +428,8 @@ def play(folder,base,task,execution):
             timer.start()
             try:
                 for line in proc.stdout:
-                    log(f"[{task['variant']} R{task['round']:02d}] {line.rstrip()}")
+                    if dash is None:log(f"[{task['variant']} R{task['round']:02d}] {line.rstrip()}")
+                    else:dash.line(task,line)
                     f.write(line);f.flush()
                 rc=proc.wait()
             except BaseException:
@@ -435,10 +440,11 @@ def play(folder,base,task,execution):
                 timer.cancel()
         if expired.is_set() or rc:
             raise RuntimeError(f"Fastchess failed: rc={rc}, watchdog={expired.is_set()}")
-        log("  Fastchess finished; validating both games and saving checkpoint.")
+        if dash is None:log("  Fastchess finished; validating both games and saving checkpoint.")
         games=read_pair(pgn.read_bytes(),task)
-        for game in games:
-            log(f"  GAME | {task['variant']} as {'White' if game['white'] else 'Black'} | {game['result']} | {game['plies']} plies | {game['cause']}")
+        if dash is None:
+            for game in games:
+                log(f"  GAME | {task['variant']} as {'White' if game['white'] else 'Black'} | {game['result']} | {game['plies']} plies | {game['cause']}")
         dump(folder/"accepted.json",dict(task=task,pgn_sha256=sha(pgn),games=games))
         dump(folder/"attempt-status.json",dict(status="accepted",elapsed_seconds=time.monotonic()-start))
         return games
@@ -539,7 +545,7 @@ def archive(folder,status):
     bundle=folder.parent/("forge-tournament-"+stamp()+".zip")
     with zipfile.ZipFile(bundle,"x",compression=zipfile.ZIP_DEFLATED) as z:
         z.writestr("run-status.json",json.dumps(status,allow_nan=False))
-        paths=[folder/"plan.json",*sorted((folder/"pairs").rglob("*")),
+        paths=[folder/"plan.json",folder/"live.json",*sorted((folder/"pairs").rglob("*")),
                *sorted((folder/"sessions").glob("*.json"))]
         if status.get("summary_current"):
             paths += [folder/"summary.json",*sorted((folder/"variants").rglob("*"))]
@@ -573,6 +579,7 @@ def run(a,plan,base):
             session_id=stamp()
             sessions=folder/"sessions"; sessions.mkdir(exist_ok=True)
             execution=dict(session=session_id,workers=a.workers,pair_concurrency=2,
+                           live_uci=bool(a.live_uci and not a.plain),
                            source_commit=base["source_commit"],sources=base["sources"],
                            legacy_plan_inputs=plan["inputs"]!=base,
                            previously_accepted_pairs=initial)
@@ -580,6 +587,7 @@ def run(a,plan,base):
             pending=[t for t in plan["tasks"] if (t["round"],t["variant"]) not in done]
             stop_event=threading.Event()
             previous=signal.signal(signal.SIGINT,lambda *_:stop_event.set())
+            dash=None if a.plain else Dashboard(folder,a.workers,summarize(done),trace=a.live_uci)
             try:
                 def stopped():
                     return stop_event.is_set() or (folder/"STOP").exists()
@@ -589,8 +597,13 @@ def run(a,plan,base):
                     if list(d.glob("attempt-*")) and not a.retry_pair:
                         raise ValueError("prior failed/pending pair "+str(k)+"; inspect before --retry-pair")
                     attempt=d/("attempt-"+stamp())
-                    log(f"Preparing {task['variant']} opening {task['round']}/{PAIRS} | {a.workers} total game slots")
-                    games=play(attempt,plan["inputs"],task,execution)
+                    if dash is None:log(f"Preparing {task['variant']} opening {task['round']}/{PAIRS} | {a.workers} total game slots")
+                    else:dash.add(task,attempt)
+                    try:
+                        games=play(attempt,plan["inputs"],task,execution,dash)
+                    except BaseException as exc:
+                        if dash is not None:dash.failed(task,exc)
+                        raise
                     return attempt,games
                 def accept(task,result):
                     k=(task["round"],task["variant"])
@@ -600,10 +613,12 @@ def run(a,plan,base):
                     # own disjoint folders; no repeated global replay per pair.
                     report=summarize(done,folder)
                     dump(folder/"summary.json",report)
-                    scoreboard(report)
+                    if dash is None:scoreboard(report)
+                    else:dash.accepted(task,result[1],report)
                 log(f"Scheduler: {a.workers//2} independent pairs, {a.workers} simultaneous games. Ctrl+C/STOP drains active pairs.")
-                result=schedule(pending,start=start,accept=accept,stopped=stopped,
-                                max_pairs=a.batch_pairs,seconds=a.batch_seconds,workers=a.workers)
+                with (dash if dash is not None else nullcontext()):
+                    result=schedule(pending,start=start,accept=accept,stopped=stopped,
+                                    max_pairs=a.batch_pairs,seconds=a.batch_seconds,workers=a.workers)
             finally:
                 signal.signal(signal.SIGINT,previous)
             stop="complete" if len(done)==TOTAL else result["reason"]
@@ -648,12 +663,15 @@ def main():
     p.add_argument("--retry-pair",action="store_true")
     p.add_argument("--workers",type=int,choices=(2,4,6,8),default=6,help="total simultaneous games, two per opening pair")
     p.add_argument("--resume-scheduler-upgrade",action="store_true",help="explicitly allow scheduler-only source migration, retaining original plan and receipts")
+    p.add_argument("--plain",action="store_true",help="original streaming console (no UCI trace)")
+    p.add_argument("--live-uci",action="store_true",help="enable experimental live move/eval/clock trace; extra logging may affect timed games")
     p.add_argument("--run",action="store_true")
     a=p.parse_args()
     if sys.platform!="win32":
         p.error("Windows Fastchess workflow")
     if a.batch_seconds<0:
         p.error("batch seconds must be nonnegative")
+    if a.plain and a.live_uci:p.error("--plain and --live-uci are mutually exclusive")
     a.out=a.out.resolve()
     outside(a.out,ROOT)
     outside(a.out,a.forge)

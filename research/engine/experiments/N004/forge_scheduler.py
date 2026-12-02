@@ -42,7 +42,7 @@ def compatible_inputs(old,new):
         d=dict(d)
         d.pop('source_commit',None)
         sources=dict(d.pop('sources'))
-        for name in ('run_forge_tournament.py','forge_scheduler.py'):
+        for name in ('run_forge_tournament.py','forge_scheduler.py','forge_dashboard.py'):
             sources.pop('research/engine/experiments/N004/'+name,None)
         d['sources']=sources
         return d
