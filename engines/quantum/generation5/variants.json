@@ -1,0 +1,50 @@
+{
+  "schema": "flow-generation5-v1",
+  "upstream": "edb0d9db6731067ec50ce619ff372b463bc4dd5d",
+  "variants": [
+    {
+      "id": "FLOW-RESONANCE",
+      "patch": "FLOW-RESONANCE.patch",
+      "file": "src/movepick.cpp",
+      "extra": [
+        "src/lobe_native_policy.h",
+        "src/lobe_flow_gen5.h",
+        "src/search.cpp"
+      ],
+      "mechanism": "Chronological evaluation reversal/expansion, soft time premium 4–10%"
+    },
+    {
+      "id": "FLOW-EQUILIBRIUM",
+      "patch": "FLOW-EQUILIBRIUM.patch",
+      "file": "src/movepick.cpp",
+      "extra": [
+        "src/lobe_native_policy.h",
+        "src/lobe_flow_gen5.h",
+        "src/search.cpp"
+      ],
+      "mechanism": "Normalized continuous signed conflict and relational score; at most one LMR ply"
+    },
+    {
+      "id": "FLOW-ELASTIC",
+      "patch": "FLOW-ELASTIC.patch",
+      "file": "src/movepick.cpp",
+      "extra": [
+        "src/lobe_native_policy.h",
+        "src/lobe_flow_gen5.h",
+        "src/search.cpp"
+      ],
+      "mechanism": "PULSE detector with depth- and clock-reserve-dependent magnitude"
+    },
+    {
+      "id": "FLOW-ENTROPY",
+      "patch": "FLOW-ENTROPY.patch",
+      "file": "src/movepick.cpp",
+      "extra": [
+        "src/lobe_native_policy.h",
+        "src/lobe_flow_gen5.h",
+        "src/search.cpp"
+      ],
+      "mechanism": "Root quiet main-history Gini-Simpson diversity, soft time premium 0–8%"
+    }
+  ]
+}
