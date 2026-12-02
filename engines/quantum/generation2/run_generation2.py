@@ -117,7 +117,7 @@ def placement(a):
 def source_paths():
     reviewdir=ROOT/"research/engine/game_review"
     return [Path(__file__).resolve(),b.HERE/"affinity_exec.py",b.HERE/"build_generation2.py",
-            b.HERE/"variants.json",ROOT/"engines/quantum/tournament/run_four.py",
+            b.HERE/"variants.json",b.HERE/"probe_resources.py",ROOT/"engines/quantum/tournament/run_four.py",
             ROOT/"engines/quantum/tournament/build_four.py",
             ROOT/"research/engine/experiments/E020/run_magnitude.py",
             *sorted(p for p in reviewdir.rglob("*") if p.is_file() and p.suffix in (".py",".js",".json",".md"))]
@@ -144,6 +144,18 @@ def input_plan(a):
     subprocess.run([node["path"],str(review.ag.HERE/"review.js"),chessjs["path"]],
                    input='{"positions":[],"moves":[]}',text=True,encoding="utf-8",
                    stdout=subprocess.PIPE,check=True,timeout=60)
+    cpu=placement(a)
+    probe=load(a.probe_report)
+    if (probe.get("schema")!="qrel-resource-probe-v1" or probe.get("placement")!=cpu
+            or probe.get("referee")!=binmap["Stockfish19"] or probe.get("network")!=identity(bp["net"],b.NET_SHA)
+            or probe.get("environment")!=dict(python=sys.version,chess=chess.__version__,platform=platform.platform())):
+        raise ValueError("resource probe does not match frozen CPU assignment, referee, network or runtime")
+    ratio=probe["throughput_ratio"]
+    if not isinstance(ratio,(float,int)) or not math.isfinite(ratio) or ratio<=0:
+        raise ValueError("invalid throughput ratio")
+    if ratio<.90 and not a.accept_contention:
+        raise ValueError("probe measured >10% throughput loss; investigate or explicitly --accept-contention")
+    log(f"Resource probe | game throughput {ratio:.1%} of isolated")
     return dict(schema=SCHEMA,source_commit=head,upstream=b.PIN,
                 build_folder=str(a.builds),build_plan_sha256=sha(a.builds/"build-plan.json"),
                 binaries=binmap,net=identity(bp["net"],b.NET_SHA),
@@ -154,7 +166,8 @@ def input_plan(a):
                 opponent=BASELINE,seed=SEED,pairs_per_variant=PAIRS,
                 time_control=TC,game_threads=1,game_hash_mib=32,
                 review_depth=15,great_depth=20,review_multipv=2,review_hash_mib=16,
-                review_threads=1,review_node_cap=None,placement=placement(a),
+                review_threads=1,review_node_cap=None,placement=cpu,resource_probe=identity(a.probe_report),
+                measured_throughput_ratio=ratio,accept_contention=a.accept_contention,
                 environment=dict(python=sys.version,chess=chess.__version__,platform=platform.platform()),
                 review_origin_commit="9abf22f525d973d25ebbcded34964c425494b386")
 
@@ -322,7 +335,7 @@ def play(a,base,task):
     try:
         log("GAME START "+task["id"])
         with (folder/"fastchess.log").open("x",encoding="utf-8") as f:
-            proc=subprocess.Popen(wrapper,cwd=ARENA,stdout=f,stderr=subprocess.STDOUT)
+            proc=subprocess.Popen(wrapper,cwd=folder,stdout=f,stderr=subprocess.STDOUT)
             try:
                 rc=proc.wait(timeout=WATCHDOG)
             except BaseException:
@@ -495,6 +508,8 @@ def main():
     p.add_argument("--chess-js",type=Path,default=ROOT.parent/"LobbyChess-Review-Source/static/js/chess.min.js")
     p.add_argument("--node",default="node")
     p.add_argument("--out",type=Path,default=ARENA/"qrel-generation2-study-v1")
+    p.add_argument("--probe-report",type=Path,default=ARENA/"qrel-generation2-probe.json")
+    p.add_argument("--accept-contention",action="store_true")
     p.add_argument("--game-cpus")
     p.add_argument("--review-cpus")
     p.add_argument("--include-control",action="store_true")
@@ -512,6 +527,7 @@ def main():
     a.builds=a.builds.resolve(strict=True)
     a.book=a.book.resolve(strict=True)
     a.chess_js=a.chess_js.resolve(strict=True)
+    a.probe_report=a.probe_report.resolve()
     for forbidden in (ROOT,a.builds,ARENA/"quantum-four-study-v1",ARENA/"game-reviews"):
         b.outside(a.out,forbidden)
         if a.out in forbidden.resolve().parents:
@@ -519,6 +535,8 @@ def main():
     if not a.game_cpus or not a.review_cpus:
         log("Allowed logical CPU indices: "+",".join(str(i) for i in range(64) if available_mask()&(1<<i)))
         p.error("provide disjoint --game-cpus and --review-cpus; at least four logical CPUs each")
+    if not a.probe_report.is_file():
+        p.error("run probe_resources.py with the same CPU assignments before tournament preview")
     base=input_plan(a)
     mp=a.out/"plan.json"
     if mp.exists():
