@@ -27,3 +27,15 @@ offline sessions while preserving old review checkpoints. Cumulative
 ZIP in ../LOBE-Arena/runs. Review labels remain diagnostic, not training
 acceptance or causal evidence. Three local game-mapping tests, no
 native Windows or Node integration test executed in this environment.
+
+## Spectator UI
+The default display shows accepted game results, six review slots, D15/D20
+progress, finished-review counts and paired rating differences. Offline
+review does not play new games. Raw evaluator messages go to
+review-console.log; review-live.json is a display snapshot. --plain restores
+raw output. For an existing review session, --resume-dashboard-upgrade
+allows only a review-runner source change while retaining its frozen
+scientific session and checkpoints. New UI provenance is recorded separately.
+Three local dashboard tests use synthetic events; Windows integration is
+not yet exercised. VT console updates once per second; plain redirected
+output reports every ten seconds.
