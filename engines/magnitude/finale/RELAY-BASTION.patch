@@ -1,0 +1,67 @@
+diff --git a/src/movepick.cpp b/src/movepick.cpp
+--- a/src/movepick.cpp
++++ b/src/movepick.cpp
+@@ -25,6 +25,7 @@
+ #include "bitboard.h"
+ #include "misc.h"
+ #include "position.h"
++#include "qimo.h"
+ 
+ namespace Stockfish {
+ 
+@@ -236,6 +237,23 @@
+             m.value += (*continuationHistory[3])[pc][to];
+             m.value += (*continuationHistory[5])[pc][to];
+ 
++            // Championship: RELAY base with BASTION's bounded modulation.
++            if (pt == PAWN && move.type_of() == NORMAL)
++            {
++                const Bitboard targets = Attacks::attacks_bb<PAWN>(to, us);
++                const int rank = int(relative_rank(us, to)) + 1;
++                const bool major = bool(targets & pos.pieces(~us, ROOK, QUEEN));
++                const bool passed = rank >= 5 && rank <= 7
++                    && !(Qimo::corridor(int(to), us == WHITE) & pos.pieces(~us, PAWN));
++                const int base = Qimo::relay(rank, passed, major);
++                if (base)
++                {
++                    const bool risk = bool(targets & pos.pieces(~us, PAWN));
++                    const bool support = bool(Attacks::attacks_bb<PAWN>(to, ~us) & pos.pieces(us, PAWN));
++                    m.value += Qimo::relay_bastion(base, support, risk);
++                }
++            }
++
+             // bonus for checks
+             m.value += ((pos.check_squares(pt) & to) && pos.see_ge(m, -75)) * 16384;
+ 
+
+diff --git a/src/qimo.h b/src/qimo.h
+new file mode 100644
+--- /dev/null
++++ b/src/qimo.h
+@@ -0,0 +1,26 @@
++// SPDX-License-Identifier: GPL-3.0-or-later
++#ifndef LOBE_QIMO_H_INCLUDED
++#define LOBE_QIMO_H_INCLUDED
++#include <cstdint>
++
++namespace Stockfish::Qimo {
++// Same corridor as the tested RELAY parent; a1=0, h8=63.
++constexpr std::uint64_t corridor(int sq, bool white) noexcept {
++    if (sq < 0 || sq >= 64) return 0;
++    constexpr std::uint64_t aFile = 0x0101010101010101ULL;
++    const int file = sq % 8, rank = sq / 8;
++    const auto files = (aFile << file) | (file > 0 ? aFile << (file - 1) : 0)
++                     | (file < 7 ? aFile << (file + 1) : 0);
++    if (white) return rank == 7 ? 0 : files & (~std::uint64_t(0) << (8 * (rank + 1)));
++    return rank == 0 ? 0 : files & ((std::uint64_t(1) << (8 * rank)) - 1);
++}
++constexpr int relay(int rank, bool passed, bool major) noexcept {
++    const int advance = rank == 7 ? 576 : rank == 6 ? 288 : rank == 5 ? 128 : 0;
++    return 448 * int(major) + (passed ? advance : 0);
++}
++// BASTION's exact modulation, applied once to RELAY's base score.
++constexpr int relay_bastion(int base, bool support, bool risk) noexcept {
++    return risk ? base / 2 : support ? base * 5 / 4 : base;
++}
++}  // namespace Stockfish::Qimo
++#endif

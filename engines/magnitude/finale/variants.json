@@ -1,0 +1,40 @@
+{
+  "schema": "relay-bastion-finale-v1",
+  "upstream": "edb0d9db6731067ec50ce619ff372b463bc4dd5d",
+  "variants": [
+    {
+      "id": "RELAY-BASTION",
+      "patch": "RELAY-BASTION.patch",
+      "file": "src/movepick.cpp",
+      "extra": [
+        "src/qimo.h"
+      ],
+      "hypothesis": "Exact RELAY passed-pawn base score, scaled once by the BASTION pawn support/risk rule.",
+      "range": [
+        0,
+        1280
+      ]
+    }
+  ],
+  "parents": [
+    {
+      "id": "MAGNITUDE-RELAY",
+      "patch_blob": "b526a6c44dd260e15b79be8dbe08d2de8228b3c1",
+      "recorded_binary_sha256": "723f9064ad1da0db59570b51bcb73010b6ee1dfb012f800c1af7b0727ecd50de",
+      "screen_score": 0.5125
+    },
+    {
+      "id": "MAGNITUDE-BASTION",
+      "patch_blob": "554bbf541c60088479353cf3dff81d5ed7bac302",
+      "recorded_binary_sha256": "ba243093b81795b0552ff7cefbbd2864efdf31a393ddc99341352af7e91b7d72",
+      "screen_score": 0.4875
+    }
+  ],
+  "development_study": {
+    "source_commit": "3b32793dcfb6dcbcb041f298bdec984645c1ad7e",
+    "games_per_parent": 40,
+    "stockfish_binary_sha256": "9d435f2b654bd9f8ec5e80a1f52ef2c2344ab6e3b5d7571c90535aee001611dd",
+    "network_sha256": "1a298aa575a085434d29027978dc36867fe9c5bcea9376654b7a8eba1e52dfc2",
+    "note": "Recorded archive identities; not independent authentication of local binaries. Parent scores exploratory."
+  }
+}
