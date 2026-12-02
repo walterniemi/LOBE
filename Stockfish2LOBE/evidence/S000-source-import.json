@@ -1,0 +1,21 @@
+{
+  "experiment_id": "S000",
+  "gate": "source identity",
+  "status": "passed",
+  "upstream_repository": "official-stockfish/Stockfish",
+  "upstream_commit": "edb0d9db6731067ec50ce619ff372b463bc4dd5d",
+  "upstream_tree_sha": "418af042b3c0aade628c1c98f13942659e67e64d",
+  "destination": "Stockfish2LOBE/engine",
+  "destination_tree_sha": "418af042b3c0aade628c1c98f13942659e67e64d",
+  "tracked_files_expected": 119,
+  "tracked_files_actual": 119,
+  "blob_or_mode_mismatches": 0,
+  "extra_files": 0,
+  "missing_files": 0,
+  "method": "GitHub recursive tree comparison, per-file path, blob SHA and mode; root subtree SHA equality",
+  "limitations": [
+    "No local Python verification executed",
+    "NNUE binary assets not imported by source copy",
+    "No build, UCI parity, perft, benchmark or strength testing performed"
+  ]
+}

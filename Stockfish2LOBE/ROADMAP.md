@@ -1,6 +1,6 @@
 # Roadmap
 
-1. S000: import source byte-for-byte, record tree/blob identities, build pinned upstream and editable mirror, compare benchmark and UCI parity.
+1. S000: source import and tree/blob verification complete; next build pinned upstream and editable mirror, compare benchmark and UCI parity.
 2. S001: preserve original E048-M448 patch and confirm under frozen settings.
 3. S002: MVS search trace and equal-budget decision verification.
 4. S003: history update mathematics; isolate a bounded update alternative.

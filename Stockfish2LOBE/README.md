@@ -5,7 +5,7 @@ Surgical engine evolution: preserve, understand, instrument, hypothesize, replac
 This is a research-only branch of LOBE, descended from main at 39ec1aa75db87e5f34cda3bac3028782b5d26440. It does not change the application, current research branches or original Stockfish submodule. No production integration is authorized by this scaffold.
 
 ## Layout
-- `engine/`: editable Stockfish source, created by the [pinned importer](tools/README.md); source import pending.
+- `engine/`: editable, byte-identical Stockfish source (119 files), committed directly in this branch.
 - `lobe/`: experimental C++/C modules, with stable narrow interfaces.
 - `atlas/`: mathematical source map and research records.
 - `experiments/`: one isolated hypothesis per surgical experiment.
@@ -23,9 +23,8 @@ This is a research-only branch of LOBE, descended from main at 39ec1aa75db87e5f3
     git fetch origin
     git switch Stockfish2LOBE
     git submodule update --init research/engine/upstream/stockfish
-    python Stockfish2LOBE/tools/import_stockfish.py
     python Stockfish2LOBE/tools/import_stockfish.py --verify
 
 Read [CHARTER](CHARTER.md), [UPSTREAM](UPSTREAM.md), [ROADMAP](ROADMAP.md), [EXPERIMENT_PROTOCOL](EXPERIMENT_PROTOCOL.md), [atlas](atlas/README.md) and [experiment registry](experiments/registry.csv). Reuse the existing LOBE arena and harness where appropriate. No new competitive results are claimed.
 
-The scaffold and import script are committed; the full editable source, original network verification and native builds remain pending. See [tools](tools/README.md) for the exact source commit procedure. Do not publish binaries or alter other branches without separate approval.
+The full editable source is committed and Git tree/blob identity is verified. Original network verification, native builds and runtime parity remain pending. See [tools](tools/README.md) for optional local verification or recovery of a clean mirror. Do not publish binaries or alter other branches without separate approval.
