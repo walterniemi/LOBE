@@ -6,45 +6,52 @@ import math
 from pathlib import Path
 import statistics
 import time
-import zipfile
-import io
 import chess
-import chess.pgn
 import chess.engine
 import build_entropy as b
 from affinity_exec import pin
 
 NAMES=("Stockfish19","ENTROPY-TIME","ENTROPY-TIME-TRACE")
-ROUNDS=(1,4,7,10,13,16)
-SOURCE="16ebcc51a7267d8a2e47ca2699ab8e31fdcc6eb7"
+FIXTURE=Path(__file__).with_name("referee_positions.json")
 
-def corpus(archive):
+def corpus():
+    records=b.load(FIXTURE)
     rows=[]
-    with zipfile.ZipFile(archive) as z:
-        plan=json.loads(z.read("plan.json"))
-        if plan["inputs"]["source_commit"]!=SOURCE:
-            raise ValueError("wrong Gen V discovery source")
-        for r in ROUNDS:
-            prefix=f"games/{r:02d}-FLOW-ENTROPY-white/"
-            receipts=[n for n in z.namelist() if n.startswith(prefix) and n.endswith("/accepted.json")]
-            if len(receipts)!=1:
-                raise ValueError("expected one accepted game "+prefix)
-            receipt=json.loads(z.read(receipts[0]))
-            raw=z.read(receipts[0].replace("accepted.json","games.pgn"))
-            if hashlib.sha256(raw).hexdigest()!=receipt["pgn_sha256"]:
-                raise ValueError("PGN hash mismatch")
-            g=chess.pgn.read_game(io.StringIO(raw.decode("utf-8-sig")))
-            if g is None or g.errors: raise ValueError("invalid PGN")
-            board=g.board()
-            moves=list(g.mainline_moves())
-            for i in range(len(moves)+1):
-                if i in (0,20,60) and not board.is_game_over(claim_draw=True):
-                    rows.append((f"{r:02d}-{i:03d}",board.copy(stack=True)))
-                if i==len(moves): break
-                if moves[i] not in board.legal_moves: raise ValueError("illegal PGN move")
-                board.push(moves[i])
-    if len(rows)<12: raise ValueError("insufficient positions")
+    for r in records:
+        p=r["position"]
+        board=chess.Board(p["root_fen"])
+        for uci in p["history"]:
+            move=board.parse_uci(uci)
+            if move not in board.legal_moves:
+                raise ValueError("illegal history "+p["id"])
+            board.push(move)
+        if board.fen()!=p["fen"] or not board.is_valid() or board.is_game_over(claim_draw=True):
+            raise ValueError("position replay mismatch "+p["id"])
+        for uci in r["forced_d30"]:
+            if board.parse_uci(uci) not in board.legal_moves:
+                raise ValueError("illegal referee candidate "+uci)
+        rows.append((p["id"],board,r))
+    if len(rows)!=2 or len({id for id,_,_ in rows})!=2:
+        raise ValueError("expected two distinct positions")
     return rows
+
+def archived_comparison(group,reference):
+    scores=reference["forced_d30"]
+    a=group["Stockfish19"]["move"]
+    t=group["ENTROPY-TIME"]["move"]
+    out=dict(baseline_move=a,entropy_move=t,
+             baseline_grade=scores.get(a),entropy_grade=scores.get(t))
+    if a==t:
+        out.update(status="same_move",delta_cp=0)
+    elif a not in scores or t not in scores:
+        out.update(status="ungraded_candidate",delta_cp=None)
+    elif scores[a]["status"]==scores[t]["status"]=="qualified":
+        out.update(status="qualified_pair",delta_cp=scores[t]["cp"]-scores[a]["cp"])
+    elif scores[a]["status"]==scores[t]["status"]=="precap_unbounded":
+        out.update(status="provisional_node_budget_pair",delta_cp=scores[t]["cp"]-scores[a]["cp"])
+    else:
+        out.update(status="unconfirmed_node_cap",delta_cp=None)
+    return out
 
 def parse_trace(s):
     vals=s.split()
@@ -85,14 +92,17 @@ def search(exe,net,board,limit):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--archive",type=Path,required=True)
     p.add_argument("--builds",type=Path,default=b.DEFAULT_BUILD)
     p.add_argument("--cpu",type=int,default=0)
-    p.add_argument("--out",type=Path,default=b.ARENA/"entropy-time-admission.json")
+    p.add_argument("--out",type=Path,default=b.ARENA/"entropy-time-two-position-admission.json")
     p.add_argument("--run",action="store_true")
     a=p.parse_args()
     bp,builds=b.verify_builds(a.builds.resolve(strict=True))
-    rows=corpus(a.archive)
+    rows=corpus()
+    head=b.git(b.ROOT,"rev-parse","HEAD").decode().strip()
+    for v in b.CONFIG["variants"]:
+        if b.patch_identity(v,head)[1]!=bp["patches"][v["id"]]:
+            raise ValueError("built patch differs from current source")
     b.log(f"ADMISSION | {len(rows)} positions | 3 builds | 200k nodes and 10+0.1 / 1+0.1 clocks")
     if not a.run:
         b.log("Preview only. No engine started.")
@@ -102,22 +112,33 @@ def main():
     b.outside(a.out,a.builds)
     pin(1<<a.cpu)
     results=[]
+    report_base=dict(schema="entropy-time-two-position-v1",source_commit=head,
+                     build_source_commit=bp["source_commit"],fixture_sha256=b.sha(FIXTURE),
+                     binaries=builds,cpu=a.cpu,expected_searches=18)
+    a.out.parent.mkdir(parents=True,exist_ok=True)
     with b.lab_lock():
-        for j,(id,board) in enumerate(rows):
+        if a.out.exists(): raise ValueError("report exists")
+        b.dump(a.out,dict(**report_base,status="partial",results=results))
+        for j,(id,board,reference) in enumerate(rows):
             for mode in ("nodes","clock10","clock1"):
                 limit=chess.engine.Limit(nodes=200000) if mode=="nodes" else chess.engine.Limit(
                     white_clock=10 if mode=="clock10" else 1,black_clock=10 if mode=="clock10" else 1,
                     white_inc=.1,black_inc=.1)
                 group={}
+                row=dict(id=id,mode=mode,root_fen=board.root().fen(),
+                         history=[m.uci() for m in board.move_stack],fen=board.fen(),
+                         archived_referee=reference,results=group)
+                results.append(row)
                 order=NAMES[j%3:]+NAMES[:j%3]
                 for name in order:
                     x=search(builds[name]["path"],bp["net"],board,limit)
                     if x["trace"] and (mode=="nodes" or name!="ENTROPY-TIME-TRACE"):
                         raise ValueError("unexpected diagnostic events")
                     group[name]=x
+                    b.dump(a.out,dict(**report_base,status="partial",results=results))
                     b.log(f"{id} {mode} {name} {x['move']} D{x['depth']} {x['nodes']:,} nodes {len(x['trace'])} events")
-                results.append(dict(id=id,mode=mode,root_fen=board.root().fen(),
-                                    history=[m.uci() for m in board.move_stack],fen=board.fen(),results=group))
+                row["archived_comparison"]=archived_comparison(group,reference)
+                b.dump(a.out,dict(**report_base,status="partial",results=results))
         fixed=[r["results"] for r in results if r["mode"]=="nodes"]
         timed=[r["results"] for r in results if r["mode"]!="nodes"]
         same=sum(all(g[n][k]==g[NAMES[0]][k] for n in NAMES[1:] for k in ("move","nodes","depth")) for g in fixed)
@@ -129,8 +150,7 @@ def main():
         changed=sum(g[NAMES[1]]["move"]!=g[NAMES[0]]["move"] for g in timed)
         alloc=sum(g[NAMES[1]]["nodes"]!=g[NAMES[0]]["nodes"] for g in timed)
         activated=sum(any(t["scale"]>1 for t in g[NAMES[2]]["trace"]) for g in timed)
-        report=dict(schema="entropy-time-admission-v1",source_commit=bp["source_commit"],
-                    archive_sha256=b.sha(a.archive),binaries=builds,cpu=a.cpu,results=results,
+        report=dict(**report_base,status="complete",results=results,
                     summary=dict(fixed_positions=len(fixed),fixed_identical=same,
                                  fixed_node_median_nps_ratio=statistics.median(ratios),
                                  timed_searches_per_build=len(timed),trace_events=len(events),
@@ -142,7 +162,7 @@ def main():
                     gates=dict(fixed_behavior=same==len(fixed),activation=bool(active),
                                selectivity_and_magnitude=bool(events),effective_budget=bool(effective),
                                fixed_node_throughput=statistics.median(ratios)>=.98,legal_moves=True),
-                    note="Fixed-node NPS measures inactive-path throughput only; timed allocation differs with OS noise. Trace twin measures kernel duration, not clean-build overhead. Move changes are observational, not causal quality gains. No Elo estimate or automatic tournament admission.")
+                    note="Fixed-node NPS measures inactive-path throughput only; timed allocation differs with OS noise. Trace twin measures kernel duration, not clean-build overhead. Move changes are observational, not causal quality gains. Archived candidate scores are conditional estimates; unknown moves remain ungraded. No Elo estimate or automatic tournament admission.")
         a.out.parent.mkdir(parents=True,exist_ok=True)
         b.dump(a.out,report)
         b.log(json.dumps(report["summary"],indent=2))
