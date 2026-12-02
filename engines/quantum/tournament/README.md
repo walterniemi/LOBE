@@ -41,3 +41,7 @@ py -3 -m unittest discover -s engines/quantum/tournament -p test_run_four.py
 ```
 
 Synthetic fixtures verify reversed colors, PGN rejection, separate reports, frozen schedule and the single-network command. These tests are included but have not been executed in the local Windows environment.
+
+## Live startup feedback
+
+The runner now prints immediately, reports each validation/PGN scan stage, reports actual book lines and unique eligible roots while selecting openings, and emits ten-second heartbeats during startup, silent Fastchess periods and archive writing. Heartbeats indicate the host runner is waiting; they do not assert the engine is healthy or predict completion. Existing successful native builds are reusable unchanged. A previous source-pinned tournament plan cannot be resumed with the modified runner; retain the old commit for that study or explicitly select a new output folder. Never update an active checkout or delete a live lock. If no plan has yet been written, the default output can be used after stopping the old process.

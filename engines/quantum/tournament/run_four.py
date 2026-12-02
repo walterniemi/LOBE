@@ -4,7 +4,11 @@ Preview is read-only. --run executes remaining paired games, two concurrent
 games maximum. --batch-pairs N and --batch-seconds S optionally bound admission.
 STOP file checked between pairs. No D30, tuning, builds or automatic retries.
 """
+if __name__=="__main__":
+    print("QUANTUM FOUR | starting Python and loading tournament modules...",flush=True)
+
 import argparse
+from contextlib import contextmanager
 from collections import Counter
 from datetime import datetime, timezone
 import io
@@ -27,7 +31,7 @@ from build_four import (ROOT,R,ARENA,HERE,PIN,NET_SHA,DEFAULT_BUILD,BASELINE,
                         CONFIG,VARIANTS,sha,dump,load,git,log,outside,lab_lock,
                         verify_builds,patch_identity)
 sys.path.insert(0,str(R/"experiments/E020"))
-from run_magnitude import select_book,exclusions,key,BOOK_SHA
+from run_magnitude import parse_opening_root,exclusions,key,BOOK_SHA
 
 SCHEMA="quantum-four-match-v1"
 PAIRS=20
@@ -36,6 +40,59 @@ SEED=20261209
 SCORES={"1-0":1.0,"0-1":0.0,"1/2-1/2":.5}
 TC="10+0.1"
 PAIR_WATCHDOG=300
+
+
+@contextmanager
+def heartbeat(label, detail=None):
+    """Print elapsed status even when the underlying operation emits nothing."""
+    start=time.monotonic()
+    done=threading.Event()
+    log(label)
+    def pulse():
+        while not done.wait(10):
+            extra=""
+            if detail is not None:
+                try:
+                    extra=" | "+detail()
+                except OSError:
+                    extra=""
+            log(f"  HEARTBEAT {label} | {time.monotonic()-start:.0f}s elapsed"+extra)
+    thread=threading.Thread(target=pulse,daemon=True)
+    thread.start()
+    try:
+        yield
+    finally:
+        done.set()
+        thread.join()
+
+
+def select_book_live(path,excluded,rounds,seed):
+    # Same parse, terminal filter, canonical key and sorted seeded selection
+    # as E020 select_book. Stream lines and expose actual scan progress.
+    pool={}
+    last=time.monotonic()
+    lineno=0
+    with path.open(encoding="utf-8-sig") as f:
+        for lineno,line in enumerate(f,1):
+            if not line.strip() or line.lstrip().startswith("#"):
+                continue
+            try:
+                board=parse_opening_root(line)
+            except ValueError as exc:
+                raise ValueError(f"Invalid opening in {path}:{lineno}: {exc}") from exc
+            if not board.is_game_over(claim_draw=True):
+                k=key(board)
+                if k not in excluded:
+                    pool.setdefault(k,board.epd(en_passant="legal"))
+            now=time.monotonic()
+            if now-last>=3:
+                log(f"  BOOK | {lineno:,} lines scanned | {len(pool):,} eligible unique roots")
+                last=now
+    if len(pool)<rounds:
+        raise ValueError("Insufficient unused opening roots")
+    chosen=random.Random(seed).sample(sorted(pool),rounds)
+    log(f"  BOOK DONE | {lineno:,} lines | {len(pool):,} eligible unique roots | {rounds} selected")
+    return [pool[k] for k in chosen],len(pool)
 
 
 def stamp():
@@ -52,16 +109,21 @@ def identity(path,expected=None):
 
 def inputs(a):
     build=a.builds.resolve(strict=True)
-    bp,binaries=verify_builds(build)
+    with heartbeat("STARTUP 1/3 | verifying five compiled binaries, smoke reports and NNUE"):
+        bp,binaries=verify_builds(build)
+    log("  Five build identities verified; no rebuild required.")
     head=git(ROOT,"rev-parse","HEAD").decode().strip()
     if any(patch_identity(v,head)[1]!=bp["patches"][v["id"]] for v in CONFIG["variants"]):
         raise ValueError("tournament patches differ from built variants")
     paths=[Path(__file__).resolve(),HERE/"build_four.py",HERE/"variants.json",
            R/"experiments/E020/run_magnitude.py"]
+    with heartbeat("STARTUP 2/3 | hashing opening book, Fastchess and full network"):
+        net=identity(Path(bp["net"]),NET_SHA)
+        book=identity(a.book,BOOK_SHA)
+        fast=identity(a.fastchess)
     return dict(schema=SCHEMA,source_commit=head,upstream=PIN,build_folder=str(build),
                 build_plan_sha256=sha(build/"build-plan.json"),
-                binaries=binaries,net=identity(Path(bp["net"]),NET_SHA),
-                book=identity(a.book,BOOK_SHA),fastchess=identity(a.fastchess),
+                binaries=binaries,net=net,book=book,fastchess=fast,
                 sources={p.relative_to(ROOT).as_posix():sha(p) for p in paths},
                 pairs_per_variant=PAIRS,variants=list(VARIANTS),opponent=BASELINE,
                 time_control=TC,threads=1,hash_mib=32,concurrency=2,seed=SEED,
@@ -83,10 +145,18 @@ def freeze(a,base):
                 *ARENA.glob("quantum-four-*/pairs/*/*/games.pgn"),*a.exclude_pgn]
     # Only parse complete/partial PGNs that exist, not software test fixtures.
     old=sorted({p.resolve() for p in candidates if p.is_file()})
-    used,records=exclusions(old)
+    used,records=set(),[]
+    log(f"STARTUP 3/3 | scanning {len(old)} historical PGNs for excluded roots")
+    for i,path in enumerate(old,1):
+        with heartbeat(f"  PGN {i}/{len(old)} | {path.name}"):
+            roots,rows=exclusions([path])
+        used.update(roots)
+        records.extend(rows)
+    log(f"  Excluded {len(used):,} previously recorded roots")
     if not used:
         raise ValueError("no previously recorded opening roots found")
-    openings,eligible=select_book(Path(base["book"]["path"]),used,PAIRS,SEED)
+    with heartbeat("Selecting shared opening cohort (first invocation only)"):
+        openings,eligible=select_book_live(Path(base["book"]["path"]),used,PAIRS,SEED)
     tasks=[]
     for i,opening in enumerate(openings,1):
         k=(i-1)%len(VARIANTS)
@@ -231,13 +301,16 @@ def play(folder,base,task):
     expired=threading.Event()
     start=time.monotonic()
     proc=None
+    def detail():
+        size=pgn.stat().st_size if pgn.exists() else 0
+        return f"PGN bytes on disk: {size:,}; watchdog {PAIR_WATCHDOG}s"
     def stop():
         expired.set()
         if proc is not None and proc.poll() is None:
             subprocess.run(["taskkill","/PID",str(proc.pid),"/T","/F"],
                            stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,check=False)
     try:
-        with (folder/"fastchess.log").open("x",encoding="utf-8") as f:
+        with heartbeat(f"LIVE {task['variant']} opening {task['round']}/{PAIRS}",detail), (folder/"fastchess.log").open("x",encoding="utf-8") as f:
             proc=subprocess.Popen(cmd,cwd=ARENA,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,
                                   text=True,encoding="utf-8",errors="replace")
             timer=threading.Timer(PAIR_WATCHDOG,stop)
@@ -255,6 +328,7 @@ def play(folder,base,task):
                 timer.cancel()
         if expired.is_set() or rc:
             raise RuntimeError(f"Fastchess failed: rc={rc}, watchdog={expired.is_set()}")
+        log("  Fastchess finished; validating both games and saving checkpoint.")
         games=read_pair(pgn.read_bytes(),task)
         dump(folder/"accepted.json",dict(task=task,pgn_sha256=sha(pgn),games=games))
         dump(folder/"attempt-status.json",dict(status="accepted",elapsed_seconds=time.monotonic()-start))
@@ -360,7 +434,9 @@ def archive(folder,status):
 def run(a,plan):
     folder=a.out
     status=dict(status="error",accepted_plan=False)
+    log("Acquiring shared Arena lock...")
     with lab_lock():
+        log("Arena lock acquired.")
         try:
             folder.mkdir(parents=True,exist_ok=True)
             mp=folder/"plan.json"
@@ -392,6 +468,7 @@ def run(a,plan):
                     raise ValueError("prior failed/pending pair "+str(k)+"; inspect before --retry-pair")
                 # Recheck all assets used for this pair immediately before play.
                 base=plan["inputs"]
+                log(f"Preparing pair {len(done)+1}/{TOTAL}: {task['variant']} opening {task['round']}/{PAIRS}; rechecking assets")
                 for entry in (base["binaries"][task["variant"]],base["binaries"][BASELINE],
                               base["net"],base["fastchess"]):
                     if sha(Path(entry["path"]))!=entry["sha256"]:
@@ -426,7 +503,8 @@ def run(a,plan):
                     status.update(summary_current=False,summary_error=str(exc))
                     # Do not archive stale summaries as current evidence.
                     log("WARNING summary unavailable: "+str(exc))
-                archive(folder,status)
+                with heartbeat("Writing cumulative ZIP archive"):
+                    archive(folder,status)
     if status["status"]!="complete":
         log("Resume with same frozen command. Remove STOP only when ready to resume.")
 
@@ -450,13 +528,19 @@ def main():
     a.out=a.out.resolve()
     outside(a.out,ROOT)
     outside(a.out,a.builds)
+    log(f"Output: {a.out} | max {a.batch_pairs} pairs this batch | 2 concurrent games")
     base=inputs(a)
     mp=a.out/"plan.json"
-    plan=load(mp) if mp.exists() else freeze(a,base)
+    if mp.exists():
+        log("STARTUP 3/3 | loading previously frozen opening cohort")
+        plan=load(mp)
+    else:
+        plan=freeze(a,base)
     if plan["inputs"]!=base:
         raise ValueError("frozen settings changed; use original checkout and assets or new output")
     validate_plan(plan)
-    done=scan(a.out,plan)
+    with heartbeat("Checking accepted pair checkpoints"):
+        done=scan(a.out,plan)
     log(f"QUANTUM FOUR | 4 variants x 40 games | {TC} | maximum 2 concurrent games")
     log(f"Opening roots excluded: {plan['excluded_roots']} | output: {a.out}")
     scoreboard(summarize(done))
