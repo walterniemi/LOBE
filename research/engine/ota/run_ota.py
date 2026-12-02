@@ -123,6 +123,14 @@ def archive_inputs(a):
                               old=old, pgn=pgn, review_raw=z.read(prefix+"review.json"),
                               job_raw=z.read(prefix+"job.json"), status_raw=z.read(prefix+"status.json")))
         require(len({g["job"]["move_sequence_sha256"] for g in games})==8, "duplicate game sequence")
+        gm = {g["id"]:g for g in games}
+        for cid,gid,ply,choices in CORE:
+            g = gm[gid]
+            require(1 <= ply < g["count"], cid+": invalid played ply")
+            b = g["boards"][ply-1]
+            require(all(chess.Move.from_uci(u) in b.legal_moves for u in choices),
+                    cid+": illegal candidate at frozen root")
+            require(g["data"]["moves"][ply-1]["uci"] in choices, cid+": historical move absent")
         return plan, games
 
 def validate_assets(a, stage1):
