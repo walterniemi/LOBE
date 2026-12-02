@@ -31,6 +31,19 @@
 #include "nnue_feature_transformer.h"  // IWYU pragma: keep
 #include "simd.h"
 
+#if defined(LOBE_RFC_ECON) && !defined(LOBE_RFC_LIVE)
+    #error "LOBE_RFC_ECON requires LOBE_RFC_LIVE"
+#endif
+#if defined(LOBE_RFC_ECON) && (!defined(LOBE_RFC_BYPASS) || defined(LOBE_RFC_FAST))
+    #error "Economic candidates require an explicit bypass threshold and the general sort control"
+#endif
+#if defined(LOBE_RFC_MEMO) && !defined(LOBE_RFC_ECON)
+    #error "LOBE_RFC_MEMO requires LOBE_RFC_ECON"
+#endif
+#if defined(LOBE_RFC_MEMO) && LOBE_RFC_BYPASS != 4
+    #error "MEMO uses threshold four for the matched E4 comparison"
+#endif
+
 #if defined(LOBE_RFC_LIVE)
     #include <cstdlib>
     #include <cstdio>
@@ -938,31 +951,55 @@ void update_accumulator_refresh_cache(Color                     perspective,
     auto& rel = cache.rfcLive[2 * unsigned(perspective) + ((unsigned(ksq) & 4U) != 0)];
     LobeRfc::LiveSnapshot snapshot;
     ThreatFeatureSet::IndexList relRemoved, relAdded;
+#ifndef LOBE_RFC_ECON
 #ifdef LOBE_RFC_FAST
     constexpr bool fast = true;
 #else
     constexpr bool fast = false;
 #endif
-    const bool usable = snapshot.assign<fast>(active);
+#endif
     const bool wasValid = rel.valid;
+#ifdef LOBE_RFC_ECON
+#ifdef LOBE_RFC_MEMO
+    constexpr bool memo = true;
+#else
+    constexpr bool memo = false;
+#endif
+    const auto economicPath = LobeRfc::economic_plan<LOBE_RFC_BYPASS, memo>(
+        wasValid, rel.snapshot, active, snapshot, relRemoved, relAdded);
+    const bool bypass = economicPath == LobeRfc::EconomicPath::Bypass;
+    const bool usable = LobeRfc::uses_cache(economicPath);
+    const bool rebuild = economicPath == LobeRfc::EconomicPath::Rebuild;
+    const bool changed = economicPath != LobeRfc::EconomicPath::Zero;
+#else
+    constexpr bool bypass = false;
+    const bool usable = snapshot.assign<fast>(active);
     const auto path = usable ? LobeRfc::plan<fast>(wasValid, rel.snapshot, snapshot, relRemoved, relAdded)
                              : LobeRfc::Path::Rebuild;
     const bool rebuild = path == LobeRfc::Path::Rebuild;
     const bool changed = path != LobeRfc::Path::Zero;
+#endif
     if (usable && rebuild) {
         rel.accumulation.fill(0);
         rel.psqt.fill(0);
     }
 #ifdef LOBE_RFC_VERIFY
     auto& audit = cache.rfcAudit;
-    if (!usable) ++audit.fallback;
+    if (bypass) {
+        ++audit.bypass;
+        audit.retained += wasValid;
+        audit.bypassVectors += active.size();
+    } else if (!usable) ++audit.fallback;
     else if (rebuild) ++audit.rebuild;
     else if (changed) ++audit.delta;
     else ++audit.zero;
     audit.originalVectors += active.size();
     audit.appliedVectors += !usable || rebuild ? active.size() : relRemoved.size() + relAdded.size();
     ++audit.activeHistogram[active.size()];
+    // MEMO does not calculate a multiset delta on misses.
+#ifndef LOBE_RFC_MEMO
     if (usable && wasValid) ++audit.deltaHistogram[relRemoved.size() + relAdded.size()];
+#endif
     alignas(CacheLineSize) std::array<i16, L1> expectedAcc;
     alignas(CacheLineSize) std::array<i32, PSQTBuckets> expectedPsqt;
 #endif
@@ -1043,7 +1080,8 @@ void update_accumulator_refresh_cache(Color                     perspective,
     }
 #ifdef LOBE_RFC_LIVE
     if (usable && changed) rel.snapshot = snapshot;
-    rel.valid = usable;
+    // A bypass must not destroy a valuable, mutually consistent cached snapshot/sum.
+    if (!bypass) rel.valid = usable;
 #ifdef LOBE_RFC_VERIFY
     for (std::size_t i = 0; i < expectedAcc.size(); ++i)
         if (expectedAcc[i] != accumulator.accumulation[perspective][i]) {

@@ -35,6 +35,9 @@
 #endif
 #ifdef LOBE_RFC_LIVE
     #include "lobe_rfc_live.h"
+    #ifdef LOBE_RFC_ECON
+        #include "lobe_rfc_econ.h"
+    #endif
     #ifdef LOBE_RFC_VERIFY
         #include <cstdio>
     #endif
@@ -116,13 +119,14 @@ struct AccumulatorCaches {
 #ifdef LOBE_RFC_VERIFY
     struct RfcAudit {
         unsigned long long zero = 0, delta = 0, rebuild = 0, fallback = 0, checked = 0;
+        unsigned long long bypass = 0, retained = 0, bypassVectors = 0;
         unsigned long long originalVectors = 0, appliedVectors = 0;
         std::array<unsigned long long, 257> activeHistogram{};
         std::array<unsigned long long, 513> deltaHistogram{};
         ~RfcAudit() {
-            if (!(zero + delta + rebuild + fallback)) return;
-            std::fprintf(stderr, "LOBE_RFC_VERIFY zero=%llu delta=%llu rebuild=%llu fallback=%llu checked=%llu original_vectors=%llu applied_vectors=%llu\n",
-                         zero, delta, rebuild, fallback, checked, originalVectors, appliedVectors);
+            if (!(zero + delta + rebuild + fallback + bypass)) return;
+            std::fprintf(stderr, "LOBE_RFC_VERIFY zero=%llu delta=%llu rebuild=%llu fallback=%llu checked=%llu original_vectors=%llu applied_vectors=%llu bypass=%llu retained=%llu bypass_vectors=%llu\n",
+                         zero, delta, rebuild, fallback, checked, originalVectors, appliedVectors, bypass, retained, bypassVectors);
             for (std::size_t i = 0; i < activeHistogram.size(); ++i)
                 if (activeHistogram[i]) std::fprintf(stderr, "LOBE_RFC_ACTIVE %zu %llu\n", i, activeHistogram[i]);
             for (std::size_t i = 0; i < deltaHistogram.size(); ++i)

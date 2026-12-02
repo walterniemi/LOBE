@@ -1,0 +1,28 @@
+{
+  "experiment_id": "S016",
+  "increment": 3,
+  "gate": "standalone economic policy kernel",
+  "status": "passed",
+  "source_blobs": {
+    "engine/src/nnue/lobe_rfc_live.h": "f197c1820879619f971f48e6d0ac0ce8fd532ccd",
+    "engine/src/nnue/lobe_rfc_econ.h": "5b7f78af762dd114c524a4326b80e01ce87b39b1",
+    "experiments/S016-RFC/test_econ.cpp": "0fd6431358324b1f11cec06e433bdd3ee6a5d2b3"
+  },
+  "seed": 16036,
+  "policy_cases": 20000,
+  "commands": [
+    "g++ -std=c++17 -O2 -Wall -Wextra -Werror -pedantic test_econ.cpp -o test && ./test",
+    "g++ -std=c++17 -O1 -g -fsanitize=undefined -fno-sanitize-recover=all -Wall -Wextra -Werror test_econ.cpp -o test_ubsan && ./test_ubsan"
+  ],
+  "stdout": [
+    "threshold=0 memo=0 bypass=231 zero=685 delta=1250 rebuild=2834",
+    "threshold=4 memo=0 bypass=1155 zero=540 delta=1128 rebuild=2177",
+    "threshold=8 memo=0 bypass=2047 zero=407 delta=928 rebuild=1618",
+    "threshold=4 memo=1 bypass=1155 zero=540 delta=0 rebuild=3305",
+    "RFC ECON: 20000 stateful policy cases passed"
+  ],
+  "limitations": [
+    "Synthetic modular arithmetic and policy state only; native integration and runner not executed",
+    "No NPS claims"
+  ]
+}

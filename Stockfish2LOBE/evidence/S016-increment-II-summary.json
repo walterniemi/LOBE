@@ -1,0 +1,50 @@
+{
+  "experiment_id": "S016",
+  "increment": 2,
+  "source_commit": "5d1f9e81436012399c8b08b9fa299bb2d5a57967",
+  "archive_sha256": "d3bd5e713b774b6c15bcd72e350b1549ec698024d61b84b2532ca932bae70e6d",
+  "archive_integrity": "passed",
+  "archive_file_count": 43,
+  "arch": "native",
+  "summary_manifest": {
+    "D13": {
+      "median_nps": {
+        "OFF": 1299522,
+        "LIVE": 1281038,
+        "FAST": 1260354
+      }
+    },
+    "N100K": {
+      "median_nps": {
+        "OFF": 1256833,
+        "LIVE": 1239986,
+        "FAST": 1237170
+      }
+    }
+  },
+  "verify_raw_counters": {
+    "D13": {
+      "zero": 116795,
+      "delta": 73383,
+      "rebuild": 88086,
+      "fallback": 0,
+      "checked": 278264,
+      "original_vectors": 2162242,
+      "applied_vectors": 1104077
+    },
+    "N100K": {
+      "zero": 214737,
+      "delta": 156356,
+      "rebuild": 138855,
+      "fallback": 0,
+      "checked": 509948,
+      "original_vectors": 4865677,
+      "applied_vectors": 2379973
+    }
+  },
+  "decision": "withhold promotion; negative throughput screen; preserve as frozen comparator",
+  "limitations": [
+    "Manifest and raw VERIFY counters inspected; archive does not include executables or network",
+    "Only three timing repetitions per arm and workload"
+  ]
+}
