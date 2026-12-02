@@ -15,3 +15,5 @@ No milestones are marked experimentally passed. Existing research artifacts rema
 ## Dual-axis development
 
 See [architecture](DUAL_AXIS.md). S016 begins with an opt-in observation build; its isolated C++ multiset test passed locally, but the native Stockfish build and profile are pending. S017–S021 are registered specifications. Keep the original S000 source at commit 99cbdc174bba11581872255d325dc29d6fdb663b; no app integration or strength promotion.
+
+S016 Increment II: LIVE/FAST and exact VERIFY paths prepared; native compilation and parity pending. User-reported Increment I totals 788212 refreshes, 7027919 original vectors and 3484050 shadow minimum; raw archive not independently audited. Do not infer NPS gain from those counts.

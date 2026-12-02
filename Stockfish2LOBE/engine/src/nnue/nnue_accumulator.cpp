@@ -31,6 +31,19 @@
 #include "nnue_feature_transformer.h"  // IWYU pragma: keep
 #include "simd.h"
 
+#if defined(LOBE_RFC_LIVE)
+    #include <cstdlib>
+    #include <cstdio>
+    #if !defined(VECTOR) && !defined(USE_RVV)
+        #error "S016 live RFC requires a native wrapping SIMD accumulator"
+    #endif
+    #if defined(LOBE_RFC_PROFILE)
+        #error "Build live RFC and shadow profiling separately"
+    #endif
+#elif defined(LOBE_RFC_FAST) || defined(LOBE_RFC_VERIFY)
+    #error "LOBE_RFC_FAST and LOBE_RFC_VERIFY require LOBE_RFC_LIVE"
+#endif
+
 namespace Stockfish::Eval::NNUE {
 
 using namespace SIMD;
@@ -920,6 +933,41 @@ void update_accumulator_refresh_cache(Color                     perspective,
     ThreatFeatureSet::append_active_indices(perspective, pos, active);
     PairFeatureSet::append_active_indices(perspective, pos, active);
 
+#ifdef LOBE_RFC_LIVE
+    static_assert(FeatureTransformer::ThreatAndPpDimensions == 64368);
+    auto& rel = cache.rfcLive[2 * unsigned(perspective) + ((unsigned(ksq) & 4U) != 0)];
+    LobeRfc::LiveSnapshot snapshot;
+    ThreatFeatureSet::IndexList relRemoved, relAdded;
+#ifdef LOBE_RFC_FAST
+    constexpr bool fast = true;
+#else
+    constexpr bool fast = false;
+#endif
+    const bool usable = snapshot.assign<fast>(active);
+    const bool wasValid = rel.valid;
+    const auto path = usable ? LobeRfc::plan<fast>(wasValid, rel.snapshot, snapshot, relRemoved, relAdded)
+                             : LobeRfc::Path::Rebuild;
+    const bool rebuild = path == LobeRfc::Path::Rebuild;
+    const bool changed = path != LobeRfc::Path::Zero;
+    if (usable && rebuild) {
+        rel.accumulation.fill(0);
+        rel.psqt.fill(0);
+    }
+#ifdef LOBE_RFC_VERIFY
+    auto& audit = cache.rfcAudit;
+    if (!usable) ++audit.fallback;
+    else if (rebuild) ++audit.rebuild;
+    else if (changed) ++audit.delta;
+    else ++audit.zero;
+    audit.originalVectors += active.size();
+    audit.appliedVectors += !usable || rebuild ? active.size() : relRemoved.size() + relAdded.size();
+    ++audit.activeHistogram[active.size()];
+    if (usable && wasValid) ++audit.deltaHistogram[relRemoved.size() + relAdded.size()];
+    alignas(CacheLineSize) std::array<i16, L1> expectedAcc;
+    alignas(CacheLineSize) std::array<i32, PSQTBuckets> expectedPsqt;
+#endif
+#endif
+
     accumulator.computed[perspective] = true;
 
     Tile     acc;
@@ -934,7 +982,27 @@ void update_accumulator_refresh_cache(Color                     perspective,
 
         store_tile(j, &entry.accumulation[0], acc);
 
+#ifdef LOBE_RFC_LIVE
+#ifdef LOBE_RFC_VERIFY
+        store_tile(j, expectedAcc.data(), apply_threat_features<+1>(j, acc, active, featureTransformer));
+#endif
+        if (usable) {
+            if (changed) {
+                Tile relational = load_tile(j, rel.accumulation.data());
+                if (rebuild)
+                    relational = apply_threat_features<+1>(j, relational, active, featureTransformer);
+                else {
+                    relational = apply_threat_features<-1>(j, relational, relRemoved, featureTransformer);
+                    relational = apply_threat_features<+1>(j, relational, relAdded, featureTransformer);
+                }
+                store_tile(j, rel.accumulation.data(), relational);
+            }
+            acc = apply<+1>(j, acc, rel.accumulation.data());
+        } else
+            acc = apply_threat_features<+1>(j, acc, active, featureTransformer);
+#else
         acc = apply_threat_features<+1>(j, acc, active, featureTransformer);
+#endif
 
         store_tile(j, accumulator.accumulation[perspective].data(), acc);
     }
@@ -948,10 +1016,50 @@ void update_accumulator_refresh_cache(Color                     perspective,
 
         store_psqt(j, entry.psqtAccumulation.data(), psqt);
 
+#ifdef LOBE_RFC_LIVE
+        const auto* rw = featureTransformer.threatAndPpPsqtWeights.data();
+#ifdef LOBE_RFC_VERIFY
+        store_psqt(j, expectedPsqt.data(), apply_psqt<+1>(j, psqt, active, rw));
+#endif
+        if (usable) {
+            if (changed) {
+                PsqtTile relational = load_psqt(j, rel.psqt.data());
+                if (rebuild)
+                    relational = apply_psqt<+1>(j, relational, active, rw);
+                else {
+                    relational = apply_psqt<-1>(j, relational, relRemoved, rw);
+                    relational = apply_psqt<+1>(j, relational, relAdded, rw);
+                }
+                store_psqt(j, rel.psqt.data(), relational);
+            }
+            psqt = apply<+1>(j, psqt, rel.psqt.data());
+        } else
+            psqt = apply_psqt<+1>(j, psqt, active, rw);
+#else
         psqt = apply_psqt<+1>(j, psqt, active, featureTransformer.threatAndPpPsqtWeights.data());
+#endif
 
         store_psqt(j, accumulator.psqtAccumulation[perspective].data(), psqt);
     }
+#ifdef LOBE_RFC_LIVE
+    if (usable && changed) rel.snapshot = snapshot;
+    rel.valid = usable;
+#ifdef LOBE_RFC_VERIFY
+    for (std::size_t i = 0; i < expectedAcc.size(); ++i)
+        if (expectedAcc[i] != accumulator.accumulation[perspective][i]) {
+            std::fprintf(stderr, "LOBE_RFC_MISMATCH accumulator perspective=%u square=%u lane=%zu expected=%d actual=%d\n",
+                         unsigned(perspective), unsigned(ksq), i, int(expectedAcc[i]), int(accumulator.accumulation[perspective][i]));
+            std::abort();
+        }
+    for (std::size_t i = 0; i < expectedPsqt.size(); ++i)
+        if (expectedPsqt[i] != accumulator.psqtAccumulation[perspective][i]) {
+            std::fprintf(stderr, "LOBE_RFC_MISMATCH psqt perspective=%u square=%u bucket=%zu expected=%d actual=%d\n",
+                         unsigned(perspective), unsigned(ksq), i, int(expectedPsqt[i]), int(accumulator.psqtAccumulation[perspective][i]));
+            std::abort();
+        }
+    ++audit.checked;
+#endif
+#endif
 #ifdef LOBE_RFC_PROFILE
     cache.rfcProfile.observe(unsigned(perspective), unsigned(ksq), active, rfcStart);
 #endif

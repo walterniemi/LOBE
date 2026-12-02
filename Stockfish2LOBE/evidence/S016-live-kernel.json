@@ -1,0 +1,24 @@
+{
+  "experiment_id": "S016",
+  "increment": 2,
+  "gate": "standalone live policy kernel",
+  "status": "passed",
+  "source_blobs": {
+    "engine/src/nnue/lobe_rfc_live.h": "f197c1820879619f971f48e6d0ac0ce8fd532ccd",
+    "experiments/S016-RFC/test_live.cpp": "20878f10c9c53b1c732a2464c2f17d35e272d4f6"
+  },
+  "compiler": "g++ C++17",
+  "commands": [
+    "g++ -std=c++17 -O2 -Wall -Wextra -Werror -pedantic test_live.cpp -o test_live && ./test_live",
+    "g++ -std=c++17 -O1 -g -fsanitize=undefined -Wall -Wextra -Werror test_live.cpp -o test_ubsan && ./test_ubsan"
+  ],
+  "seed": 16026,
+  "random_pairs": 4000,
+  "policy_cases": 8000,
+  "stdout": "RFC LIVE/FAST: 8000 randomized policy cases plus edge cases passed",
+  "limitations": [
+    "Synthetic integer modular sums and multiset plans only",
+    "Native Stockfish integration, SIMD parity, runner and performance not executed here",
+    "Increment I raw logs not available; reported numbers not independently audited"
+  ]
+}

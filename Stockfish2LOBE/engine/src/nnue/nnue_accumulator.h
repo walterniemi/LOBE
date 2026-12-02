@@ -33,6 +33,12 @@
 #ifdef LOBE_RFC_PROFILE
     #include "lobe_rfc.h"
 #endif
+#ifdef LOBE_RFC_LIVE
+    #include "lobe_rfc_live.h"
+    #ifdef LOBE_RFC_VERIFY
+        #include <cstdio>
+    #endif
+#endif
 
 namespace Stockfish {
 class Position;
@@ -85,6 +91,9 @@ struct AccumulatorCaches {
 #ifdef LOBE_RFC_PROFILE
         rfcProfile.invalidate();
 #endif
+#ifdef LOBE_RFC_LIVE
+        for (auto& slot : rfcLive) slot.valid = false;
+#endif
         for (auto& entries1D : entries)
             for (auto& entry : entries1D)
                 entry.clear(network.featureTransformer.biases);
@@ -95,6 +104,32 @@ struct AccumulatorCaches {
     std::array<std::array<Entry, COLOR_NB>, SQUARE_NB> entries;
 #ifdef LOBE_RFC_PROFILE
     LobeRfc::Profile rfcProfile;
+#endif
+#ifdef LOBE_RFC_LIVE
+    struct alignas(CacheLineSize) RelationalEntry {
+        alignas(CacheLineSize) std::array<i16, L1> accumulation{};
+        alignas(CacheLineSize) std::array<i32, PSQTBuckets> psqt{};
+        LobeRfc::LiveSnapshot snapshot;
+        bool valid = false;
+    };
+    std::array<RelationalEntry, 4> rfcLive;
+#ifdef LOBE_RFC_VERIFY
+    struct RfcAudit {
+        unsigned long long zero = 0, delta = 0, rebuild = 0, fallback = 0, checked = 0;
+        unsigned long long originalVectors = 0, appliedVectors = 0;
+        std::array<unsigned long long, 257> activeHistogram{};
+        std::array<unsigned long long, 513> deltaHistogram{};
+        ~RfcAudit() {
+            if (!(zero + delta + rebuild + fallback)) return;
+            std::fprintf(stderr, "LOBE_RFC_VERIFY zero=%llu delta=%llu rebuild=%llu fallback=%llu checked=%llu original_vectors=%llu applied_vectors=%llu\n",
+                         zero, delta, rebuild, fallback, checked, originalVectors, appliedVectors);
+            for (std::size_t i = 0; i < activeHistogram.size(); ++i)
+                if (activeHistogram[i]) std::fprintf(stderr, "LOBE_RFC_ACTIVE %zu %llu\n", i, activeHistogram[i]);
+            for (std::size_t i = 0; i < deltaHistogram.size(); ++i)
+                if (deltaHistogram[i]) std::fprintf(stderr, "LOBE_RFC_DELTA %zu %llu\n", i, deltaHistogram[i]);
+        }
+    } rfcAudit;
+#endif
 #endif
 };
 
