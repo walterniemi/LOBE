@@ -51,3 +51,52 @@ Standalone GCC C++17 policy test (-O2 -Wall -Wextra -Werror
 rank/feature combinations, including neutral, risk-overrides-support,
 zero, and maximum cases. Native Windows compile and smoke remain
 pending. No review backlog required for building.
+
+## 60-game one-on-one match
+
+The separate match runner uses the exact Stockfish19 binary, build plan
+and validation receipt from the completed Magnitude III archive; no
+baseline rebuild. It also requires the exact Generation III plan to
+exclude its 20 roots. All assets must remain at their original locations
+(or override --builds / --stock-builds where supported). The full network,
+compiler/architecture, candidate patch, both executables and reviewer
+provenance are checked. New 30 reversed-color opening pairs, 60 games
+total, 10+0.1, Threads=1, Hash=32 MiB, no tablebases. Six concurrent
+games, four concurrent independent D15/D20 reviews. Review completion
+does not determine match score.
+
+From LOBE-finale (after the one-entrant build):
+
+    py -3 -m unittest discover -s engines/magnitude/finale -p test_protocol.py
+    $game = "0,1,2,3,4,5"
+    $review = "8,9,10,11"
+    py -3 -u engines/magnitude/finale/probe_resources.py --game-cpus $game --review-cpus $review --run
+    py -3 -u engines/magnitude/finale/run_finale.py --game-cpus $game --review-cpus $review --run
+
+CPU indices follow the earlier successful 8+4 assignment with two game
+CPUs omitted; adjust if actual topology/availability differs. A fresh
+6+4 fixed-node contention probe is required. If measured throughput
+falls below 90%, investigate placement before explicitly opting in
+with --accept-contention. Reuse the existing probe on resume. Probe
+roots excluded; exact-root exclusions do not establish independent
+opening lineages. --chess-js overrides the existing LobbyChess assets.
+
+Default gameplay admission deadline 3600 seconds (soft; in-flight
+games finish). All games use independent immutable acceptance receipts
+and legal replay. When games finish, the runner automatically writes
+its own review STOP marker: no new reviews, ongoing workers checkpoint
+after the current search and classification, then archive. Ctrl+C or
+a study STOP likewise drains active games and checkpoints reviews.
+No automatic review tail. A new run resumes existing games, clearing
+only the runner's own automatic review marker under lock when needed.
+If the user created the study STOP, remove it after the previous run
+has exited and only when ready to resume. Failed game attempts require
+inspection and explicit --retry-failed-games. Optional review-only:
+add --review-only --batch-seconds 240 --run; no competitive games.
+Existing manual review STOP is never automatically removed.
+
+Output ../LOBE-Arena/relay-bastion-study-v1 and timestamped cumulative
+ZIP beside it. Pair-level bootstrap intervals are exploratory.
+Pure 60-game scheduling, 6+4 placement, probe and stop-policy tests
+passed. Full Windows/Fastchess/Node integration remains unexecuted
+for this new runner. No match has been launched remotely.
