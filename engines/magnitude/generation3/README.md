@@ -43,16 +43,43 @@ can build one at a time with identical frozen flags; resume without
 All seven validated configurations exported in engines.json; it is a
 registry, not a GUI-specific import. No matches auto-launch.
 
-## Competition
+## Competition — 240 games, eight game slots + four reviewers
 
-40 games per challenger, 20 shared fresh reversed opening pairs,
-10+0.1, Threads=1, Hash=32 MiB, same full NNUE, no tablebases.
-Eight game slots and four independent reviewers desired; only use
-simultaneous review after a matching throughput/affinity preflight.
-Separate output and fresh cohort from Magnitude II. Existing tournament
-infrastructure can consume the validated executable paths. Do not run
-the four-variant Forge runner unmodified: it expects different networks.
-No new match runner is implied by the build registry.
+After all seven native builds validate, run the pure protocol tests:
+
+    py -3 -m unittest discover -s engines/magnitude/generation3 -p test_protocol.py
+
+Choose 8+4 disjoint allowed logical CPUs, preferably separate physical cores.
+The example below is illustrative; adjust to your actual CPU topology:
+
+    $game = "0,1,2,3,4,5,6,7"
+    $review = "8,9,10,11"
+    py -3 -u engines/magnitude/generation3/probe_resources.py --game-cpus $game --review-cpus $review --run
+    py -3 -u engines/magnitude/generation3/run_six.py --game-cpus $game --review-cpus $review
+    py -3 -u engines/magnitude/generation3/run_six.py --game-cpus $game --review-cpus $review --run --batch-seconds 240
+
+The probe compares 8 isolated game searches with 8 game + 4 review
+searches using fixed nodes, measures actual throughput, and records the
+CPU masks, environment, network and referee hashes. Below 90% isolated
+throughput, investigate placement or explicitly accept contention with
+--accept-contention. No proof of physical/thermal isolation.
+The probe roots are excluded from the tournament. Fresh 20 shared roots,
+reversed colors, 40 games per challenger, 10+0.1, one thread,
+32 MiB hash, same full NNUE, no tablebases. Four review workers use the
+existing stock D15/D20 LobbyChess analysis. Requires existing
+Fastchess, Python chess, Node.js and LobbyChess JS assets; --chess-js
+overrides path. Preview does not launch games. --run is explicit.
+240-second admission deadline is soft; in-flight games can finish later.
+Run the same command to resume; --review-only --run drains review backlog.
+STOP prevents new admissions; after exit remove only that study's STOP
+when intentionally resuming. Inspect failed attempts before
+--retry-failed-games. No automatic retries. Separate study
+../LOBE-Arena/magnitude-gen3-study-v1, cumulative ZIP next to study.
+No requirement for a completed Quantum study. Exact historical-root
+exclusions do not prove independence of opening lineages.
+Runner and probe adapt pinned infrastructure, not opponent policies.
+Pure scheduler/placement tests passed locally; native Windows integration
+and actual Fastchess color/affinity behavior remain unverified.
 
 ## Verification
 

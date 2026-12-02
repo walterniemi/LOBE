@@ -18,6 +18,7 @@ B.HERE=HERE
 B.CONFIG=json.loads((HERE/'variants.json').read_text(encoding='utf-8'))
 B.VARIANTS=tuple(v['id'] for v in B.CONFIG['variants'])
 B.ALL=(B.BASELINE,*B.VARIANTS)
+B.DEFAULT_BUILD=ARENA/'forge-magnitude-gen3-build'
 
 def preflight():
     if B.CONFIG['upstream']!=B.PIN or len(set(B.VARIANTS))!=6:
