@@ -1,0 +1,56 @@
+{
+  "schema": "qrel-generation2-v1",
+  "upstream": "edb0d9db6731067ec50ce619ff372b463bc4dd5d",
+  "variants": [
+    {
+      "id": "QREL-1",
+      "patch": "../native/QREL-1.patch",
+      "file": "src/movepick.cpp",
+      "extra": [
+        "src/lobe_native_policy.h"
+      ],
+      "mechanism": "Unchanged lineage control"
+    },
+    {
+      "id": "QREL-GEOMETRY",
+      "patch": "QREL-GEOMETRY.patch",
+      "file": "src/movepick.cpp",
+      "extra": [
+        "src/lobe_native_policy.h",
+        "src/lobe_qrel_gen2.h"
+      ],
+      "mechanism": "Sparse pawn/bishop/rook geometry; exact original knight block"
+    },
+    {
+      "id": "QREL-COHERENCE",
+      "patch": "QREL-COHERENCE.patch",
+      "file": "src/movepick.cpp",
+      "extra": [
+        "src/lobe_native_policy.h",
+        "src/lobe_qrel_gen2.h"
+      ],
+      "mechanism": "Knight/bishop high-target overlap delta plus conditional SEE risk cancellation"
+    },
+    {
+      "id": "QREL-FLOW",
+      "patch": "QREL-FLOW.patch",
+      "file": "src/movepick.cpp",
+      "extra": [
+        "src/lobe_native_policy.h",
+        "src/lobe_qrel_gen2.h",
+        "src/search.cpp"
+      ],
+      "mechanism": "Original knight relation and cheap history disagreement; one real LMR ply relief/node"
+    },
+    {
+      "id": "QREL-FUSION",
+      "patch": "QREL-FUSION.patch",
+      "file": "src/movepick.cpp",
+      "extra": [
+        "src/lobe_native_policy.h",
+        "src/search.cpp"
+      ],
+      "mechanism": "Exact QREL-1 and QWINDOW-1 patches combined"
+    }
+  ]
+}
