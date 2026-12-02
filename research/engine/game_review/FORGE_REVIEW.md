@@ -7,9 +7,9 @@ referee, D15 MultiPV2 and D20 Great checks through shared review workers.
 Existing pair PGN and acceptance checks reused; game index preserved in
 each job. No edits to original tournament or NNUE files. Six reviewers
 by default, one thread each. Offline only: stop all chess workloads
-before running. Six workers operate in waves; each batch is resumable
+before running. Six workers refill independently; each batch is resumable
 and the soft deadline is checked between searches. Ctrl+C writes STOP;
-remove it before resuming. Requires Python chess, Node.js, original
+use --resume-stop to clear it under the Arena lock. Requires Python chess, Node.js, original
 Stockfish19 executable and full network, and LobbyChess JS dependencies.
 
 From LOBE-SANI-ARENA checkout:
@@ -56,3 +56,27 @@ losses, balance colors within each result class, and omit time forfeits.
 Increase --review-per-variant only intentionally. Existing historical
 reviews are preserved. --resume-dashboard-upgrade allows the runner-only
 budget change without changing the frozen referee session.
+
+## Direct PowerShell only — no batch launcher
+Use a detached checkout of the verified Arena revision. Never merge unrelated
+histories, force-reset, or overwrite another worktree. Stop active jobs first.
+From the checkout, gameplay is the first task:
+
+    py -3 -u research/engine/experiments/N004/run_forge_tournament.py --resume-only --workers 6 --resume-scheduler-upgrade
+    py -3 -u research/engine/experiments/N004/run_forge_tournament.py --run --resume-only --workers 6 --resume-scheduler-upgrade --resume-stop
+
+The first command is read-only. --resume-only refuses to create a new opening
+cohort. The second resumes the existing tournament with six game slots.
+No offline review starts automatically. The match dashboard remains default.
+Optional --live-uci enables experimental move/score/clock logging, potentially
+changing timing; omit for the same timing conditions as the default run.
+
+After gameplay ends, review only when explicitly requested:
+
+    py -3 -u research/engine/game_review/review_forge.py --review-per-variant 4
+    py -3 -u research/engine/game_review/review_forge.py --run --workers 6 --batch-seconds 240 --review-per-variant 4 --resume-dashboard-upgrade --resume-stop
+
+Review defaults resolve the pinned referee from an existing session or the
+original checkout, never require a rebuild. Existing manifests are retained.
+The cap is explicit and review slots refill independently. Four new scheduler
+unit tests passed; Windows integration has not been executed here.
