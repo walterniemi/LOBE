@@ -18,6 +18,7 @@ from pathlib import Path
 import platform
 import random
 import re
+import signal
 import subprocess
 import sys
 import threading
@@ -47,6 +48,7 @@ DEFAULT_FORGE=ARENA/"n004-forge/20261202T014621276005Z"
 DEFAULT_EXE=Path(r"C:\Users\walte\chessprogram\LOBE\research\engine\results\n002-builds\18959cbb45ac9989-20261201T160951701417Z\src\stockfish.exe")
 sys.path.insert(0,str(R/"experiments/E020"))
 from run_magnitude import parse_opening_root,exclusions,key,BOOK_SHA
+from forge_scheduler import schedule
 
 def sha(path):
     h=hashlib.sha256()
@@ -207,7 +209,7 @@ def inputs(a):
             nets[name]=entry
             log("  VERIFIED "+name+" | "+entry["sha256"][:12])
     head=git(ROOT,"rev-parse","HEAD").decode().strip()
-    paths=[Path(__file__).resolve(),R/"experiments/E020/run_magnitude.py"]
+    paths=[Path(__file__).resolve(),HERE/"forge_scheduler.py",R/"experiments/E020/run_magnitude.py"]
     with heartbeat("STARTUP 2/3 | hashing opening book and Fastchess"):
         book=identity(a.book,BOOK_SHA)
         fast=identity(a.fastchess)
@@ -227,11 +229,9 @@ def freeze(a,base):
         raise ValueError("required prior E001 and Magnitude PGNs missing")
     if any(not p.is_file() for p in a.exclude_pgn):
         raise ValueError("explicit exclusion PGN missing")
-    candidates=[*required,*ARENA.glob("*.pgn"),*(R/"evidence").rglob("*.pgn"),
-                *(R/"results").glob("*/games.pgn"),
-                *ARENA.glob("quantum-match-*/games.pgn"),
+    candidates=[*required,*ARENA.glob("E0*.pgn"),*(R/"evidence").rglob("*.pgn"),
+                *(R/"results").glob("e0*/games.pgn"),*(R/"results").glob("magnitude-*/games.pgn"),
                 *ARENA.glob("forge-tournament-*/variants/*/games.pgn"),
-                *ARENA.glob("quantum-four-*/variants/*/games.pgn"),
                 *ARENA.glob("forge-tournament-*/pairs/*/*/games.pgn"),*a.exclude_pgn]
     # Only parse complete/partial PGNs that exist, not software test fixtures.
     old=sorted({p.resolve() for p in candidates if p.is_file()})
@@ -394,8 +394,9 @@ def command(base,task,epd,pgn):
     return cmd
 
 
-def play(folder,base,task):
+def play(folder,base,task,execution):
     folder.mkdir(parents=True,exist_ok=False)
+    dump(folder/"execution.json",execution)
     epd=folder/"opening.epd"
     epd.write_text(task["opening"]+"\n",encoding="utf-8")
     pgn=folder/"games.pgn"
@@ -417,12 +418,13 @@ def play(folder,base,task):
     try:
         with heartbeat(f"LIVE {task['variant']} opening {task['round']}/{PAIRS}",detail), (folder/"fastchess.log").open("x",encoding="utf-8") as f:
             proc=subprocess.Popen(cmd,cwd=ARENA,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,
-                                  text=True,encoding="utf-8",errors="replace")
+                                  text=True,encoding="utf-8",errors="replace",
+                                  creationflags=subprocess.CREATE_NEW_PROCESS_GROUP)
             timer=threading.Timer(PAIR_WATCHDOG,stop)
             timer.start()
             try:
                 for line in proc.stdout:
-                    print(line,end="",flush=True)
+                    log(f"[{task['variant']} R{task['round']:02d}] {line.rstrip()}")
                     f.write(line);f.flush()
                 rc=proc.wait()
             except BaseException:
@@ -439,6 +441,7 @@ def play(folder,base,task):
             log(f"  GAME | {task['variant']} as {'White' if game['white'] else 'Black'} | {game['result']} | {game['plies']} plies | {game['cause']}")
         dump(folder/"accepted.json",dict(task=task,pgn_sha256=sha(pgn),games=games))
         dump(folder/"attempt-status.json",dict(status="accepted",elapsed_seconds=time.monotonic()-start))
+        return games
     except BaseException as exc:
         dump(folder/"attempt-status.json",dict(status="failed",error_type=type(exc).__name__,
                                              error=str(exc),elapsed_seconds=time.monotonic()-start))
@@ -471,7 +474,14 @@ def summarize(done,folder=None):
         pent=[0]*5
         for _,p in pairs:
             pent[round(2*sum(g["points"] for g in p))]+=1
-        record=dict(games=len(games),target_games=2*PAIRS,pairs=len(pairs),
+        # Legacy receipts predate the six-game scheduler and ran at two slots.
+        by_slots={}
+        for i,pair in pairs:
+            ep=done[i,v][0]/"execution.json"
+            slots=str(load(ep)["workers"]) if ep.is_file() else "2"
+            x=by_slots.setdefault(slots,dict(games=0,points=0.0))
+            x["games"]+=2; x["points"]+=sum(g["points"] for g in pair)
+        record=dict(games_by_scheduler_slots=by_slots,games=len(games),target_games=2*PAIRS,pairs=len(pairs),
                     wins=c[1],draws=c[.5],losses=c[0],points=pts,score=rate,
                     descriptive_elo=elo(rate) if rate is not None else None,
                     pentanomial=pent,termination_counts=dict(causes),
@@ -511,7 +521,7 @@ def summarize(done,folder=None):
                 planned_games=2*TOTAL,completed_pairs=len(done),planned_pairs=TOTAL,
                 complete=len(done)==TOTAL,variants=out,
                 common_completed_openings=common,common_opening_score_differences=contrasts,
-                note="40 games/variant is exploratory, not a precise Elo or best-of-three confirmation.")
+                note="40 games/variant is exploratory. If scheduler slots changed, pooled results mix resource conditions; inspect games_by_scheduler_slots before comparing.")
 
 
 def scoreboard(report):
@@ -529,7 +539,8 @@ def archive(folder,status):
     bundle=folder.parent/("forge-tournament-"+stamp()+".zip")
     with zipfile.ZipFile(bundle,"x",compression=zipfile.ZIP_DEFLATED) as z:
         z.writestr("run-status.json",json.dumps(status,allow_nan=False))
-        paths=[folder/"plan.json",*sorted((folder/"pairs").rglob("*"))]
+        paths=[folder/"plan.json",*sorted((folder/"pairs").rglob("*")),
+               *sorted((folder/"sessions").glob("*.json"))]
         if status.get("summary_current"):
             paths += [folder/"summary.json",*sorted((folder/"variants").rglob("*"))]
         for p in paths:
@@ -538,7 +549,7 @@ def archive(folder,status):
     log("Upload: "+str(bundle))
 
 
-def run(a,plan):
+def run(a,plan,base):
     folder=a.out
     status=dict(status="error",accepted_plan=False)
     log("Acquiring shared Arena lock...")
@@ -557,38 +568,47 @@ def run(a,plan):
             status["accepted_plan"]=True
             done=scan(folder,plan)
             started=time.monotonic()
-            admitted=0
+            initial=len(done)
             scoreboard(summarize(done))
-            stop="batch_limit"
-            for task in plan["tasks"]:
-                k=(task["round"],task["variant"])
-                if k in done:
-                    continue
-                if (folder/"STOP").exists():
-                    stop="stop_file";break
-                if admitted>=a.batch_pairs:
-                    break
-                if admitted and a.batch_seconds and time.monotonic()-started>=a.batch_seconds:
-                    stop="soft_deadline";break
-                d=task_dir(folder,task)
-                if list(d.glob("attempt-*")) and not a.retry_pair:
-                    raise ValueError("prior failed/pending pair "+str(k)+"; inspect before --retry-pair")
-                # Recheck all assets used for this pair immediately before play.
-                base=plan["inputs"]
-                log(f"Preparing pair {len(done)+1}/{TOTAL}: {task['variant']} opening {task['round']}/{PAIRS}; rechecking assets")
-                for entry in (base["engine"],base["nets"][task["variant"]],base["nets"][BASELINE],base["fastchess"]):
-                    if sha(Path(entry["path"]))!=entry["sha256"]:
-                        raise ValueError("asset changed: "+entry["path"])
-                attempt=d/("attempt-"+stamp())
-                play(attempt,base,task)
-                done=scan(folder,plan)
-                admitted+=1
-                report=summarize(done,folder)
-                dump(folder/"summary.json",report)
-                scoreboard(report)
-            if len(done)==TOTAL:
-                stop="complete"
-            status.update(status=stop,pairs_completed_this_invocation=admitted)
+            session_id=stamp()
+            sessions=folder/"sessions"; sessions.mkdir(exist_ok=True)
+            execution=dict(session=session_id,workers=a.workers,pair_concurrency=2,
+                           source_commit=base["source_commit"],sources=base["sources"],
+                           legacy_plan_inputs=plan["inputs"]!=base,
+                           previously_accepted_pairs=initial)
+            dump(sessions/(session_id+".json"),execution)
+            pending=[t for t in plan["tasks"] if (t["round"],t["variant"]) not in done]
+            stop_event=threading.Event()
+            previous=signal.signal(signal.SIGINT,lambda *_:stop_event.set())
+            try:
+                def stopped():
+                    return stop_event.is_set() or (folder/"STOP").exists()
+                def start(task):
+                    k=(task["round"],task["variant"])
+                    d=task_dir(folder,task)
+                    if list(d.glob("attempt-*")) and not a.retry_pair:
+                        raise ValueError("prior failed/pending pair "+str(k)+"; inspect before --retry-pair")
+                    attempt=d/("attempt-"+stamp())
+                    log(f"Preparing {task['variant']} opening {task['round']}/{PAIRS} | {a.workers} total game slots")
+                    games=play(attempt,plan["inputs"],task,execution)
+                    return attempt,games
+                def accept(task,result):
+                    k=(task["round"],task["variant"])
+                    if k in done:raise ValueError("duplicate accepted pair")
+                    done[k]=result
+                    # Only the main thread writes aggregate reports. Pair workers
+                    # own disjoint folders; no repeated global replay per pair.
+                    report=summarize(done,folder)
+                    dump(folder/"summary.json",report)
+                    scoreboard(report)
+                log(f"Scheduler: {a.workers//2} independent pairs, {a.workers} simultaneous games. Ctrl+C/STOP drains active pairs.")
+                result=schedule(pending,start=start,accept=accept,stopped=stopped,
+                                max_pairs=a.batch_pairs,seconds=a.batch_seconds,workers=a.workers)
+            finally:
+                signal.signal(signal.SIGINT,previous)
+            stop="complete" if len(done)==TOTAL else result["reason"]
+            status.update(status=stop,pairs_completed_this_invocation=len(done)-initial,
+                          workers=a.workers,session=session_id,pairs_admitted=result["admitted"])
             log("Batch status: "+stop+f" | batch elapsed {time.monotonic()-started:.1f}s")
         except BaseException as exc:
             status.update(status="error",error_type=type(exc).__name__,error=str(exc))
@@ -626,6 +646,8 @@ def main():
     p.add_argument("--batch-pairs",type=int,choices=range(1,TOTAL+1),default=TOTAL)
     p.add_argument("--batch-seconds",type=int,default=0,help="soft admission deadline; zero means no batch time limit")
     p.add_argument("--retry-pair",action="store_true")
+    p.add_argument("--workers",type=int,choices=(2,4,6,8),default=6,help="total simultaneous games, two per opening pair")
+    p.add_argument("--resume-scheduler-upgrade",action="store_true",help="explicitly allow scheduler-only source migration, retaining original plan and receipts")
     p.add_argument("--run",action="store_true")
     a=p.parse_args()
     if sys.platform!="win32":
@@ -635,7 +657,7 @@ def main():
     a.out=a.out.resolve()
     outside(a.out,ROOT)
     outside(a.out,a.forge)
-    log(f"Output: {a.out} | max {a.batch_pairs} pairs this batch | 2 concurrent games")
+    log(f"Output: {a.out} | max {a.batch_pairs} pairs this batch | {a.workers} concurrent games")
     log(f"Forge: {a.forge} | engine: {a.engine}")
     base=inputs(a)
     mp=a.out/"plan.json"
@@ -645,18 +667,23 @@ def main():
     else:
         plan=freeze(a,base)
     if plan["inputs"]!=base:
-        raise ValueError("frozen settings changed; use original checkout and assets or new output")
+        # The frozen historical inputs and plan remain byte-for-byte unchanged.
+        # Only source provenance for this scheduler/runner may differ.
+        from forge_scheduler import compatible_inputs
+        if not a.resume_scheduler_upgrade or not compatible_inputs(plan["inputs"],base):
+            raise ValueError("frozen settings changed; --resume-scheduler-upgrade permits only scheduler source changes")
+        log("Explicit scheduler upgrade: retaining existing openings and accepted games; record new concurrency separately.")
     validate_plan(plan)
-    with heartbeat("Checking accepted pair checkpoints"):
-        done=scan(a.out,plan)
-    log(f"THE FORGE | 3 variants x 40 games | {TC} | maximum 2 concurrent games")
+    log(f"THE FORGE | 3 variants x 40 games | {TC} | maximum {a.workers} concurrent games")
     log(f"Opening roots excluded: {plan['excluded_roots']} | output: {a.out}")
-    scoreboard(summarize(done))
     log("STOP file: "+str(a.out/"STOP"))
     if not a.run:
+        with heartbeat("Checking accepted pair checkpoints"):
+            done=scan(a.out,plan)
+        scoreboard(summarize(done))
         log("Preview only; no writes, matches or D30 searches.")
         return
-    run(a,plan)
+    run(a,plan,base)
 
 
 if __name__=="__main__":

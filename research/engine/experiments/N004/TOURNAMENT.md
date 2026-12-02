@@ -1,45 +1,44 @@
-# THE FORGE — Tournament I
+# THE FORGE — Tournament I (six-slot scheduler)
+
 120 games: 40 each for VALUE, RANK, CORRECTIVE against original N0.
-Exactly the four networks in the 20261202T014621276005Z Forge export,
-with pinned hashes and a single identical frozen executable. No new
-training or teacher searches. The three challengers share the same 20
-opening positions, reversed colors. 10+0.1, one thread and 32 MiB hash
-per engine, two simultaneous games. No automatic promotion.
+Identical pinned engine, networks, 20 shared openings, reversed colors,
+10+0.1, one thread and 32 MiB per engine. Six simultaneous games by
+default: three independent two-game Fastchess processes, each playing
+one opening pair. --workers 2,4,6,8 sets total game slots, not threads.
 
-## Windows PowerShell, from LOBE-FORGE
-    py -3 -u research/engine/experiments/N004/run_forge_tournament.py
-    py -3 -u research/engine/experiments/N004/run_forge_tournament.py --run
+## Windows PowerShell from the existing LOBE-FORGE worktree
 
-First line is a read-only preview. The second runs all remaining pairs.
-Default paths match the supplied Forge export and existing Arena.
-If assets moved use --forge PATH --engine PATH --fastchess PATH --book PATH.
-Use --batch-pairs 4 --batch-seconds 240 for short resumable batches;
-deadline limits new pair admission, not running games. STOP file
-between pairs. --retry-pair only after inspecting failed attempt.
-Do not launch during another research workload.
+Stop the prior runner at a pair boundary using its STOP file, then wait
+until it exits before updating. Do not pull during live games.
 
-Live feedback: startup hashes, book scans, opening, Fastchess game
-output, ten-second heartbeats while waiting, per-game outcomes, pair
-progress, W/D/L, score, descriptive Elo, time forfeits, cumulative PGN
-and ZIP. No live graphical board or every-move guarantee from Fastchess.
-Archive emitted at batch end including failed attempts and accepted
-pair evidence. No estimated finish time. Resume same frozen command.
-Existing E001 and Magnitude PGNs are required to exclude historical
-roots; training root histories and candidate boards excluded. This does
-not prove opening-family independence. No D30 or validation matches.
+    git pull --ff-only origin research/forge-tournament
+    py -3 -m unittest discover -s research/engine/experiments/N004 -p test_forge_scheduler.py
+    py -3 -u research/engine/experiments/N004/run_forge_tournament.py --run --workers 6 --resume-scheduler-upgrade
 
-Adapted from the existing QUANTUM FOUR tournament runner, with per-engine
-EvalFile, pinned Forge hashes and 60 pairs. Source commit, executable,
-network, book, Fastchess and training bytes verified on startup. Windows
-Fastchess runtime has not been tested in this environment. 40 games per
-challenger are exploratory. No claim of playing-strength improvement
-until actual results. Do not change assets or source mid-study.
+Remove the STOP file only after the previous session has exited.
+If a previous pair was interrupted, inspect its attempt log and add
+--retry-pair only if retrying that unaccepted pair is appropriate.
 
-## Fast opening selection
-The runner counts raw lines in binary chunks, collects at most 2,048 seeded
-sample lines for the normal 20-opening run, then parses only until 20 unused,
-legal, nonterminal, distinct opening roots are selected. No full-book chess
-parsing or giant unique-root dictionary. Selection is uniform over raw lines,
-not unique roots. The full book hash is still checked. A frozen plan is reused
-on subsequent invocations. If a plan already exists from the older revision,
-retain its old checkout or use a new study directory; do not silently change it.
+The explicit scheduler migration retains the original plan and accepted
+receipts; only runner/scheduler source provenance may differ. All other
+frozen inputs (including the engine, NNUE, book, Fastchess, environment,
+time control and per-pair concurrency) must match. Old plan bytes are
+not rewritten. Sessions and attempts record scheduler slots. Reports
+separate scores by scheduler slots; pooled scores mix resource conditions,
+so use caution when comparing old two-slot and new six-slot outcomes.
+For a clean uniform-concurrency experiment, choose a fresh --out folder.
+
+Inputs verified once per invocation, not each pair. Do not mutate assets
+during the run. Cached opening cohort reused; new cohorts use seeded raw
+line sampling with only sampled chess positions parsed. New cohort
+exclusion searches are limited to our own historical archives.
+Checkpoints validated once at startup and final archive; each pair is
+validated on completion, with aggregate writes serialized in the main
+thread. Separate Fastchess logs and PGN files per attempt. Live console
+output is tagged by variant and round; no graphical board guarantee.
+Ctrl+C or STOP stops admission, drains in-flight pairs, and archives
+completed work. --batch-pairs limits admissions, --batch-seconds gives
+a soft admission deadline. No other engine workload should run concurrently.
+
+Native Windows Fastchess integration requires execution on the user's
+machine. No new training, teacher search, or promotion.
