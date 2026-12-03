@@ -1,0 +1,2967 @@
+{
+  "fen": "r4br1/2pk1q2/p2pbp2/4p3/PBP1P2p/3P1Q2/1PN3PP/R4RK1 w - - 1 12",
+  "qualified": true,
+  "status": "exact_depth",
+  "depth": 30,
+  "nodes": 11922001,
+  "pvs": [
+    {
+      "rank": 1,
+      "cp": 144,
+      "mate": null,
+      "score": "cp 144",
+      "uci": "b4d2",
+      "pv_uci": [
+        "b4d2",
+        "f7g6",
+        "f1f2",
+        "c7c5",
+        "b2b4",
+        "f8e7",
+        "f3e2",
+        "h4h3",
+        "g2g3",
+        "g8f8",
+        "b4c5",
+        "d6c5",
+        "a1b1",
+        "a8b8",
+        "e2f1",
+        "g6g8",
+        "c2e3",
+        "b8b1",
+        "f1b1",
+        "f8b8",
+        "b1d1",
+        "g8g6",
+        "a4a5",
+        "b8b7",
+        "d2c3",
+        "d7e8",
+        "g1f1",
+        "e7f8",
+        "e3f5",
+        "e8d7",
+        "g3g4"
+      ],
+      "pv_san": [
+        "Bd2",
+        "Qg6",
+        "Rf2",
+        "c5",
+        "b4",
+        "Be7",
+        "Qe2",
+        "h3",
+        "g3",
+        "Rgf8",
+        "bxc5",
+        "dxc5",
+        "Rb1",
+        "Rab8",
+        "Qf1",
+        "Qg8",
+        "Ne3",
+        "Rxb1",
+        "Qxb1",
+        "Rb8",
+        "Qd1",
+        "Qg6",
+        "a5",
+        "Rb7",
+        "Bc3",
+        "Ke8",
+        "Kf1",
+        "Bf8",
+        "Nf5",
+        "Kd7",
+        "g4"
+      ],
+      "depth": 30,
+      "nodes": 11922001,
+      "lowerbound": false,
+      "upperbound": false,
+      "seldepth": 60,
+      "nps": 558381,
+      "hashfull": 133,
+      "tbhits": 0,
+      "time": 21.351,
+      "wdl": [
+        891,
+        109,
+        0
+      ]
+    }
+  ],
+  "bestmove": "b4d2",
+  "trajectory": [
+    {
+      "rank": 1,
+      "cp": 110,
+      "mate": null,
+      "score": "cp 110",
+      "uci": "c2e3",
+      "pv_uci": [
+        "c2e3"
+      ],
+      "pv_san": [
+        "Ne3"
+      ],
+      "depth": 1,
+      "nodes": 42,
+      "lowerbound": false,
+      "upperbound": false,
+      "seldepth": 2,
+      "nps": 42000,
+      "hashfull": 0,
+      "tbhits": 0,
+      "time": 0.001,
+      "wdl": [
+        616,
+        384,
+        0
+      ]
+    },
+    {
+      "rank": 1,
+      "cp": 108,
+      "mate": null,
+      "score": "cp 108",
+      "uci": "c2e3",
+      "pv_uci": [
+        "c2e3",
+        "h4h3"
+      ],
+      "pv_san": [
+        "Ne3",
+        "h3"
+      ],
+      "depth": 2,
+      "nodes": 95,
+      "lowerbound": false,
+      "upperbound": false,
+      "seldepth": 3,
+      "nps": 95000,
+      "hashfull": 0,
+      "tbhits": 0,
+      "time": 0.001,
+      "wdl": [
+        597,
+        403,
+        0
+      ]
+    },
+    {
+      "rank": 1,
+      "cp": 118,
+      "mate": null,
+      "score": "cp 118",
+      "uci": "c2e3",
+      "pv_uci": [
+        "c2e3",
+        "h4h3"
+      ],
+      "pv_san": [
+        "Ne3",
+        "h3"
+      ],
+      "depth": 3,
+      "nodes": 152,
+      "lowerbound": false,
+      "upperbound": false,
+      "seldepth": 4,
+      "nps": 152000,
+      "hashfull": 0,
+      "tbhits": 0,
+      "time": 0.001,
+      "wdl": [
+        708,
+        292,
+        0
+      ]
+    },
+    {
+      "rank": 1,
+      "cp": 50,
+      "mate": null,
+      "score": "cp 50",
+      "uci": "c2e3",
+      "pv_uci": [
+        "c2e3",
+        "f8h6",
+        "e3d5",
+        "a8f8",
+        "d5f6",
+        "f7f6",
+        "f3f6"
+      ],
+      "pv_san": [
+        "Ne3",
+        "Bh6",
+        "Nd5",
+        "Raf8",
+        "Nxf6+",
+        "Qxf6",
+        "Qxf6"
+      ],
+      "depth": 4,
+      "nodes": 1071,
+      "lowerbound": false,
+      "upperbound": false,
+      "seldepth": 9,
+      "nps": 535500,
+      "hashfull": 0,
+      "tbhits": 0,
+      "time": 0.002,
+      "wdl": [
+        84,
+        915,
+        1
+      ]
+    },
+    {
+      "rank": 1,
+      "cp": 68,
+      "mate": null,
+      "score": "cp 68",
+      "uci": "b4d2",
+      "pv_uci": [
+        "b4d2",
+        "e6g4",
+        "f3f2",
+        "h4h3"
+      ],
+      "pv_san": [
+        "Bd2",
+        "Bg4",
+        "Qf2",
+        "h3"
+      ],
+      "depth": 5,
+      "nodes": 1470,
+      "lowerbound": false,
+      "upperbound": false,
+      "seldepth": 8,
+      "nps": 735000,
+      "hashfull": 0,
+      "tbhits": 0,
+      "time": 0.002,
+      "wdl": [
+        173,
+        827,
+        0
+      ]
+    },
+    {
+      "rank": 1,
+      "cp": 76,
+      "mate": null,
+      "score": "cp 76",
+      "uci": "b4d2",
+      "pv_uci": [
+        "b4d2",
+        "e6g4"
+      ],
+      "pv_san": [
+        "Bd2",
+        "Bg4"
+      ],
+      "depth": 6,
+      "nodes": 1689,
+      "lowerbound": false,
+      "upperbound": false,
+      "seldepth": 7,
+      "nps": 844500,
+      "hashfull": 0,
+      "tbhits": 0,
+      "time": 0.002,
+      "wdl": [
+        235,
+        765,
+        0
+      ]
+    },
+    {
+      "rank": 1,
+      "cp": 77,
+      "mate": null,
+      "score": "cp 77",
+      "uci": "c2e3",
+      "pv_uci": [
+        "c2e3",
+        "f8h6",
+        "e3d5",
+        "h6f4",
+        "d5f4",
+        "e6g4"
+      ],
+      "pv_san": [
+        "Ne3",
+        "Bh6",
+        "Nd5",
+        "Bf4",
+        "Nxf4",
+        "Bg4"
+      ],
+      "depth": 7,
+      "nodes": 3924,
+      "lowerbound": false,
+      "upperbound": false,
+      "seldepth": 12,
+      "nps": 392400,
+      "hashfull": 0,
+      "tbhits": 0,
+      "time": 0.01,
+      "wdl": [
+        250,
+        750,
+        0
+      ]
+    },
+    {
+      "rank": 1,
+      "cp": 87,
+      "mate": null,
+      "score": "cp 87",
+      "uci": "c2e3",
+      "pv_uci": [
+        "c2e3",
+        "a8b8"
+      ],
+      "pv_san": [
+        "Ne3",
+        "Rb8"
+      ],
+      "depth": 8,
+      "nodes": 6651,
+      "lowerbound": false,
+      "upperbound": false,
+      "seldepth": 12,
+      "nps": 332550,
+      "hashfull": 0,
+      "tbhits": 0,
+      "time": 0.02,
+      "wdl": [
+        343,
+        657,
+        0
+      ]
+    },
+    {
+      "rank": 1,
+      "cp": 87,
+      "mate": null,
+      "score": "cp 87",
+      "uci": "c2e3",
+      "pv_uci": [
+        "c2e3",
+        "a8b8",
+        "b4c3",
+        "f8h6",
+        "e3d5",
+        "b8f8",
+        "d5f6",
+        "f7f6",
+        "f3f6"
+      ],
+      "pv_san": [
+        "Ne3",
+        "Rb8",
+        "Bc3",
+        "Bh6",
+        "Nd5",
+        "Rbf8",
+        "Nxf6+",
+        "Qxf6",
+        "Qxf6"
+      ],
+      "depth": 9,
+      "nodes": 6781,
+      "lowerbound": false,
+      "upperbound": false,
+      "seldepth": 11,
+      "nps": 339050,
+      "hashfull": 0,
+      "tbhits": 0,
+      "time": 0.02,
+      "wdl": [
+        343,
+        657,
+        0
+      ]
+    },
+    {
+      "rank": 1,
+      "cp": 88,
+      "mate": null,
+      "score": "cp 88",
+      "uci": "c2e3",
+      "pv_uci": [
+        "c2e3",
+        "f8h6",
+        "e3d5",
+        "h6f4",
+        "g1h1",
+        "e6g4"
+      ],
+      "pv_san": [
+        "Ne3",
+        "Bh6",
+        "Nd5",
+        "Bf4",
+        "Kh1",
+        "Bg4"
+      ],
+      "depth": 10,
+      "nodes": 8849,
+      "lowerbound": false,
+      "upperbound": false,
+      "seldepth": 12,
+      "nps": 368708,
+      "hashfull": 0,
+      "tbhits": 0,
+      "time": 0.024,
+      "wdl": [
+        354,
+        646,
+        0
+      ]
+    },
+    {
+      "rank": 1,
+      "cp": 88,
+      "mate": null,
+      "score": "cp 88",
+      "uci": "c2e3",
+      "pv_uci": [
+        "c2e3",
+        "f8h6",
+        "e3f5",
+        "f7h7",
+        "b4e1",
+        "e6f5",
+        "e4f5",
+        "h6f4",
+        "b2b4",
+        "h7f5",
+        "e1h4",
+        "f5g4",
+        "f3g4",
+        "g8g4",
+        "h4f6"
+      ],
+      "pv_san": [
+        "Ne3",
+        "Bh6",
+        "Nf5",
+        "Qh7",
+        "Be1",
+        "Bxf5",
+        "exf5",
+        "Bf4",
+        "b4",
+        "Qxf5",
+        "Bxh4",
+        "Qg4",
+        "Qxg4+",
+        "Rxg4",
+        "Bxf6"
+      ],
+      "depth": 11,
+      "nodes": 13422,
+      "lowerbound": false,
+      "upperbound": false,
+      "seldepth": 16,
+      "nps": 394764,
+      "hashfull": 0,
+      "tbhits": 0,
+      "time": 0.034,
+      "wdl": [
+        361,
+        639,
+        0
+      ]
+    },
+    {
+      "rank": 1,
+      "cp": 96,
+      "mate": null,
+      "score": "cp 96",
+      "uci": "c2e3",
+      "pv_uci": [
+        "c2e3",
+        "a8b8",
+        "b4c3",
+        "f8h6",
+        "e3f5",
+        "h6f4",
+        "b2b4",
+        "g8g5",
+        "b4b5",
+        "b8g8"
+      ],
+      "pv_san": [
+        "Ne3",
+        "Rb8",
+        "Bc3",
+        "Bh6",
+        "Nf5",
+        "Bf4",
+        "b4",
+        "Rg5",
+        "b5",
+        "Rbg8"
+      ],
+      "depth": 12,
+      "nodes": 34959,
+      "lowerbound": false,
+      "upperbound": false,
+      "seldepth": 19,
+      "nps": 314945,
+      "hashfull": 0,
+      "tbhits": 0,
+      "time": 0.111,
+      "wdl": [
+        446,
+        554,
+        0
+      ]
+    },
+    {
+      "rank": 1,
+      "cp": 90,
+      "mate": null,
+      "score": "cp 90",
+      "uci": "c2e3",
+      "pv_uci": [
+        "c2e3",
+        "a8b8",
+        "b4c3",
+        "f8h6",
+        "e3d5",
+        "h6g5",
+        "g1h1",
+        "h4h3",
+        "g2g3",
+        "g8f8",
+        "f3f2",
+        "f7h5",
+        "b2b4"
+      ],
+      "pv_san": [
+        "Ne3",
+        "Rb8",
+        "Bc3",
+        "Bh6",
+        "Nd5",
+        "Bg5",
+        "Kh1",
+        "h3",
+        "g3",
+        "Rgf8",
+        "Qf2",
+        "Qh5",
+        "b4"
+      ],
+      "depth": 13,
+      "nodes": 38313,
+      "lowerbound": false,
+      "upperbound": false,
+      "seldepth": 17,
+      "nps": 304071,
+      "hashfull": 0,
+      "tbhits": 0,
+      "time": 0.126,
+      "wdl": [
+        376,
+        624,
+        0
+      ]
+    },
+    {
+      "rank": 1,
+      "cp": 94,
+      "mate": null,
+      "score": "cp 94",
+      "uci": "c2e3",
+      "pv_uci": [
+        "c2e3",
+        "a8b8",
+        "b4c3",
+        "f8h6",
+        "e3d5",
+        "h6g5",
+        "b2b4",
+        "c7c6",
+        "d5f6",
+        "g5f6",
+        "f3f6",
+        "f7h5",
+        "f6f3",
+        "h5g6",
+        "f1f2"
+      ],
+      "pv_san": [
+        "Ne3",
+        "Rb8",
+        "Bc3",
+        "Bh6",
+        "Nd5",
+        "Bg5",
+        "b4",
+        "c6",
+        "Nxf6+",
+        "Bxf6",
+        "Qxf6",
+        "Qh5",
+        "Qf3",
+        "Qg6",
+        "Rf2"
+      ],
+      "depth": 14,
+      "nodes": 76352,
+      "lowerbound": false,
+      "upperbound": false,
+      "seldepth": 28,
+      "nps": 376118,
+      "hashfull": 0,
+      "tbhits": 0,
+      "time": 0.203,
+      "wdl": [
+        430,
+        570,
+        0
+      ]
+    },
+    {
+      "rank": 1,
+      "cp": 108,
+      "mate": null,
+      "score": "cp 108",
+      "uci": "b4d2",
+      "pv_uci": [
+        "b4d2",
+        "f7g6",
+        "f1f2",
+        "h4h3",
+        "g2g3",
+        "f8g7",
+        "c2e3",
+        "g7h6",
+        "e3d5",
+        "h6d2",
+        "f2d2",
+        "a8f8",
+        "a1f1"
+      ],
+      "pv_san": [
+        "Bd2",
+        "Qg6",
+        "Rf2",
+        "h3",
+        "g3",
+        "Bg7",
+        "Ne3",
+        "Bh6",
+        "Nd5",
+        "Bxd2",
+        "Rxd2",
+        "Raf8",
+        "Rf1"
+      ],
+      "depth": 15,
+      "nodes": 131069,
+      "lowerbound": false,
+      "upperbound": false,
+      "seldepth": 22,
+      "nps": 455100,
+      "hashfull": 1,
+      "tbhits": 0,
+      "time": 0.288,
+      "wdl": [
+        593,
+        407,
+        0
+      ]
+    },
+    {
+      "rank": 1,
+      "cp": 125,
+      "mate": null,
+      "score": "cp 125",
+      "uci": "b4d2",
+      "pv_uci": [
+        "b4d2",
+        "a6a5",
+        "f1f2",
+        "e6g4",
+        "f3f6",
+        "f7f6",
+        "f2f6",
+        "g4e2",
+        "c2e1",
+        "f8e7",
+        "f6f2",
+        "e2h5",
+        "e1c2"
+      ],
+      "pv_san": [
+        "Bd2",
+        "a5",
+        "Rf2",
+        "Bg4",
+        "Qxf6",
+        "Qxf6",
+        "Rxf6",
+        "Be2",
+        "Ne1",
+        "Be7",
+        "Rf2",
+        "Bh5",
+        "Nc2"
+      ],
+      "depth": 16,
+      "nodes": 201166,
+      "lowerbound": false,
+      "upperbound": false,
+      "seldepth": 23,
+      "nps": 499171,
+      "hashfull": 1,
+      "tbhits": 0,
+      "time": 0.403,
+      "wdl": [
+        773,
+        227,
+        0
+      ]
+    },
+    {
+      "rank": 1,
+      "cp": 140,
+      "mate": null,
+      "score": "cp 140",
+      "uci": "b4d2",
+      "pv_uci": [
+        "b4d2",
+        "f7g6",
+        "f1f2",
+        "f8g7",
+        "d3d4",
+        "a8b8",
+        "b2b4",
+        "e5d4",
+        "b4b5",
+        "b8f8",
+        "c2d4",
+        "e6g4",
+        "f3c3"
+      ],
+      "pv_san": [
+        "Bd2",
+        "Qg6",
+        "Rf2",
+        "Bg7",
+        "d4",
+        "Rab8",
+        "b4",
+        "exd4",
+        "b5",
+        "Rbf8",
+        "Nxd4",
+        "Bg4",
+        "Qc3"
+      ],
+      "depth": 17,
+      "nodes": 365263,
+      "lowerbound": false,
+      "upperbound": false,
+      "seldepth": 23,
+      "nps": 522550,
+      "hashfull": 3,
+      "tbhits": 0,
+      "time": 0.699,
+      "wdl": [
+        871,
+        129,
+        0
+      ]
+    },
+    {
+      "rank": 1,
+      "cp": 144,
+      "mate": null,
+      "score": "cp 144",
+      "uci": "b4d2",
+      "pv_uci": [
+        "b4d2",
+        "f7h7",
+        "f1f2",
+        "e6g4",
+        "f3f6",
+        "f8e7",
+        "f6h6",
+        "h7h6",
+        "d2h6",
+        "g4e6",
+        "h6d2",
+        "a6a5",
+        "c2e3"
+      ],
+      "pv_san": [
+        "Bd2",
+        "Qh7",
+        "Rf2",
+        "Bg4",
+        "Qxf6",
+        "Be7",
+        "Qh6",
+        "Qxh6",
+        "Bxh6",
+        "Be6",
+        "Bd2",
+        "a5",
+        "Ne3"
+      ],
+      "depth": 18,
+      "nodes": 564732,
+      "lowerbound": false,
+      "upperbound": false,
+      "seldepth": 34,
+      "nps": 562482,
+      "hashfull": 5,
+      "tbhits": 0,
+      "time": 1.004,
+      "wdl": [
+        893,
+        107,
+        0
+      ]
+    },
+    {
+      "rank": 1,
+      "cp": 159,
+      "mate": null,
+      "score": "cp 159",
+      "uci": "b4d2",
+      "pv_uci": [
+        "b4d2",
+        "f7g6",
+        "f1f2",
+        "e6g4",
+        "f3f6",
+        "g6f6",
+        "f2f6",
+        "g4e2",
+        "c2e1",
+        "h4h3",
+        "g2g3",
+        "c7c6",
+        "f6f2",
+        "e2h5",
+        "e1c2",
+        "d6d5",
+        "e4d5",
+        "c6d5",
+        "c4d5",
+        "h5g6"
+      ],
+      "pv_san": [
+        "Bd2",
+        "Qg6",
+        "Rf2",
+        "Bg4",
+        "Qxf6",
+        "Qxf6",
+        "Rxf6",
+        "Be2",
+        "Ne1",
+        "h3",
+        "g3",
+        "c6",
+        "Rf2",
+        "Bh5",
+        "Nc2",
+        "d5",
+        "exd5",
+        "cxd5",
+        "cxd5",
+        "Bg6"
+      ],
+      "depth": 19,
+      "nodes": 905234,
+      "lowerbound": false,
+      "upperbound": false,
+      "seldepth": 26,
+      "nps": 589345,
+      "hashfull": 8,
+      "tbhits": 0,
+      "time": 1.536,
+      "wdl": [
+        945,
+        55,
+        0
+      ]
+    },
+    {
+      "rank": 1,
+      "cp": 149,
+      "mate": null,
+      "score": "cp 149",
+      "uci": "b4d2",
+      "pv_uci": [
+        "b4d2",
+        "f7g6",
+        "f1f2",
+        "g6g4",
+        "f3g4",
+        "e6g4",
+        "c2e3",
+        "f8e7",
+        "e3d5",
+        "g8g6",
+        "b2b4",
+        "a8g8",
+        "b4b5",
+        "g4f3",
+        "f2f3",
+        "g6g2",
+        "g1h1",
+        "g2d2"
+      ],
+      "pv_san": [
+        "Bd2",
+        "Qg6",
+        "Rf2",
+        "Qg4",
+        "Qxg4",
+        "Bxg4",
+        "Ne3",
+        "Be7",
+        "Nd5",
+        "Rg6",
+        "b4",
+        "Rag8",
+        "b5",
+        "Bf3",
+        "Rxf3",
+        "Rxg2+",
+        "Kh1",
+        "Rxd2"
+      ],
+      "depth": 20,
+      "nodes": 1500346,
+      "lowerbound": false,
+      "upperbound": false,
+      "seldepth": 36,
+      "nps": 589063,
+      "hashfull": 17,
+      "tbhits": 0,
+      "time": 2.547,
+      "wdl": [
+        915,
+        85,
+        0
+      ]
+    },
+    {
+      "rank": 1,
+      "cp": 141,
+      "mate": null,
+      "score": "cp 141",
+      "uci": "b4d2",
+      "pv_uci": [
+        "b4d2",
+        "f7g6",
+        "f1f2",
+        "c7c5",
+        "b2b4",
+        "f8e7",
+        "b4c5",
+        "d6c5",
+        "c2e3",
+        "h4h3",
+        "g2g3",
+        "a8b8",
+        "f3d1",
+        "b8b7",
+        "a1b1",
+        "g8b8",
+        "b1b7",
+        "b8b7",
+        "a4a5",
+        "d7c7",
+        "g1f1",
+        "c7d6"
+      ],
+      "pv_san": [
+        "Bd2",
+        "Qg6",
+        "Rf2",
+        "c5",
+        "b4",
+        "Be7",
+        "bxc5",
+        "dxc5",
+        "Ne3",
+        "h3",
+        "g3",
+        "Rab8",
+        "Qd1",
+        "Rb7",
+        "Rb1",
+        "Rgb8",
+        "Rxb7+",
+        "Rxb7",
+        "a5",
+        "Kc7",
+        "Kf1",
+        "Kd6"
+      ],
+      "depth": 21,
+      "nodes": 2555011,
+      "lowerbound": false,
+      "upperbound": false,
+      "seldepth": 42,
+      "nps": 573772,
+      "hashfull": 28,
+      "tbhits": 0,
+      "time": 4.453,
+      "wdl": [
+        880,
+        120,
+        0
+      ]
+    },
+    {
+      "rank": 1,
+      "cp": 154,
+      "mate": null,
+      "score": "cp 154",
+      "uci": "b4d2",
+      "pv_uci": [
+        "b4d2",
+        "f7g6",
+        "a1e1",
+        "a6a5",
+        "f1f2",
+        "c7c5",
+        "f3f6",
+        "g6f6",
+        "f2f6",
+        "a8b8",
+        "d2c3",
+        "f8e7",
+        "f6f2",
+        "h4h3",
+        "c2e3",
+        "h3g2",
+        "e1e2",
+        "e7g5",
+        "e3f5",
+        "g8f8",
+        "c3a5",
+        "b8a8",
+        "a5d2",
+        "g5d2",
+        "e2d2",
+        "a8a4",
+        "f5e3",
+        "f8h8",
+        "f2f3"
+      ],
+      "pv_san": [
+        "Bd2",
+        "Qg6",
+        "Rae1",
+        "a5",
+        "Rf2",
+        "c5",
+        "Qxf6",
+        "Qxf6",
+        "Rxf6",
+        "Rb8",
+        "Bc3",
+        "Be7",
+        "Rf2",
+        "h3",
+        "Ne3",
+        "hxg2",
+        "Ree2",
+        "Bg5",
+        "Nf5",
+        "Rgf8",
+        "Bxa5",
+        "Ra8",
+        "Bd2",
+        "Bxd2",
+        "Rxd2",
+        "Rxa4",
+        "Ne3",
+        "Rh8",
+        "Rf3"
+      ],
+      "depth": 22,
+      "nodes": 3337942,
+      "lowerbound": false,
+      "upperbound": false,
+      "seldepth": 40,
+      "nps": 537424,
+      "hashfull": 40,
+      "tbhits": 0,
+      "time": 6.211,
+      "wdl": [
+        930,
+        70,
+        0
+      ]
+    },
+    {
+      "rank": 1,
+      "cp": 146,
+      "mate": null,
+      "score": "cp 146",
+      "uci": "b4d2",
+      "pv_uci": [
+        "b4d2",
+        "f7g6",
+        "f1f2",
+        "c7c5",
+        "b2b4",
+        "f8e7",
+        "b4c5",
+        "d6c5",
+        "c2e3",
+        "h4h3",
+        "f3d1",
+        "h3g2",
+        "a1b1",
+        "a8b8",
+        "a4a5",
+        "g6h7",
+        "e3d5",
+        "e6d5",
+        "c4d5",
+        "b8b5",
+        "d1a4",
+        "g8b8",
+        "f2g2",
+        "c5c4",
+        "d3c4",
+        "e7c5",
+        "g1h1",
+        "h7e4"
+      ],
+      "pv_san": [
+        "Bd2",
+        "Qg6",
+        "Rf2",
+        "c5",
+        "b4",
+        "Be7",
+        "bxc5",
+        "dxc5",
+        "Ne3",
+        "h3",
+        "Qd1",
+        "hxg2",
+        "Rb1",
+        "Rab8",
+        "a5",
+        "Qh7",
+        "Nd5",
+        "Bxd5",
+        "cxd5",
+        "Rb5",
+        "Qa4",
+        "Rb8",
+        "Rxg2",
+        "c4",
+        "dxc4",
+        "Bc5+",
+        "Kh1",
+        "Qxe4"
+      ],
+      "depth": 23,
+      "nodes": 3974967,
+      "lowerbound": false,
+      "upperbound": false,
+      "seldepth": 39,
+      "nps": 545412,
+      "hashfull": 45,
+      "tbhits": 0,
+      "time": 7.288,
+      "wdl": [
+        900,
+        100,
+        0
+      ]
+    },
+    {
+      "rank": 1,
+      "cp": 150,
+      "mate": null,
+      "score": "cp 150",
+      "uci": "b4d2",
+      "pv_uci": [
+        "b4d2",
+        "f7g6",
+        "f1f2",
+        "c7c5",
+        "b2b4",
+        "e6g4",
+        "f3e3",
+        "h4h3",
+        "g2g3",
+        "f8e7",
+        "a1f1",
+        "g8f8",
+        "b4c5",
+        "d6c5",
+        "e3e1",
+        "f8b8",
+        "c2e3",
+        "g4e6",
+        "e1d1",
+        "b8b7",
+        "a4a5",
+        "a8b8",
+        "d2c3"
+      ],
+      "pv_san": [
+        "Bd2",
+        "Qg6",
+        "Rf2",
+        "c5",
+        "b4",
+        "Bg4",
+        "Qe3",
+        "h3",
+        "g3",
+        "Be7",
+        "Raf1",
+        "Rgf8",
+        "bxc5",
+        "dxc5",
+        "Qe1",
+        "Rfb8",
+        "Ne3",
+        "Be6",
+        "Qd1",
+        "Rb7",
+        "a5",
+        "Rab8",
+        "Bc3"
+      ],
+      "depth": 24,
+      "nodes": 4728945,
+      "lowerbound": false,
+      "upperbound": false,
+      "seldepth": 46,
+      "nps": 552188,
+      "hashfull": 56,
+      "tbhits": 0,
+      "time": 8.564,
+      "wdl": [
+        916,
+        84,
+        0
+      ]
+    },
+    {
+      "rank": 1,
+      "cp": 139,
+      "mate": null,
+      "score": "cp 139",
+      "uci": "b4d2",
+      "pv_uci": [
+        "b4d2",
+        "f7g6",
+        "a1e1",
+        "a6a5",
+        "f1f2",
+        "c7c5",
+        "f3f6",
+        "g6f6",
+        "f2f6",
+        "f8e7",
+        "f6f2",
+        "a8b8",
+        "d2c3",
+        "h4h3",
+        "c2e3",
+        "h3g2",
+        "e1e2",
+        "e7g5",
+        "e3f5",
+        "e6f5",
+        "e4f5",
+        "g8f8",
+        "c3a5",
+        "b8a8",
+        "a5d2",
+        "g5d2",
+        "e2d2",
+        "a8a4",
+        "d2e2",
+        "d7e7"
+      ],
+      "pv_san": [
+        "Bd2",
+        "Qg6",
+        "Rae1",
+        "a5",
+        "Rf2",
+        "c5",
+        "Qxf6",
+        "Qxf6",
+        "Rxf6",
+        "Be7",
+        "Rf2",
+        "Rab8",
+        "Bc3",
+        "h3",
+        "Ne3",
+        "hxg2",
+        "Ree2",
+        "Bg5",
+        "Nf5",
+        "Bxf5",
+        "exf5",
+        "Rgf8",
+        "Bxa5",
+        "Ra8",
+        "Bd2",
+        "Bxd2",
+        "Rxd2",
+        "Rxa4",
+        "Rde2",
+        "Ke7"
+      ],
+      "depth": 25,
+      "nodes": 5263144,
+      "lowerbound": false,
+      "upperbound": false,
+      "seldepth": 46,
+      "nps": 555242,
+      "hashfull": 61,
+      "tbhits": 0,
+      "time": 9.479,
+      "wdl": [
+        868,
+        132,
+        0
+      ]
+    },
+    {
+      "rank": 1,
+      "cp": 149,
+      "mate": null,
+      "score": "cp 149",
+      "uci": "b4d2",
+      "pv_uci": [
+        "b4d2",
+        "f7g6",
+        "a1e1",
+        "a6a5",
+        "f1f2",
+        "c7c5",
+        "f3f6",
+        "g6f6",
+        "f2f6",
+        "f8e7",
+        "f6f2",
+        "a8b8",
+        "d2c3",
+        "h4h3",
+        "c2e3",
+        "h3g2",
+        "e1e2",
+        "e7g5",
+        "e3f5",
+        "e6f5",
+        "e4f5",
+        "g8f8",
+        "c3a5",
+        "b8a8",
+        "a5d2",
+        "g5d2",
+        "e2d2",
+        "a8a4",
+        "d2e2",
+        "d7e7",
+        "g1g2",
+        "f8h8"
+      ],
+      "pv_san": [
+        "Bd2",
+        "Qg6",
+        "Rae1",
+        "a5",
+        "Rf2",
+        "c5",
+        "Qxf6",
+        "Qxf6",
+        "Rxf6",
+        "Be7",
+        "Rf2",
+        "Rab8",
+        "Bc3",
+        "h3",
+        "Ne3",
+        "hxg2",
+        "Ree2",
+        "Bg5",
+        "Nf5",
+        "Bxf5",
+        "exf5",
+        "Rgf8",
+        "Bxa5",
+        "Ra8",
+        "Bd2",
+        "Bxd2",
+        "Rxd2",
+        "Rxa4",
+        "Rde2",
+        "Ke7",
+        "Kxg2",
+        "Rh8"
+      ],
+      "depth": 26,
+      "nodes": 5615992,
+      "lowerbound": false,
+      "upperbound": false,
+      "seldepth": 35,
+      "nps": 556810,
+      "hashfull": 67,
+      "tbhits": 0,
+      "time": 10.086,
+      "wdl": [
+        914,
+        86,
+        0
+      ]
+    },
+    {
+      "rank": 1,
+      "cp": 137,
+      "mate": null,
+      "score": "cp 137",
+      "uci": "b4d2",
+      "pv_uci": [
+        "b4d2",
+        "f7g6",
+        "a1e1",
+        "a6a5",
+        "f1f2",
+        "c7c5",
+        "f3f6",
+        "g6f6",
+        "f2f6",
+        "f8e7",
+        "f6f2",
+        "a8b8",
+        "d2c3",
+        "h4h3",
+        "c2e3",
+        "h3g2",
+        "e1e2",
+        "e7g5",
+        "e3f5",
+        "e6f5",
+        "e4f5",
+        "g8f8",
+        "c3a5",
+        "b8a8",
+        "a5d2",
+        "g5d2",
+        "e2d2",
+        "a8a4",
+        "g1g2"
+      ],
+      "pv_san": [
+        "Bd2",
+        "Qg6",
+        "Rae1",
+        "a5",
+        "Rf2",
+        "c5",
+        "Qxf6",
+        "Qxf6",
+        "Rxf6",
+        "Be7",
+        "Rf2",
+        "Rab8",
+        "Bc3",
+        "h3",
+        "Ne3",
+        "hxg2",
+        "Ree2",
+        "Bg5",
+        "Nf5",
+        "Bxf5",
+        "exf5",
+        "Rgf8",
+        "Bxa5",
+        "Ra8",
+        "Bd2",
+        "Bxd2",
+        "Rxd2",
+        "Rxa4",
+        "Kxg2"
+      ],
+      "depth": 27,
+      "nodes": 6357663,
+      "lowerbound": false,
+      "upperbound": false,
+      "seldepth": 51,
+      "nps": 554915,
+      "hashfull": 74,
+      "tbhits": 0,
+      "time": 11.457,
+      "wdl": [
+        858,
+        142,
+        0
+      ]
+    },
+    {
+      "rank": 1,
+      "cp": 149,
+      "mate": null,
+      "score": "cp 149",
+      "uci": "b4d2",
+      "pv_uci": [
+        "b4d2",
+        "f7g6",
+        "f1f2",
+        "c7c5",
+        "b2b4",
+        "f8e7",
+        "f3e2",
+        "h4h3",
+        "g2g3",
+        "g8b8",
+        "e2f1",
+        "c5b4",
+        "c2b4",
+        "b8b7",
+        "a4a5",
+        "g6g4",
+        "f1e1",
+        "e7d8",
+        "e1c1",
+        "a8b8",
+        "c1a3",
+        "d7e8",
+        "a1e1",
+        "d8e7",
+        "b4a6",
+        "d6d5",
+        "a3a1",
+        "b8a8",
+        "e4d5",
+        "a8a6",
+        "d5e6",
+        "g4e6",
+        "d2e3"
+      ],
+      "pv_san": [
+        "Bd2",
+        "Qg6",
+        "Rf2",
+        "c5",
+        "b4",
+        "Be7",
+        "Qe2",
+        "h3",
+        "g3",
+        "Rgb8",
+        "Qf1",
+        "cxb4",
+        "Nxb4",
+        "Rb7",
+        "a5",
+        "Qg4",
+        "Qe1",
+        "Bd8",
+        "Qc1",
+        "Rab8",
+        "Qa3",
+        "Ke8",
+        "Re1",
+        "Be7",
+        "Nxa6",
+        "d5",
+        "Qa1",
+        "Ra8",
+        "exd5",
+        "Rxa6",
+        "dxe6",
+        "Qxe6",
+        "Be3"
+      ],
+      "depth": 28,
+      "nodes": 8418275,
+      "lowerbound": false,
+      "upperbound": false,
+      "seldepth": 49,
+      "nps": 553906,
+      "hashfull": 97,
+      "tbhits": 0,
+      "time": 15.198,
+      "wdl": [
+        913,
+        87,
+        0
+      ]
+    },
+    {
+      "rank": 1,
+      "cp": 157,
+      "mate": null,
+      "score": "cp 157",
+      "uci": "b4d2",
+      "pv_uci": [
+        "b4d2",
+        "f7g6",
+        "a1e1",
+        "a6a5",
+        "f1f2",
+        "h4h3",
+        "g2g3",
+        "c7c5",
+        "f3f6",
+        "g6f6",
+        "f2f6",
+        "f8e7",
+        "f6f2",
+        "a8b8",
+        "e1b1",
+        "b8b3",
+        "d2c3",
+        "e7g5",
+        "b1e1",
+        "b3b8",
+        "c2e3",
+        "g5e3",
+        "e1e3",
+        "e6g4",
+        "e3e1",
+        "g8g7",
+        "e1f1",
+        "g4h5",
+        "c3a5",
+        "b8a8",
+        "a5c3",
+        "a8a4",
+        "f2f6",
+        "h5e2",
+        "f1e1",
+        "e2d3",
+        "e1d1",
+        "d7e7",
+        "f6h6",
+        "d3c4",
+        "h6d6"
+      ],
+      "pv_san": [
+        "Bd2",
+        "Qg6",
+        "Rae1",
+        "a5",
+        "Rf2",
+        "h3",
+        "g3",
+        "c5",
+        "Qxf6",
+        "Qxf6",
+        "Rxf6",
+        "Be7",
+        "Rf2",
+        "Rab8",
+        "Rb1",
+        "Rb3",
+        "Bc3",
+        "Bg5",
+        "Re1",
+        "Rbb8",
+        "Ne3",
+        "Bxe3",
+        "Rxe3",
+        "Bg4",
+        "Re1",
+        "Rg7",
+        "Ref1",
+        "Bh5",
+        "Bxa5",
+        "Ra8",
+        "Bc3",
+        "Rxa4",
+        "Rf6",
+        "Be2",
+        "Re1",
+        "Bxd3",
+        "Rd1",
+        "Ke7",
+        "Rh6",
+        "Bxc4",
+        "Rhxd6"
+      ],
+      "depth": 29,
+      "nodes": 10240990,
+      "lowerbound": false,
+      "upperbound": false,
+      "seldepth": 56,
+      "nps": 546886,
+      "hashfull": 115,
+      "tbhits": 0,
+      "time": 18.726,
+      "wdl": [
+        939,
+        61,
+        0
+      ]
+    },
+    {
+      "rank": 1,
+      "cp": 143,
+      "mate": null,
+      "score": "cp 143",
+      "uci": "b4d2",
+      "pv_uci": [
+        "b4d2",
+        "f7g6"
+      ],
+      "pv_san": [
+        "Bd2",
+        "Qg6"
+      ],
+      "depth": 30,
+      "nodes": 10754225,
+      "lowerbound": false,
+      "upperbound": true,
+      "seldepth": 60,
+      "nps": 550257,
+      "hashfull": 120,
+      "tbhits": 0,
+      "time": 19.544,
+      "wdl": [
+        890,
+        110,
+        0
+      ]
+    },
+    {
+      "rank": 1,
+      "cp": 143,
+      "mate": null,
+      "score": "cp 143",
+      "uci": "b4d2",
+      "pv_uci": [
+        "b4d2"
+      ],
+      "pv_san": [
+        "Bd2"
+      ],
+      "depth": 30,
+      "nodes": 11256441,
+      "lowerbound": true,
+      "upperbound": false,
+      "seldepth": 60,
+      "nps": 553196,
+      "hashfull": 126,
+      "tbhits": 0,
+      "time": 20.348,
+      "wdl": [
+        890,
+        110,
+        0
+      ]
+    },
+    {
+      "rank": 1,
+      "cp": 155,
+      "mate": null,
+      "score": "cp 155",
+      "uci": "b4d2",
+      "pv_uci": [
+        "b4d2"
+      ],
+      "pv_san": [
+        "Bd2"
+      ],
+      "depth": 30,
+      "nodes": 11718776,
+      "lowerbound": true,
+      "upperbound": false,
+      "seldepth": 60,
+      "nps": 555734,
+      "hashfull": 131,
+      "tbhits": 0,
+      "time": 21.087,
+      "wdl": [
+        933,
+        67,
+        0
+      ]
+    },
+    {
+      "rank": 1,
+      "cp": 144,
+      "mate": null,
+      "score": "cp 144",
+      "uci": "b4d2",
+      "pv_uci": [
+        "b4d2",
+        "f7g6",
+        "f1f2",
+        "c7c5",
+        "b2b4",
+        "f8e7",
+        "f3e2",
+        "h4h3",
+        "g2g3",
+        "g8f8",
+        "b4c5",
+        "d6c5",
+        "a1b1",
+        "a8b8",
+        "e2f1",
+        "g6g8",
+        "c2e3",
+        "b8b1",
+        "f1b1",
+        "f8b8",
+        "b1d1",
+        "g8g6",
+        "a4a5",
+        "b8b7",
+        "d2c3",
+        "d7e8",
+        "g1f1",
+        "e7f8",
+        "e3f5",
+        "e8d7",
+        "g3g4"
+      ],
+      "pv_san": [
+        "Bd2",
+        "Qg6",
+        "Rf2",
+        "c5",
+        "b4",
+        "Be7",
+        "Qe2",
+        "h3",
+        "g3",
+        "Rgf8",
+        "bxc5",
+        "dxc5",
+        "Rb1",
+        "Rab8",
+        "Qf1",
+        "Qg8",
+        "Ne3",
+        "Rxb1",
+        "Qxb1",
+        "Rb8",
+        "Qd1",
+        "Qg6",
+        "a5",
+        "Rb7",
+        "Bc3",
+        "Ke8",
+        "Kf1",
+        "Bf8",
+        "Nf5",
+        "Kd7",
+        "g4"
+      ],
+      "depth": 30,
+      "nodes": 11922001,
+      "lowerbound": false,
+      "upperbound": false,
+      "seldepth": 60,
+      "nps": 558381,
+      "hashfull": 133,
+      "tbhits": 0,
+      "time": 21.351,
+      "wdl": [
+        891,
+        109,
+        0
+      ]
+    }
+  ],
+  "unscored_telemetry": [
+    {
+      "string": "Available processors: 0-31"
+    },
+    {
+      "string": "Using 1 thread"
+    },
+    {
+      "string": "NNUE evaluation using C:\\Users\\walte\\chessprogram\\LOBE\\research\\engine\\upstream\\stockfish\\src\\nn-1a298aa575a0.nnue (109MiB, (86896, 1024, 32, 32, 1))"
+    },
+    {
+      "string": "Network replica 1: Shared memory."
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 30
+    },
+    {
+      "depth": 30
+    },
+    {
+      "depth": 30
+    },
+    {
+      "depth": 30
+    },
+    {
+      "depth": 30
+    },
+    {
+      "depth": 30
+    },
+    {
+      "depth": 30
+    },
+    {
+      "depth": 30
+    },
+    {
+      "depth": 30
+    },
+    {
+      "depth": 30
+    },
+    {
+      "depth": 30
+    },
+    {
+      "depth": 30
+    },
+    {
+      "depth": 30
+    },
+    {
+      "depth": 30
+    },
+    {
+      "depth": 30
+    },
+    {
+      "depth": 30
+    },
+    {
+      "depth": 30
+    },
+    {
+      "depth": 30
+    },
+    {
+      "depth": 30
+    },
+    {
+      "depth": 30
+    },
+    {
+      "depth": 30
+    },
+    {
+      "depth": 30
+    },
+    {
+      "depth": 30
+    },
+    {
+      "depth": 30
+    },
+    {
+      "depth": 30
+    },
+    {
+      "depth": 30
+    },
+    {
+      "depth": 30
+    },
+    {
+      "depth": 30
+    },
+    {
+      "depth": 30
+    },
+    {
+      "depth": 30
+    },
+    {
+      "depth": 30
+    },
+    {
+      "depth": 30
+    },
+    {
+      "depth": 30
+    },
+    {
+      "depth": 30
+    },
+    {
+      "depth": 30
+    },
+    {
+      "depth": 30
+    },
+    {
+      "depth": 30
+    },
+    {
+      "depth": 30
+    },
+    {
+      "depth": 30
+    },
+    {
+      "depth": 30
+    },
+    {
+      "depth": 30
+    },
+    {
+      "depth": 30
+    },
+    {
+      "depth": 30
+    },
+    {
+      "depth": 29
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    },
+    {
+      "depth": 28
+    }
+  ],
+  "depth_checkpoints": {
+    "15": {
+      "rank": 1,
+      "cp": 108,
+      "mate": null,
+      "score": "cp 108",
+      "uci": "b4d2",
+      "pv_uci": [
+        "b4d2",
+        "f7g6",
+        "f1f2",
+        "h4h3",
+        "g2g3",
+        "f8g7",
+        "c2e3",
+        "g7h6",
+        "e3d5",
+        "h6d2",
+        "f2d2",
+        "a8f8",
+        "a1f1"
+      ],
+      "pv_san": [
+        "Bd2",
+        "Qg6",
+        "Rf2",
+        "h3",
+        "g3",
+        "Bg7",
+        "Ne3",
+        "Bh6",
+        "Nd5",
+        "Bxd2",
+        "Rxd2",
+        "Raf8",
+        "Rf1"
+      ],
+      "depth": 15,
+      "nodes": 131069,
+      "lowerbound": false,
+      "upperbound": false,
+      "seldepth": 22,
+      "nps": 455100,
+      "hashfull": 1,
+      "tbhits": 0,
+      "time": 0.288,
+      "wdl": [
+        593,
+        407,
+        0
+      ]
+    },
+    "18": {
+      "rank": 1,
+      "cp": 144,
+      "mate": null,
+      "score": "cp 144",
+      "uci": "b4d2",
+      "pv_uci": [
+        "b4d2",
+        "f7h7",
+        "f1f2",
+        "e6g4",
+        "f3f6",
+        "f8e7",
+        "f6h6",
+        "h7h6",
+        "d2h6",
+        "g4e6",
+        "h6d2",
+        "a6a5",
+        "c2e3"
+      ],
+      "pv_san": [
+        "Bd2",
+        "Qh7",
+        "Rf2",
+        "Bg4",
+        "Qxf6",
+        "Be7",
+        "Qh6",
+        "Qxh6",
+        "Bxh6",
+        "Be6",
+        "Bd2",
+        "a5",
+        "Ne3"
+      ],
+      "depth": 18,
+      "nodes": 564732,
+      "lowerbound": false,
+      "upperbound": false,
+      "seldepth": 34,
+      "nps": 562482,
+      "hashfull": 5,
+      "tbhits": 0,
+      "time": 1.004,
+      "wdl": [
+        893,
+        107,
+        0
+      ]
+    },
+    "20": {
+      "rank": 1,
+      "cp": 149,
+      "mate": null,
+      "score": "cp 149",
+      "uci": "b4d2",
+      "pv_uci": [
+        "b4d2",
+        "f7g6",
+        "f1f2",
+        "g6g4",
+        "f3g4",
+        "e6g4",
+        "c2e3",
+        "f8e7",
+        "e3d5",
+        "g8g6",
+        "b2b4",
+        "a8g8",
+        "b4b5",
+        "g4f3",
+        "f2f3",
+        "g6g2",
+        "g1h1",
+        "g2d2"
+      ],
+      "pv_san": [
+        "Bd2",
+        "Qg6",
+        "Rf2",
+        "Qg4",
+        "Qxg4",
+        "Bxg4",
+        "Ne3",
+        "Be7",
+        "Nd5",
+        "Rg6",
+        "b4",
+        "Rag8",
+        "b5",
+        "Bf3",
+        "Rxf3",
+        "Rxg2+",
+        "Kh1",
+        "Rxd2"
+      ],
+      "depth": 20,
+      "nodes": 1500346,
+      "lowerbound": false,
+      "upperbound": false,
+      "seldepth": 36,
+      "nps": 589063,
+      "hashfull": 17,
+      "tbhits": 0,
+      "time": 2.547,
+      "wdl": [
+        915,
+        85,
+        0
+      ]
+    },
+    "22": {
+      "rank": 1,
+      "cp": 154,
+      "mate": null,
+      "score": "cp 154",
+      "uci": "b4d2",
+      "pv_uci": [
+        "b4d2",
+        "f7g6",
+        "a1e1",
+        "a6a5",
+        "f1f2",
+        "c7c5",
+        "f3f6",
+        "g6f6",
+        "f2f6",
+        "a8b8",
+        "d2c3",
+        "f8e7",
+        "f6f2",
+        "h4h3",
+        "c2e3",
+        "h3g2",
+        "e1e2",
+        "e7g5",
+        "e3f5",
+        "g8f8",
+        "c3a5",
+        "b8a8",
+        "a5d2",
+        "g5d2",
+        "e2d2",
+        "a8a4",
+        "f5e3",
+        "f8h8",
+        "f2f3"
+      ],
+      "pv_san": [
+        "Bd2",
+        "Qg6",
+        "Rae1",
+        "a5",
+        "Rf2",
+        "c5",
+        "Qxf6",
+        "Qxf6",
+        "Rxf6",
+        "Rb8",
+        "Bc3",
+        "Be7",
+        "Rf2",
+        "h3",
+        "Ne3",
+        "hxg2",
+        "Ree2",
+        "Bg5",
+        "Nf5",
+        "Rgf8",
+        "Bxa5",
+        "Ra8",
+        "Bd2",
+        "Bxd2",
+        "Rxd2",
+        "Rxa4",
+        "Ne3",
+        "Rh8",
+        "Rf3"
+      ],
+      "depth": 22,
+      "nodes": 3337942,
+      "lowerbound": false,
+      "upperbound": false,
+      "seldepth": 40,
+      "nps": 537424,
+      "hashfull": 40,
+      "tbhits": 0,
+      "time": 6.211,
+      "wdl": [
+        930,
+        70,
+        0
+      ]
+    },
+    "24": {
+      "rank": 1,
+      "cp": 150,
+      "mate": null,
+      "score": "cp 150",
+      "uci": "b4d2",
+      "pv_uci": [
+        "b4d2",
+        "f7g6",
+        "f1f2",
+        "c7c5",
+        "b2b4",
+        "e6g4",
+        "f3e3",
+        "h4h3",
+        "g2g3",
+        "f8e7",
+        "a1f1",
+        "g8f8",
+        "b4c5",
+        "d6c5",
+        "e3e1",
+        "f8b8",
+        "c2e3",
+        "g4e6",
+        "e1d1",
+        "b8b7",
+        "a4a5",
+        "a8b8",
+        "d2c3"
+      ],
+      "pv_san": [
+        "Bd2",
+        "Qg6",
+        "Rf2",
+        "c5",
+        "b4",
+        "Bg4",
+        "Qe3",
+        "h3",
+        "g3",
+        "Be7",
+        "Raf1",
+        "Rgf8",
+        "bxc5",
+        "dxc5",
+        "Qe1",
+        "Rfb8",
+        "Ne3",
+        "Be6",
+        "Qd1",
+        "Rb7",
+        "a5",
+        "Rab8",
+        "Bc3"
+      ],
+      "depth": 24,
+      "nodes": 4728945,
+      "lowerbound": false,
+      "upperbound": false,
+      "seldepth": 46,
+      "nps": 552188,
+      "hashfull": 56,
+      "tbhits": 0,
+      "time": 8.564,
+      "wdl": [
+        916,
+        84,
+        0
+      ]
+    },
+    "26": {
+      "rank": 1,
+      "cp": 149,
+      "mate": null,
+      "score": "cp 149",
+      "uci": "b4d2",
+      "pv_uci": [
+        "b4d2",
+        "f7g6",
+        "a1e1",
+        "a6a5",
+        "f1f2",
+        "c7c5",
+        "f3f6",
+        "g6f6",
+        "f2f6",
+        "f8e7",
+        "f6f2",
+        "a8b8",
+        "d2c3",
+        "h4h3",
+        "c2e3",
+        "h3g2",
+        "e1e2",
+        "e7g5",
+        "e3f5",
+        "e6f5",
+        "e4f5",
+        "g8f8",
+        "c3a5",
+        "b8a8",
+        "a5d2",
+        "g5d2",
+        "e2d2",
+        "a8a4",
+        "d2e2",
+        "d7e7",
+        "g1g2",
+        "f8h8"
+      ],
+      "pv_san": [
+        "Bd2",
+        "Qg6",
+        "Rae1",
+        "a5",
+        "Rf2",
+        "c5",
+        "Qxf6",
+        "Qxf6",
+        "Rxf6",
+        "Be7",
+        "Rf2",
+        "Rab8",
+        "Bc3",
+        "h3",
+        "Ne3",
+        "hxg2",
+        "Ree2",
+        "Bg5",
+        "Nf5",
+        "Bxf5",
+        "exf5",
+        "Rgf8",
+        "Bxa5",
+        "Ra8",
+        "Bd2",
+        "Bxd2",
+        "Rxd2",
+        "Rxa4",
+        "Rde2",
+        "Ke7",
+        "Kxg2",
+        "Rh8"
+      ],
+      "depth": 26,
+      "nodes": 5615992,
+      "lowerbound": false,
+      "upperbound": false,
+      "seldepth": 35,
+      "nps": 556810,
+      "hashfull": 67,
+      "tbhits": 0,
+      "time": 10.086,
+      "wdl": [
+        914,
+        86,
+        0
+      ]
+    },
+    "28": {
+      "rank": 1,
+      "cp": 149,
+      "mate": null,
+      "score": "cp 149",
+      "uci": "b4d2",
+      "pv_uci": [
+        "b4d2",
+        "f7g6",
+        "f1f2",
+        "c7c5",
+        "b2b4",
+        "f8e7",
+        "f3e2",
+        "h4h3",
+        "g2g3",
+        "g8b8",
+        "e2f1",
+        "c5b4",
+        "c2b4",
+        "b8b7",
+        "a4a5",
+        "g6g4",
+        "f1e1",
+        "e7d8",
+        "e1c1",
+        "a8b8",
+        "c1a3",
+        "d7e8",
+        "a1e1",
+        "d8e7",
+        "b4a6",
+        "d6d5",
+        "a3a1",
+        "b8a8",
+        "e4d5",
+        "a8a6",
+        "d5e6",
+        "g4e6",
+        "d2e3"
+      ],
+      "pv_san": [
+        "Bd2",
+        "Qg6",
+        "Rf2",
+        "c5",
+        "b4",
+        "Be7",
+        "Qe2",
+        "h3",
+        "g3",
+        "Rgb8",
+        "Qf1",
+        "cxb4",
+        "Nxb4",
+        "Rb7",
+        "a5",
+        "Qg4",
+        "Qe1",
+        "Bd8",
+        "Qc1",
+        "Rab8",
+        "Qa3",
+        "Ke8",
+        "Re1",
+        "Be7",
+        "Nxa6",
+        "d5",
+        "Qa1",
+        "Ra8",
+        "exd5",
+        "Rxa6",
+        "dxe6",
+        "Qxe6",
+        "Be3"
+      ],
+      "depth": 28,
+      "nodes": 8418275,
+      "lowerbound": false,
+      "upperbound": false,
+      "seldepth": 49,
+      "nps": 553906,
+      "hashfull": 97,
+      "tbhits": 0,
+      "time": 15.198,
+      "wdl": [
+        913,
+        87,
+        0
+      ]
+    },
+    "30": {
+      "rank": 1,
+      "cp": 144,
+      "mate": null,
+      "score": "cp 144",
+      "uci": "b4d2",
+      "pv_uci": [
+        "b4d2",
+        "f7g6",
+        "f1f2",
+        "c7c5",
+        "b2b4",
+        "f8e7",
+        "f3e2",
+        "h4h3",
+        "g2g3",
+        "g8f8",
+        "b4c5",
+        "d6c5",
+        "a1b1",
+        "a8b8",
+        "e2f1",
+        "g6g8",
+        "c2e3",
+        "b8b1",
+        "f1b1",
+        "f8b8",
+        "b1d1",
+        "g8g6",
+        "a4a5",
+        "b8b7",
+        "d2c3",
+        "d7e8",
+        "g1f1",
+        "e7f8",
+        "e3f5",
+        "e8d7",
+        "g3g4"
+      ],
+      "pv_san": [
+        "Bd2",
+        "Qg6",
+        "Rf2",
+        "c5",
+        "b4",
+        "Be7",
+        "Qe2",
+        "h3",
+        "g3",
+        "Rgf8",
+        "bxc5",
+        "dxc5",
+        "Rb1",
+        "Rab8",
+        "Qf1",
+        "Qg8",
+        "Ne3",
+        "Rxb1",
+        "Qxb1",
+        "Rb8",
+        "Qd1",
+        "Qg6",
+        "a5",
+        "Rb7",
+        "Bc3",
+        "Ke8",
+        "Kf1",
+        "Bf8",
+        "Nf5",
+        "Kd7",
+        "g4"
+      ],
+      "depth": 30,
+      "nodes": 11922001,
+      "lowerbound": false,
+      "upperbound": false,
+      "seldepth": 60,
+      "nps": 558381,
+      "hashfull": 133,
+      "tbhits": 0,
+      "time": 21.351,
+      "wdl": [
+        891,
+        109,
+        0
+      ]
+    }
+  },
+  "discovery": {
+    "first": {
+      "rank": 1,
+      "cp": 68,
+      "mate": null,
+      "score": "cp 68",
+      "uci": "b4d2",
+      "pv_uci": [
+        "b4d2",
+        "e6g4",
+        "f3f2",
+        "h4h3"
+      ],
+      "pv_san": [
+        "Bd2",
+        "Bg4",
+        "Qf2",
+        "h3"
+      ],
+      "depth": 5,
+      "nodes": 1470,
+      "lowerbound": false,
+      "upperbound": false,
+      "seldepth": 8,
+      "nps": 735000,
+      "hashfull": 0,
+      "tbhits": 0,
+      "time": 0.002,
+      "wdl": [
+        173,
+        827,
+        0
+      ]
+    },
+    "stable": {
+      "rank": 1,
+      "cp": 108,
+      "mate": null,
+      "score": "cp 108",
+      "uci": "b4d2",
+      "pv_uci": [
+        "b4d2",
+        "f7g6",
+        "f1f2",
+        "h4h3",
+        "g2g3",
+        "f8g7",
+        "c2e3",
+        "g7h6",
+        "e3d5",
+        "h6d2",
+        "f2d2",
+        "a8f8",
+        "a1f1"
+      ],
+      "pv_san": [
+        "Bd2",
+        "Qg6",
+        "Rf2",
+        "h3",
+        "g3",
+        "Bg7",
+        "Ne3",
+        "Bh6",
+        "Nd5",
+        "Bxd2",
+        "Rxd2",
+        "Raf8",
+        "Rf1"
+      ],
+      "depth": 15,
+      "nodes": 131069,
+      "lowerbound": false,
+      "upperbound": false,
+      "seldepth": 22,
+      "nps": 455100,
+      "hashfull": 1,
+      "tbhits": 0,
+      "time": 0.288,
+      "wdl": [
+        593,
+        407,
+        0
+      ]
+    }
+  },
+  "elapsed_seconds": 21.42524549999507,
+  "plan_sha256": "86d9e4c1e368bfaa28a9179970afd528ba70abfab9d80d83aa14ec46e9829f89",
+  "game_id": "39-QREL-FLOW-white",
+  "index": 21
+}

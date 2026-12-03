@@ -1,0 +1,604 @@
+{
+  "status": "completed",
+  "source": "806d9d0478e1f7c005b915cbb66f348c82d41e47",
+  "baseline": "99cbdc174bba11581872255d325dc29d6fdb663b",
+  "net_sha256": "1a298aa575a085434d29027978dc36867fe9c5bcea9376654b7a8eba1e52dfc2",
+  "corpus_sha256": "51a896d114b1be5cc910a9f6b084812eeafa09482ffa7dc9bcf75d98c46b2e37",
+  "cohort": "development unless independently established otherwise",
+  "positions": [
+    "CF001",
+    "CF001-d7",
+    "back-rank-control",
+    "black-overlap",
+    "white-seventh",
+    "black-attack",
+    "ordinary-9",
+    "ordinary-11",
+    "ordinary-13",
+    "ordinary-15"
+  ],
+  "budgets": [
+    25000,
+    50000,
+    100000,
+    200000,
+    500000
+  ],
+  "flags": {
+    "S000": "",
+    "OFF": "",
+    "OBS": "-DLOBE_SCR_OBSERVE"
+  },
+  "arch": "native",
+  "hash_mib": 32,
+  "threads": 1,
+  "builds": {
+    "S000": {
+      "revision": "99cbdc174bba11581872255d325dc29d6fdb663b",
+      "sha256": "e0bf17f42d1cba23c17b514c27dff36bc5303174e149facf1774d769828ee63a",
+      "command": [
+        "C:\\msys64\\usr\\bin\\make.exe",
+        "-j2",
+        "build",
+        "ARCH=native",
+        "EXTRACXXFLAGS="
+      ]
+    },
+    "OFF": {
+      "revision": "806d9d0478e1f7c005b915cbb66f348c82d41e47",
+      "sha256": "7b281bfa562240eaa245d4457d722f0b4764afd54353e66146a1f68571b2dc31",
+      "command": [
+        "C:\\msys64\\usr\\bin\\make.exe",
+        "-j2",
+        "build",
+        "ARCH=native",
+        "EXTRACXXFLAGS="
+      ]
+    },
+    "OBS": {
+      "revision": "806d9d0478e1f7c005b915cbb66f348c82d41e47",
+      "sha256": "29670a573aa7b6e8c1820170cf74c1176367676c0c40d7810b3843d4f5dc2694",
+      "command": [
+        "C:\\msys64\\usr\\bin\\make.exe",
+        "-j2",
+        "build",
+        "ARCH=native",
+        "EXTRACXXFLAGS=-DLOBE_SCR_OBSERVE"
+      ]
+    }
+  },
+  "gates": {
+    "S000-D13": {
+      "nodes": 2341739,
+      "ms": 1807,
+      "nps": 1295926
+    },
+    "OFF-D13": {
+      "nodes": 2341739,
+      "ms": 1816,
+      "nps": 1289503
+    },
+    "OBS-D13": {
+      "nodes": 2341739,
+      "ms": 31527,
+      "nps": 74277
+    },
+    "S000-N100K": {
+      "nodes": 4902906,
+      "ms": 3683,
+      "nps": 1331226
+    },
+    "OFF-N100K": {
+      "nodes": 4902906,
+      "ms": 3623,
+      "nps": 1353272
+    },
+    "OBS-N100K": {
+      "nodes": 4902906,
+      "ms": 36156,
+      "nps": 135604
+    }
+  },
+  "roots": [
+    {
+      "id": "CF001",
+      "budget": 25000,
+      "best": "h6g6",
+      "actual_nodes_obs": 25015,
+      "visits": 1459,
+      "rejections": 164,
+      "supported_rejections": 3,
+      "trace": "r00-25000-OBS.json"
+    },
+    {
+      "id": "CF001",
+      "budget": 50000,
+      "best": "h6g6",
+      "actual_nodes_obs": 50022,
+      "visits": 1655,
+      "rejections": 250,
+      "supported_rejections": 5,
+      "trace": "r00-50000-OBS.json"
+    },
+    {
+      "id": "CF001",
+      "budget": 100000,
+      "best": "h6g6",
+      "actual_nodes_obs": 100025,
+      "visits": 1905,
+      "rejections": 368,
+      "supported_rejections": 10,
+      "trace": "r00-100000-OBS.json"
+    },
+    {
+      "id": "CF001",
+      "budget": 200000,
+      "best": "h6g6",
+      "actual_nodes_obs": 200005,
+      "visits": 1975,
+      "rejections": 391,
+      "supported_rejections": 11,
+      "trace": "r00-200000-OBS.json"
+    },
+    {
+      "id": "CF001",
+      "budget": 500000,
+      "best": "h6g6",
+      "actual_nodes_obs": 500254,
+      "visits": 2148,
+      "rejections": 460,
+      "supported_rejections": 14,
+      "trace": "r00-500000-OBS.json"
+    },
+    {
+      "id": "CF001-d7",
+      "budget": 25000,
+      "best": "b2b4",
+      "actual_nodes_obs": 25002,
+      "visits": 848,
+      "rejections": 0,
+      "supported_rejections": 0,
+      "trace": "r01-25000-OBS.json"
+    },
+    {
+      "id": "CF001-d7",
+      "budget": 50000,
+      "best": "d6d7",
+      "actual_nodes_obs": 50022,
+      "visits": 1052,
+      "rejections": 78,
+      "supported_rejections": 1,
+      "trace": "r01-50000-OBS.json"
+    },
+    {
+      "id": "CF001-d7",
+      "budget": 100000,
+      "best": "d6d7",
+      "actual_nodes_obs": 100111,
+      "visits": 1129,
+      "rejections": 107,
+      "supported_rejections": 2,
+      "trace": "r01-100000-OBS.json"
+    },
+    {
+      "id": "CF001-d7",
+      "budget": 200000,
+      "best": "d6d7",
+      "actual_nodes_obs": 200101,
+      "visits": 1240,
+      "rejections": 181,
+      "supported_rejections": 4,
+      "trace": "r01-200000-OBS.json"
+    },
+    {
+      "id": "CF001-d7",
+      "budget": 500000,
+      "best": "d6d7",
+      "actual_nodes_obs": 500457,
+      "visits": 1351,
+      "rejections": 268,
+      "supported_rejections": 8,
+      "trace": "r01-500000-OBS.json"
+    },
+    {
+      "id": "back-rank-control",
+      "budget": 25000,
+      "best": "g1f1",
+      "actual_nodes_obs": 25016,
+      "visits": 262,
+      "rejections": 51,
+      "supported_rejections": 6,
+      "trace": "r02-25000-OBS.json"
+    },
+    {
+      "id": "back-rank-control",
+      "budget": 50000,
+      "best": "h2h4",
+      "actual_nodes_obs": 50030,
+      "visits": 267,
+      "rejections": 51,
+      "supported_rejections": 6,
+      "trace": "r02-50000-OBS.json"
+    },
+    {
+      "id": "back-rank-control",
+      "budget": 100000,
+      "best": "h2h4",
+      "actual_nodes_obs": 100080,
+      "visits": 285,
+      "rejections": 62,
+      "supported_rejections": 7,
+      "trace": "r02-100000-OBS.json"
+    },
+    {
+      "id": "back-rank-control",
+      "budget": 200000,
+      "best": "h2h4",
+      "actual_nodes_obs": 200040,
+      "visits": 342,
+      "rejections": 107,
+      "supported_rejections": 13,
+      "trace": "r02-200000-OBS.json"
+    },
+    {
+      "id": "back-rank-control",
+      "budget": 500000,
+      "best": "h2h4",
+      "actual_nodes_obs": 500542,
+      "visits": 382,
+      "rejections": 137,
+      "supported_rejections": 18,
+      "trace": "r02-500000-OBS.json"
+    },
+    {
+      "id": "black-overlap",
+      "budget": 25000,
+      "best": "e5d4",
+      "actual_nodes_obs": 25020,
+      "visits": 647,
+      "rejections": 72,
+      "supported_rejections": 0,
+      "trace": "r03-25000-OBS.json"
+    },
+    {
+      "id": "black-overlap",
+      "budget": 50000,
+      "best": "e5d4",
+      "actual_nodes_obs": 50006,
+      "visits": 799,
+      "rejections": 173,
+      "supported_rejections": 4,
+      "trace": "r03-50000-OBS.json"
+    },
+    {
+      "id": "black-overlap",
+      "budget": 100000,
+      "best": "e5d4",
+      "actual_nodes_obs": 100028,
+      "visits": 901,
+      "rejections": 238,
+      "supported_rejections": 7,
+      "trace": "r03-100000-OBS.json"
+    },
+    {
+      "id": "black-overlap",
+      "budget": 200000,
+      "best": "e5d4",
+      "actual_nodes_obs": 200165,
+      "visits": 980,
+      "rejections": 287,
+      "supported_rejections": 7,
+      "trace": "r03-200000-OBS.json"
+    },
+    {
+      "id": "black-overlap",
+      "budget": 500000,
+      "best": "e5d4",
+      "actual_nodes_obs": 500179,
+      "visits": 1136,
+      "rejections": 377,
+      "supported_rejections": 9,
+      "trace": "r03-500000-OBS.json"
+    },
+    {
+      "id": "white-seventh",
+      "budget": 25000,
+      "best": "d2e2",
+      "actual_nodes_obs": 25029,
+      "visits": 344,
+      "rejections": 74,
+      "supported_rejections": 0,
+      "trace": "r04-25000-OBS.json"
+    },
+    {
+      "id": "white-seventh",
+      "budget": 50000,
+      "best": "d2e2",
+      "actual_nodes_obs": 50012,
+      "visits": 361,
+      "rejections": 82,
+      "supported_rejections": 0,
+      "trace": "r04-50000-OBS.json"
+    },
+    {
+      "id": "white-seventh",
+      "budget": 100000,
+      "best": "d8h8",
+      "actual_nodes_obs": 100018,
+      "visits": 378,
+      "rejections": 82,
+      "supported_rejections": 0,
+      "trace": "r04-100000-OBS.json"
+    },
+    {
+      "id": "white-seventh",
+      "budget": 200000,
+      "best": "d2e2",
+      "actual_nodes_obs": 200070,
+      "visits": 412,
+      "rejections": 95,
+      "supported_rejections": 1,
+      "trace": "r04-200000-OBS.json"
+    },
+    {
+      "id": "white-seventh",
+      "budget": 500000,
+      "best": "d2e2",
+      "actual_nodes_obs": 500393,
+      "visits": 438,
+      "rejections": 95,
+      "supported_rejections": 1,
+      "trace": "r04-500000-OBS.json"
+    },
+    {
+      "id": "black-attack",
+      "budget": 25000,
+      "best": "e5f4",
+      "actual_nodes_obs": 25009,
+      "visits": 900,
+      "rejections": 250,
+      "supported_rejections": 0,
+      "trace": "r05-25000-OBS.json"
+    },
+    {
+      "id": "black-attack",
+      "budget": 50000,
+      "best": "e5f4",
+      "actual_nodes_obs": 50015,
+      "visits": 1170,
+      "rejections": 472,
+      "supported_rejections": 1,
+      "trace": "r05-50000-OBS.json"
+    },
+    {
+      "id": "black-attack",
+      "budget": 100000,
+      "best": "f7e8",
+      "actual_nodes_obs": 100100,
+      "visits": 1364,
+      "rejections": 637,
+      "supported_rejections": 1,
+      "trace": "r05-100000-OBS.json"
+    },
+    {
+      "id": "black-attack",
+      "budget": 200000,
+      "best": "e5f4",
+      "actual_nodes_obs": 200112,
+      "visits": 1519,
+      "rejections": 771,
+      "supported_rejections": 4,
+      "trace": "r05-200000-OBS.json"
+    },
+    {
+      "id": "black-attack",
+      "budget": 500000,
+      "best": "f7e8",
+      "actual_nodes_obs": 500497,
+      "visits": 1681,
+      "rejections": 897,
+      "supported_rejections": 7,
+      "trace": "r05-500000-OBS.json"
+    },
+    {
+      "id": "ordinary-9",
+      "budget": 25000,
+      "best": "b8d7",
+      "actual_nodes_obs": 25014,
+      "visits": 497,
+      "rejections": 126,
+      "supported_rejections": 1,
+      "trace": "r06-25000-OBS.json"
+    },
+    {
+      "id": "ordinary-9",
+      "budget": 50000,
+      "best": "e8e7",
+      "actual_nodes_obs": 50021,
+      "visits": 613,
+      "rejections": 200,
+      "supported_rejections": 1,
+      "trace": "r06-50000-OBS.json"
+    },
+    {
+      "id": "ordinary-9",
+      "budget": 100000,
+      "best": "e8e7",
+      "actual_nodes_obs": 100001,
+      "visits": 670,
+      "rejections": 236,
+      "supported_rejections": 1,
+      "trace": "r06-100000-OBS.json"
+    },
+    {
+      "id": "ordinary-9",
+      "budget": 200000,
+      "best": "e8e7",
+      "actual_nodes_obs": 200177,
+      "visits": 759,
+      "rejections": 279,
+      "supported_rejections": 2,
+      "trace": "r06-200000-OBS.json"
+    },
+    {
+      "id": "ordinary-9",
+      "budget": 500000,
+      "best": "b8d7",
+      "actual_nodes_obs": 500092,
+      "visits": 878,
+      "rejections": 312,
+      "supported_rejections": 2,
+      "trace": "r06-500000-OBS.json"
+    },
+    {
+      "id": "ordinary-11",
+      "budget": 25000,
+      "best": "e8e7",
+      "actual_nodes_obs": 25010,
+      "visits": 650,
+      "rejections": 81,
+      "supported_rejections": 0,
+      "trace": "r07-25000-OBS.json"
+    },
+    {
+      "id": "ordinary-11",
+      "budget": 50000,
+      "best": "e8e7",
+      "actual_nodes_obs": 50073,
+      "visits": 676,
+      "rejections": 90,
+      "supported_rejections": 0,
+      "trace": "r07-50000-OBS.json"
+    },
+    {
+      "id": "ordinary-11",
+      "budget": 100000,
+      "best": "e8e7",
+      "actual_nodes_obs": 100104,
+      "visits": 783,
+      "rejections": 135,
+      "supported_rejections": 0,
+      "trace": "r07-100000-OBS.json"
+    },
+    {
+      "id": "ordinary-11",
+      "budget": 200000,
+      "best": "b6c4",
+      "actual_nodes_obs": 200218,
+      "visits": 912,
+      "rejections": 232,
+      "supported_rejections": 0,
+      "trace": "r07-200000-OBS.json"
+    },
+    {
+      "id": "ordinary-11",
+      "budget": 500000,
+      "best": "b6c4",
+      "actual_nodes_obs": 500157,
+      "visits": 1065,
+      "rejections": 341,
+      "supported_rejections": 1,
+      "trace": "r07-500000-OBS.json"
+    },
+    {
+      "id": "ordinary-13",
+      "budget": 25000,
+      "best": "h3e6",
+      "actual_nodes_obs": 25012,
+      "visits": 844,
+      "rejections": 130,
+      "supported_rejections": 3,
+      "trace": "r08-25000-OBS.json"
+    },
+    {
+      "id": "ordinary-13",
+      "budget": 50000,
+      "best": "h3e6",
+      "actual_nodes_obs": 50027,
+      "visits": 955,
+      "rejections": 230,
+      "supported_rejections": 6,
+      "trace": "r08-50000-OBS.json"
+    },
+    {
+      "id": "ordinary-13",
+      "budget": 100000,
+      "best": "h3e6",
+      "actual_nodes_obs": 100068,
+      "visits": 1074,
+      "rejections": 328,
+      "supported_rejections": 9,
+      "trace": "r08-100000-OBS.json"
+    },
+    {
+      "id": "ordinary-13",
+      "budget": 200000,
+      "best": "h3e6",
+      "actual_nodes_obs": 200151,
+      "visits": 1232,
+      "rejections": 460,
+      "supported_rejections": 13,
+      "trace": "r08-200000-OBS.json"
+    },
+    {
+      "id": "ordinary-13",
+      "budget": 500000,
+      "best": "h3e6",
+      "actual_nodes_obs": 500526,
+      "visits": 1314,
+      "rejections": 526,
+      "supported_rejections": 15,
+      "trace": "r08-500000-OBS.json"
+    },
+    {
+      "id": "ordinary-15",
+      "budget": 25000,
+      "best": "c4e3",
+      "actual_nodes_obs": 25016,
+      "visits": 689,
+      "rejections": 198,
+      "supported_rejections": 6,
+      "trace": "r09-25000-OBS.json"
+    },
+    {
+      "id": "ordinary-15",
+      "budget": 50000,
+      "best": "c4e3",
+      "actual_nodes_obs": 50052,
+      "visits": 756,
+      "rejections": 244,
+      "supported_rejections": 7,
+      "trace": "r09-50000-OBS.json"
+    },
+    {
+      "id": "ordinary-15",
+      "budget": 100000,
+      "best": "c4e3",
+      "actual_nodes_obs": 100001,
+      "visits": 824,
+      "rejections": 288,
+      "supported_rejections": 7,
+      "trace": "r09-100000-OBS.json"
+    },
+    {
+      "id": "ordinary-15",
+      "budget": 200000,
+      "best": "c4e3",
+      "actual_nodes_obs": 200199,
+      "visits": 923,
+      "rejections": 354,
+      "supported_rejections": 9,
+      "trace": "r09-200000-OBS.json"
+    },
+    {
+      "id": "ordinary-15",
+      "budget": 500000,
+      "best": "c4b2",
+      "actual_nodes_obs": 500184,
+      "visits": 992,
+      "rejections": 370,
+      "supported_rejections": 9,
+      "trace": "r09-500000-OBS.json"
+    }
+  ]
+}

@@ -1,0 +1,125 @@
+{
+  "status": "completed",
+  "protocol_sha256": "00119d38888d37663c0816e7a7269faaa1b9ec6f868d0490f00030f20cf325ca",
+  "parents": 10,
+  "successors": 21,
+  "decisions": 200,
+  "nodes": 352144209,
+  "policy_summary": {
+    "all": {
+      "RANDOM": {
+        "decisions": 50,
+        "changed": 7,
+        "verdicts": {
+          "improvement": 2,
+          "no_material_difference": 3,
+          "unchanged": 43,
+          "unresolved": 2
+        },
+        "qualified_cp_count": 48,
+        "mean_qualified_cp": 2.7708333333333335,
+        "median_qualified_cp": 0.0,
+        "full_mean_cp": null
+      },
+      "GAP": {
+        "decisions": 50,
+        "changed": 11,
+        "verdicts": {
+          "improvement": 2,
+          "major_regression": 1,
+          "no_material_difference": 6,
+          "regression": 1,
+          "unchanged": 39,
+          "unresolved": 1
+        },
+        "qualified_cp_count": 49,
+        "mean_qualified_cp": -7.571428571428571,
+        "median_qualified_cp": 0,
+        "full_mean_cp": null
+      },
+      "MEM": {
+        "decisions": 50,
+        "changed": 6,
+        "verdicts": {
+          "no_material_difference": 2,
+          "unchanged": 44,
+          "unresolved": 4
+        },
+        "qualified_cp_count": 46,
+        "mean_qualified_cp": 0.043478260869565216,
+        "median_qualified_cp": 0.0,
+        "full_mean_cp": null
+      },
+      "MG": {
+        "decisions": 50,
+        "changed": 10,
+        "verdicts": {
+          "no_material_difference": 6,
+          "unchanged": 40,
+          "unresolved": 4
+        },
+        "qualified_cp_count": 46,
+        "mean_qualified_cp": 0.13043478260869565,
+        "median_qualified_cp": 0.0,
+        "full_mean_cp": null
+      }
+    },
+    "exclude_CF001_family": {
+      "RANDOM": {
+        "decisions": 40,
+        "changed": 7,
+        "verdicts": {
+          "improvement": 2,
+          "no_material_difference": 3,
+          "unchanged": 33,
+          "unresolved": 2
+        },
+        "qualified_cp_count": 38,
+        "mean_qualified_cp": 3.5,
+        "median_qualified_cp": 0.0,
+        "full_mean_cp": null
+      },
+      "GAP": {
+        "decisions": 40,
+        "changed": 10,
+        "verdicts": {
+          "improvement": 2,
+          "no_material_difference": 6,
+          "regression": 1,
+          "unchanged": 30,
+          "unresolved": 1
+        },
+        "qualified_cp_count": 39,
+        "mean_qualified_cp": 2.7948717948717947,
+        "median_qualified_cp": 0,
+        "full_mean_cp": null
+      },
+      "MEM": {
+        "decisions": 40,
+        "changed": 3,
+        "verdicts": {
+          "no_material_difference": 2,
+          "unchanged": 37,
+          "unresolved": 1
+        },
+        "qualified_cp_count": 39,
+        "mean_qualified_cp": 0.05128205128205128,
+        "median_qualified_cp": 0,
+        "full_mean_cp": null
+      },
+      "MG": {
+        "decisions": 40,
+        "changed": 7,
+        "verdicts": {
+          "no_material_difference": 6,
+          "unchanged": 33,
+          "unresolved": 1
+        },
+        "qualified_cp_count": 39,
+        "mean_qualified_cp": 0.15384615384615385,
+        "median_qualified_cp": 0,
+        "full_mean_cp": null
+      }
+    }
+  }
+}

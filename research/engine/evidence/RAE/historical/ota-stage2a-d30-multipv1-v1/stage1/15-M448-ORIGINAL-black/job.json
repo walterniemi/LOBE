@@ -1,0 +1,50 @@
+{
+  "job": {
+    "id": "15-M448-ORIGINAL-black",
+    "pgn": "C:\\Users\\walte\\chessprogram\\LOBE-Arena\\ota-stage1-v1\\pgn\\15-M448-ORIGINAL-black.pgn",
+    "sha256": "7112a119dcb676608f39a1814464ac4e27fe51757202794a002f1fa33f3375ed",
+    "game": 1,
+    "variant": "M448-ORIGINAL",
+    "round": 15,
+    "color": "black",
+    "plies": 127,
+    "result": "1/2-1/2",
+    "points": 0.5,
+    "cause": "board_supported",
+    "move_sequence_sha256": "64cdf9894b62162f82fc10214f70bbfd311a53789b0db88cc1c2c6d995b38369",
+    "accepted_ns": 1796241481671678900
+  },
+  "session": {
+    "schema": "lobbychess-production-review-v2",
+    "study": "C:\\Users\\walte\\chessprogram\\LOBE-Arena\\m448-ablation-study-v4",
+    "tournament_plan_sha256": "cacf381cdc8064830466341fb4abef891a60d6f20dffb1a93ac4cf2e8777c7fe",
+    "referee": {
+      "path": "C:\\Users\\walte\\chessprogram\\LOBE-Arena\\m448-ablation-build\\Stockfish19\\stockfish\\src\\stockfish.exe",
+      "sha256": "b03afe6164ef319259cd546969c74d72a012e4b2fd66bb6d3edf55731c8db718"
+    },
+    "network": {
+      "path": "C:\\Users\\walte\\chessprogram\\LOBE\\research\\engine\\upstream\\stockfish\\src\\nn-1a298aa575a0.nnue",
+      "sha256": "1a298aa575a085434d29027978dc36867fe9c5bcea9376654b7a8eba1e52dfc2"
+    },
+    "chess_js": {
+      "path": "C:\\Users\\walte\\chessprogram\\LobbyChess-Review-Source\\static\\js\\chess.min.js",
+      "sha256": "7aa430df2b9311849040851adef30c4de49f6c8cefdb80645a4262f1f95c445f"
+    },
+    "book": {
+      "path": "C:\\Users\\walte\\chessprogram\\LobbyChess-Review-Source\\static\\js\\opening_book.8fa1135a.js",
+      "sha256": "26c1d857aa3766da22ffffce33191599518bc27197eadbfd6bed08ed7d14bde0"
+    },
+    "depth": 15,
+    "node_cap": null,
+    "great_verify_depth": 20,
+    "threads": 1,
+    "hash_mib": 16,
+    "multipv": 2,
+    "sources": {
+      "review_queue.py": "1083ce755fc577e35a2c68519d5a466c4bc3ca0bff1a0bdf19484b1ab8d89dd5",
+      "analyze_game.py": "b30afb430c40837cafc9ed1229259b780b72898a1bcc2ef3b92e80139f8d5ca8",
+      "review.js": "442f4106cd8d3ceb731cc4dad6a7b07188248340a306ef94049b795001d2fee3",
+      "provenance.json": "69a9aa4f6261aa3627b3076ed52f557e78e78d349aa134828b145ee8b8ba69c5"
+    }
+  }
+}

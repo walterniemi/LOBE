@@ -1,0 +1,418 @@
+{
+  "schema": "ota-stage2a-d30-multipv1-v1",
+  "base_commit": "80713b33b683535267e05b507fbfc763ec030e7f",
+  "archive_sha256": "cfa85417a554c7c8d74fe13b4d987f44b2acc7143d51457afe2d66e26af3b226",
+  "stage1_plan": {
+    "archive_sha256": "620ffb4f5b35b48ef375f145701c3fd40691d83da52cceb36a8f02b646ed7c4a",
+    "selection": {
+      "15-M384-REFERENCE-black": 1,
+      "15-M384-REFERENCE-white": 1,
+      "15-M448-ATTACK-black": 1,
+      "15-M448-ATTACK-white": 1,
+      "15-M448-ORIGINAL-black": 1,
+      "15-M448-ORIGINAL-white": 1,
+      "15-M448-SEVENTH-black": 1,
+      "15-M448-SEVENTH-white": 1,
+      "15-QREL-FLOW-black": 1,
+      "15-QREL-FLOW-white": 1,
+      "15-StockfishC-black": 1,
+      "15-StockfishC-white": 1,
+      "39-M384-REFERENCE-black": 1,
+      "39-M384-REFERENCE-white": 1,
+      "39-M448-ATTACK-black": 1,
+      "39-M448-ATTACK-white": 1,
+      "39-M448-ORIGINAL-black": 1,
+      "39-M448-ORIGINAL-white": 1,
+      "39-M448-SEVENTH-black": 1,
+      "39-M448-SEVENTH-white": 1,
+      "39-QREL-FLOW-black": 1,
+      "39-QREL-FLOW-white": 1,
+      "39-StockfishC-black": 1,
+      "39-StockfishC-white": 1,
+      "01-M384-REFERENCE-black": 2,
+      "01-StockfishC-black": 2,
+      "02-M448-ATTACK-black": 2,
+      "02-StockfishC-black": 2,
+      "05-M448-SEVENTH-black": 2,
+      "05-StockfishC-black": 2,
+      "07-M448-ORIGINAL-black": 2,
+      "07-StockfishC-black": 2,
+      "09-QREL-FLOW-black": 2,
+      "09-StockfishC-black": 2,
+      "11-M448-ORIGINAL-white": 2,
+      "11-StockfishC-white": 2,
+      "14-M384-REFERENCE-black": 2,
+      "14-StockfishC-black": 2,
+      "18-M448-ATTACK-black": 2,
+      "18-StockfishC-black": 2,
+      "19-M448-SEVENTH-white": 2,
+      "19-StockfishC-white": 2,
+      "22-QREL-FLOW-black": 2,
+      "22-StockfishC-black": 2,
+      "21-M384-REFERENCE-black": 2,
+      "21-StockfishC-black": 2,
+      "24-M448-ATTACK-white": 2,
+      "24-StockfishC-white": 2,
+      "03-M448-ATTACK-white": 2,
+      "03-StockfishC-white": 2,
+      "04-M384-REFERENCE-white": 2,
+      "04-StockfishC-white": 2,
+      "06-M448-SEVENTH-white": 2,
+      "06-StockfishC-white": 2,
+      "08-M448-ORIGINAL-white": 2,
+      "08-StockfishC-white": 2,
+      "12-QREL-FLOW-black": 2,
+      "12-StockfishC-black": 2,
+      "10-M384-REFERENCE-white": 2,
+      "10-StockfishC-white": 2,
+      "12-M448-ORIGINAL-white": 2,
+      "12-StockfishC-white": 2,
+      "16-M448-ATTACK-white": 2,
+      "16-StockfishC-white": 2,
+      "20-M448-SEVENTH-white": 2,
+      "20-StockfishC-white": 2,
+      "26-QREL-FLOW-black": 2,
+      "26-StockfishC-black": 2,
+      "09-M448-ORIGINAL-white": 3,
+      "09-StockfishC-white": 3,
+      "09-QREL-FLOW-white": 3,
+      "03-M448-ORIGINAL-black": 3,
+      "03-StockfishC-black": 3,
+      "04-M448-ATTACK-black": 3,
+      "04-StockfishC-black": 3,
+      "10-M448-SEVENTH-black": 3,
+      "10-StockfishC-black": 3,
+      "16-QREL-FLOW-black": 3,
+      "16-StockfishC-black": 3
+    },
+    "review_protocol": {
+      "schema": "lobbychess-production-review-v2",
+      "study": "C:\\Users\\walte\\chessprogram\\LOBE-Arena\\m448-ablation-study-v4",
+      "tournament_plan_sha256": "cacf381cdc8064830466341fb4abef891a60d6f20dffb1a93ac4cf2e8777c7fe",
+      "referee": {
+        "path": "C:\\Users\\walte\\chessprogram\\LOBE-Arena\\m448-ablation-build\\Stockfish19\\stockfish\\src\\stockfish.exe",
+        "sha256": "b03afe6164ef319259cd546969c74d72a012e4b2fd66bb6d3edf55731c8db718"
+      },
+      "network": {
+        "path": "C:\\Users\\walte\\chessprogram\\LOBE\\research\\engine\\upstream\\stockfish\\src\\nn-1a298aa575a0.nnue",
+        "sha256": "1a298aa575a085434d29027978dc36867fe9c5bcea9376654b7a8eba1e52dfc2"
+      },
+      "chess_js": {
+        "path": "C:\\Users\\walte\\chessprogram\\LobbyChess-Review-Source\\static\\js\\chess.min.js",
+        "sha256": "7aa430df2b9311849040851adef30c4de49f6c8cefdb80645a4262f1f95c445f"
+      },
+      "book": {
+        "path": "C:\\Users\\walte\\chessprogram\\LobbyChess-Review-Source\\static\\js\\opening_book.8fa1135a.js",
+        "sha256": "26c1d857aa3766da22ffffce33191599518bc27197eadbfd6bed08ed7d14bde0"
+      },
+      "depth": 15,
+      "node_cap": null,
+      "great_verify_depth": 20,
+      "threads": 1,
+      "hash_mib": 16,
+      "multipv": 2,
+      "sources": {
+        "review_queue.py": "1083ce755fc577e35a2c68519d5a466c4bc3ca0bff1a0bdf19484b1ab8d89dd5",
+        "analyze_game.py": "b30afb430c40837cafc9ed1229259b780b72898a1bcc2ef3b92e80139f8d5ca8",
+        "review.js": "442f4106cd8d3ceb731cc4dad6a7b07188248340a306ef94049b795001d2fee3",
+        "provenance.json": "69a9aa4f6261aa3627b3076ed52f557e78e78d349aa134828b145ee8b8ba69c5"
+      }
+    },
+    "script_sha256": "ca1cd5222045dda40d48a35b1c32db3b542a217b83ab0a5e9dc0333cfc3b1ddd"
+  },
+  "assets": {
+    "referee": {
+      "path": "C:\\Users\\walte\\chessprogram\\LOBE-Arena\\m448-ablation-build\\Stockfish19\\stockfish\\src\\stockfish.exe",
+      "sha256": "b03afe6164ef319259cd546969c74d72a012e4b2fd66bb6d3edf55731c8db718"
+    },
+    "network": {
+      "path": "C:\\Users\\walte\\chessprogram\\LOBE\\research\\engine\\upstream\\stockfish\\src\\nn-1a298aa575a0.nnue",
+      "sha256": "1a298aa575a085434d29027978dc36867fe9c5bcea9376654b7a8eba1e52dfc2"
+    },
+    "chess_js": {
+      "path": "C:\\Users\\walte\\chessprogram\\LobbyChess-Review-Source\\static\\js\\chess.min.js",
+      "sha256": "7aa430df2b9311849040851adef30c4de49f6c8cefdb80645a4262f1f95c445f"
+    },
+    "book": {
+      "path": "C:\\Users\\walte\\chessprogram\\LobbyChess-Review-Source\\static\\js\\opening_book.8fa1135a.js",
+      "sha256": "26c1d857aa3766da22ffffce33191599518bc27197eadbfd6bed08ed7d14bde0"
+    },
+    "validated": {
+      "path": "C:\\Users\\walte\\chessprogram\\LOBE-Arena\\m448-ablation-build\\Stockfish19\\validated.json",
+      "sha256": "b8445a0419202b8fce5526e2e3e7f8e41c400e9df0ac334c4f8d574bd91874bc"
+    },
+    "node": {
+      "path": "C:\\Program Files\\nodejs\\node.exe",
+      "sha256": "91ec09dda8f20556f366110859f106ab189d45f8f6a2bd092e6785174ad4a0fa"
+    },
+    "sources": {
+      "research\\engine\\ota\\run_ota.py": "a93117db5ee29390840f31d7cdb5fe1d05859e3439ed3a5e9d22e0ed596d8e04",
+      "research\\engine\\game_review\\analyze_game.py": "b30afb430c40837cafc9ed1229259b780b72898a1bcc2ef3b92e80139f8d5ca8",
+      "research\\engine\\game_review\\review.js": "442f4106cd8d3ceb731cc4dad6a7b07188248340a306ef94049b795001d2fee3",
+      "research\\engine\\game_review\\provenance.json": "69a9aa4f6261aa3627b3076ed52f557e78e78d349aa134828b145ee8b8ba69c5",
+      "research\\engine\\game_review\\vendor\\move_classifier.js": "170ddef42a2985415ea8362bb400302874819fcd9fb778ab929061b8154335df",
+      "research\\engine\\game_review\\vendor\\game_score.js": "0f152773eaf59a8ab77676d301f4254feee7c622432a57fc0273e8ff52123b71"
+    }
+  },
+  "workers": 8,
+  "games": 8,
+  "depth": 30,
+  "multipv": 1,
+  "threads": 1,
+  "hash_mib": 512,
+  "node_cap": null,
+  "ponder": false,
+  "syzygy_probe_limit": 0,
+  "position_mode": "isolated FEN; fresh game state every search",
+  "checkpoints": [
+    15,
+    18,
+    20,
+    22,
+    24,
+    26,
+    28,
+    30
+  ],
+  "special_badges": "provisional only; no second-PV gap",
+  "cohort": [
+    {
+      "id": "15-StockfishC-black",
+      "positions": 157,
+      "job": {
+        "id": "15-StockfishC-black",
+        "pgn": "C:\\Users\\walte\\chessprogram\\LOBE-Arena\\ota-stage1-v1\\pgn\\15-StockfishC-black.pgn",
+        "sha256": "34d82bf2e604ca88606a9bfe1cf7dfbe2aca550c94a2067fb40c09b895809de5",
+        "game": 1,
+        "variant": "StockfishC",
+        "round": 15,
+        "color": "black",
+        "plies": 156,
+        "result": "1-0",
+        "points": 0.0,
+        "cause": "board_supported",
+        "move_sequence_sha256": "948f5c9b15c508358de53541d101fa841fc2909a2b3ee371ecfe3566b4e2a753",
+        "accepted_ns": 1796241429319752200
+      }
+    },
+    {
+      "id": "15-M448-ORIGINAL-black",
+      "positions": 128,
+      "job": {
+        "id": "15-M448-ORIGINAL-black",
+        "pgn": "C:\\Users\\walte\\chessprogram\\LOBE-Arena\\ota-stage1-v1\\pgn\\15-M448-ORIGINAL-black.pgn",
+        "sha256": "7112a119dcb676608f39a1814464ac4e27fe51757202794a002f1fa33f3375ed",
+        "game": 1,
+        "variant": "M448-ORIGINAL",
+        "round": 15,
+        "color": "black",
+        "plies": 127,
+        "result": "1/2-1/2",
+        "points": 0.5,
+        "cause": "board_supported",
+        "move_sequence_sha256": "64cdf9894b62162f82fc10214f70bbfd311a53789b0db88cc1c2c6d995b38369",
+        "accepted_ns": 1796241481671678900
+      }
+    },
+    {
+      "id": "15-M448-SEVENTH-black",
+      "positions": 238,
+      "job": {
+        "id": "15-M448-SEVENTH-black",
+        "pgn": "C:\\Users\\walte\\chessprogram\\LOBE-Arena\\ota-stage1-v1\\pgn\\15-M448-SEVENTH-black.pgn",
+        "sha256": "b1c3b31105a2e5a651ba9e4f0d89f76edb8ca150429e98c1dd638453e5fbfe37",
+        "game": 1,
+        "variant": "M448-SEVENTH",
+        "round": 15,
+        "color": "black",
+        "plies": 237,
+        "result": "0-1",
+        "points": 1.0,
+        "cause": "board_supported",
+        "move_sequence_sha256": "00de61c17622268a0aaffe03360f77146c95aaeab3e82f17d59b405beb496864",
+        "accepted_ns": 1796241464129906400
+      }
+    },
+    {
+      "id": "15-QREL-FLOW-black",
+      "positions": 198,
+      "job": {
+        "id": "15-QREL-FLOW-black",
+        "pgn": "C:\\Users\\walte\\chessprogram\\LOBE-Arena\\ota-stage1-v1\\pgn\\15-QREL-FLOW-black.pgn",
+        "sha256": "405cb9fdae78e17c4f44030ac2760160b0cb7f877de6d1be83bda043763d670b",
+        "game": 1,
+        "variant": "QREL-FLOW",
+        "round": 15,
+        "color": "black",
+        "plies": 197,
+        "result": "0-1",
+        "points": 1.0,
+        "cause": "board_supported",
+        "move_sequence_sha256": "058e99db87d176da2efb2ff9658862d2256c82251a305bf31cf8bd761ca43c8b",
+        "accepted_ns": 1796241399021912200
+      }
+    },
+    {
+      "id": "39-QREL-FLOW-white",
+      "positions": 123,
+      "job": {
+        "id": "39-QREL-FLOW-white",
+        "pgn": "C:\\Users\\walte\\chessprogram\\LOBE-Arena\\ota-stage1-v1\\pgn\\39-QREL-FLOW-white.pgn",
+        "sha256": "4821a51aac7fc167c58a4728d5d5e3ff96dc865a58e0a2349e022b3f4464a770",
+        "game": 1,
+        "variant": "QREL-FLOW",
+        "round": 39,
+        "color": "white",
+        "plies": 122,
+        "result": "1-0",
+        "points": 1.0,
+        "cause": "board_supported",
+        "move_sequence_sha256": "95d3afe082891803934544442f3b0637879459b4f54bed2759d79b96a6c15b31",
+        "accepted_ns": 1796242695259349800
+      }
+    },
+    {
+      "id": "39-QREL-FLOW-black",
+      "positions": 158,
+      "job": {
+        "id": "39-QREL-FLOW-black",
+        "pgn": "C:\\Users\\walte\\chessprogram\\LOBE-Arena\\ota-stage1-v1\\pgn\\39-QREL-FLOW-black.pgn",
+        "sha256": "0a077df006399294ca224de547e987245bac9c71fde6d27025d303f829cc7409",
+        "game": 1,
+        "variant": "QREL-FLOW",
+        "round": 39,
+        "color": "black",
+        "plies": 157,
+        "result": "0-1",
+        "points": 1.0,
+        "cause": "board_supported",
+        "move_sequence_sha256": "e5ae39e83872978269c9b4edfb676497e960116518ceb9c6d88567e7ea75e703",
+        "accepted_ns": 1796242720903279800
+      }
+    },
+    {
+      "id": "39-StockfishC-black",
+      "positions": 93,
+      "job": {
+        "id": "39-StockfishC-black",
+        "pgn": "C:\\Users\\walte\\chessprogram\\LOBE-Arena\\ota-stage1-v1\\pgn\\39-StockfishC-black.pgn",
+        "sha256": "b6bcb11dc76224ed268147a00a3bc9386f4f2ab59bd40a59501d7925be093fd5",
+        "game": 1,
+        "variant": "StockfishC",
+        "round": 39,
+        "color": "black",
+        "plies": 92,
+        "result": "1/2-1/2",
+        "points": 0.5,
+        "cause": "board_supported",
+        "move_sequence_sha256": "598e33f4ca5b9613cc282a89a51bd701d00547f1fa3a44cf8b8a753f89e1ef6b",
+        "accepted_ns": 1796242716493504100
+      }
+    },
+    {
+      "id": "39-M448-SEVENTH-black",
+      "positions": 105,
+      "job": {
+        "id": "39-M448-SEVENTH-black",
+        "pgn": "C:\\Users\\walte\\chessprogram\\LOBE-Arena\\ota-stage1-v1\\pgn\\39-M448-SEVENTH-black.pgn",
+        "sha256": "7ef02fa4750269e8440fbb2cbbeabac392d13259ae4699ab20652dd24902ce11",
+        "game": 1,
+        "variant": "M448-SEVENTH",
+        "round": 39,
+        "color": "black",
+        "plies": 104,
+        "result": "1-0",
+        "points": 0.0,
+        "cause": "board_supported",
+        "move_sequence_sha256": "71d38d2ae6b60bb9e139b4d2e98a7198cab8e8a54e1529e9e29dc880bd238b19",
+        "accepted_ns": 1796242800725532000
+      }
+    }
+  ],
+  "core": [
+    {
+      "id": "OTA-CORE-01",
+      "game_id": "15-M448-ORIGINAL-black",
+      "played_ply": 17,
+      "candidates": [
+        "c7c6",
+        "d5c4"
+      ]
+    },
+    {
+      "id": "OTA-CORE-02",
+      "game_id": "15-StockfishC-black",
+      "played_ply": 73,
+      "candidates": [
+        "f8c8",
+        "c1g1",
+        "c1b1"
+      ]
+    },
+    {
+      "id": "OTA-CORE-03",
+      "game_id": "15-QREL-FLOW-black",
+      "played_ply": 94,
+      "candidates": [
+        "c3c1",
+        "c3c5"
+      ]
+    },
+    {
+      "id": "OTA-CORE-04",
+      "game_id": "39-QREL-FLOW-white",
+      "played_ply": 2,
+      "candidates": [
+        "a2a4",
+        "c3d5"
+      ]
+    },
+    {
+      "id": "OTA-CORE-05",
+      "game_id": "39-QREL-FLOW-black",
+      "played_ply": 1,
+      "candidates": [
+        "e8f7",
+        "d7d6"
+      ]
+    },
+    {
+      "id": "OTA-CORE-06",
+      "game_id": "39-QREL-FLOW-white",
+      "played_ply": 21,
+      "candidates": [
+        "e8d7",
+        "f8h6",
+        "f7g6"
+      ]
+    },
+    {
+      "id": "OTA-CORE-07",
+      "game_id": "39-QREL-FLOW-black",
+      "played_ply": 113,
+      "candidates": [
+        "c4c3",
+        "e3f3"
+      ]
+    },
+    {
+      "id": "OTA-CORE-08",
+      "game_id": "39-M448-SEVENTH-black",
+      "played_ply": 27,
+      "candidates": [
+        "d7b5",
+        "g6h6",
+        "a8c8"
+      ]
+    },
+    {
+      "id": "OTA-CORE-09",
+      "game_id": "39-QREL-FLOW-black",
+      "played_ply": 112,
+      "candidates": [
+        "f6f7",
+        "d2d1"
+      ]
+    }
+  ]
+}
