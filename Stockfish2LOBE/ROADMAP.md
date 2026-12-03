@@ -39,3 +39,5 @@ S019-H1/H2 native archive verified (732 root requests, 61/61 ALL-B and ZERO-P0 e
 S019-H2B/H3 native archive completed; nonmonotonic strength response and continuation/low-ply mechanisms, one outstanding black-overlap f7f5 grade. H4-A1 cached certificate and live derivation implemented, no external mutation plan, 48 cached targets and 13 explicit non-TT abstentions. A2 fresh-TT pathway and independent admission/policy deferred. No promotion or native-equivalence claim.
 
 S019-H4A1 native results complete: 375/375 reference trajectories, 48 cached cases reconstructed, 13 normal-return cases abstained, 960 plans' constituent operations checked. H4A2 adds one-ply Full-source fresh TT verification (two probes, one reversible position-level move at most) without recursive replay. Unified validation prepared; independent opportunities and predictive policy still deferred.
+
+H4-A2 native validation complete (427/427, all 61 historical cases). H4-B pilot adds outcome-blind corpus freeze, live observation, matched action schedule and blind referee queue. Native pilot validation pending; no holdout search or policy fitting.

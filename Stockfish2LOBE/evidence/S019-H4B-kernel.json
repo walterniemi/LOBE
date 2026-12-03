@@ -1,0 +1,35 @@
+{
+  "experiment": "S019-H4B",
+  "status": "offline_kernel_and_protocol_passed",
+  "source_parent": "89e66378b1be0f8901187096a78a30fb3e898beb",
+  "seed": 19081,
+  "randomized_candidate_gates": 100000,
+  "reserve_boundaries": 4,
+  "entries": 256,
+  "trial_ordinals": 8192,
+  "builds": [
+    "g++ -std=c++17 -O2 -Wall -Wextra -Werror -pedantic",
+    "g++ -std=c++17 -O1 -g -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all"
+  ],
+  "source_blobs": {
+    "engine/src/lobe_h4_observatory.h": "41fe34630d2fd0f322d98edeed98bd3cacb1a8bb",
+    "experiments/S019-SCR/test_h4b_observatory.cpp": "6675aa396fe0478defc1091eae286b4b57db4b46",
+    "experiments/S019-SCR/h4b_protocol.py": "84afe80030e8c6f3a3e16e782dbbd9492daa8889"
+  },
+  "h4a2_sha256": "20bc705471d672ea2c3a82b7e6f1c330093247e3fc5c06dcba90e38d6428bf88",
+  "offline": {
+    "synthetic_observation_records": 61,
+    "actionable": 53,
+    "archived_action_audits": 305,
+    "corrupted_summary_rejections": 61,
+    "deduplicated_queue_tasks": 12,
+    "changed_mappings": 30
+  },
+  "limitations": [
+    "Native integration/build, corpus builder and pilot runner not executed; pinned NNUE and python-chess unavailable in local validation runtime",
+    "Synthetic observation framing around existing archival logs; no new native opportunities or outcomes",
+    "No corpus source supplied; no positions frozen or searched",
+    "Referee queue only; no D30 execution or predictive training",
+    "Path-disjointness conditional on supplied prior exclusions; not proof of independent chess families"
+  ]
+}

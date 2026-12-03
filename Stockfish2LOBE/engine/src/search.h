@@ -42,6 +42,9 @@
     #include "lobe_live_history.h"
 #ifdef LOBE_SCR_H4A2
     #include "lobe_updated_evidence.h"
+#ifdef LOBE_SCR_H4B
+    #include "lobe_h4_observatory.h"
+#endif
 #endif
 #endif
 #endif
@@ -432,6 +435,9 @@ class Worker {
     LobeLiveHistory::Live liveHistory;
 #ifdef LOBE_SCR_H4A2
     LobeUpdatedEvidence::Evidence updatedEvidence;
+#ifdef LOBE_SCR_H4B
+    LobeH4Observatory::Observer h4bObserver;
+#endif
 #endif
 #endif
 #endif

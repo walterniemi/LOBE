@@ -49,6 +49,9 @@
 #include "types.h"
 #include "uci.h"
 #include "ucioption.h"
+#if defined(LOBE_SCR_H4B) && !defined(LOBE_SCR_H4A2)
+    #error "H4B requires the unified H4A2 mechanism"
+#endif
 #if defined(LOBE_SCR_H4A2) && !defined(LOBE_SCR_H4A)
     #error "H4A2 requires the validated H4A path"
 #endif
@@ -251,7 +254,23 @@ void Search::Worker::start_searching() {
 #endif
 #endif
 #endif
+#ifdef LOBE_SCR_H4B
+    const char* observe=std::getenv("LOBE_H4B_OBSERVE");
+    const char* baseline=std::getenv("LOBE_H4B_BASELINE");
+    const bool requested=observe && std::strcmp(observe,"1")==0;
+    const bool baseRequested=baseline && std::strcmp(baseline,"1")==0;
+    if((observe||baseline) && ((observe&&!requested)||(baseline&&!baseRequested)
+        ||(observe&&baseline)||!scrR1.enabled||std::getenv("LOBE_REPLAY_CASE")
+        ||std::getenv("LOBE_H1_PLAN")||std::getenv("LOBE_H4A_CONFIG")))std::abort();
+    h4bObserver.reset(requested);
+    h4bObserver.baseline=baseRequested;
+    // Observation is not a replay selector. Use the same unified direct
+    // mechanism with mask zero, without setting replayTarget.enabled.
+    if(requested)replayTarget.action=8;
+    scrR1.enabled = scrR1.enabled && (replayTarget.enabled || h4bObserver.on);
+#else
     scrR1.enabled = scrR1.enabled && replayTarget.enabled;
+#endif
 #endif
 #endif
 #ifdef LOBE_SCR_OBSERVE
@@ -347,6 +366,11 @@ void Search::Worker::start_searching() {
     }
 #endif
 #ifdef LOBE_SCR_REPLAY
+#ifdef LOBE_SCR_H4B
+    if(h4bObserver.on)h4bObserver.dump(u64(nodes),bestmove.c_str(),scrR1.overflow);
+    if(h4bObserver.baseline)std::fprintf(stderr,"LOBE_H4B_BASELINE nodes=%llu best=%s\n",
+        (unsigned long long)u64(nodes),bestmove.c_str());
+#endif
     if (replayTarget.enabled) {
         std::fprintf(stderr,"LOBE_REPLAY action=%d reached=%d matched=%d fired=%d nodes=%llu best=%s\n",
             replayTarget.action,int(replayTarget.reached),int(replayTarget.matched),int(scrR1.spent),
@@ -1570,6 +1594,15 @@ moves_loop:  // When in check, search starts here
             const bool replaySelected = rootNode && scrR1.enabled
                 && replayTarget.pre(replayAttempt,rootDepth,moveCount,d,newDepth,alpha,u64(nodes))
                 && UCIEngine::move(move,rootPos.is_chess960())==replayTarget.move;
+#ifdef LOBE_SCR_H4B
+            const bool h4bTrial=h4bObserver.candidate(rootNode,move.raw(),rootDepth,moveCount,d,newDepth,
+                limits.nodes,u64(nodes));
+            const auto h4bStart=u64(nodes);
+            if(h4bTrial) {
+                replayOriginal={}; liveHistory={}; updatedEvidence={}; reinforcementPlan={};
+                liveHistory.config={0,100,true};
+            }
+#endif
             auto replayStack=[&] {
                 std::array<int,44> a{};
                 for(int i=0;i<4;++i) {
@@ -1581,7 +1614,11 @@ moves_loop:  // When in check, search starts here
                 }
                 return a;
             };
-            if(replaySelected) {
+            if(replaySelected
+#ifdef LOBE_SCR_H4B
+                || h4bTrial
+#endif
+            ) {
                 auto prior=replayStack();
                 auto start=u64(nodes);
                 replayOriginal.stopBefore=main_manager()->callsCnt;
@@ -1597,7 +1634,7 @@ moves_loop:  // When in check, search starts here
                 replayOriginal.nodes=u64(nodes)-start;
                 ss->reduction=0;
                 LobeReplay::stack_delta(replayOriginal,prior,replayStack());
-                replayTarget.post(value,u64(nodes),scrR1.support(move.raw()),
+                if(replaySelected) replayTarget.post(value,u64(nodes),scrR1.support(move.raw()),
                     !threads.stop.load(std::memory_order_relaxed) && !scrR1.overflow
                     && is_valid(alpha) && is_valid(value) && !is_decisive(alpha) && !is_decisive(value)
                     && limits.nodes>=50000 && u64(nodes)<limits.nodes
@@ -1608,6 +1645,24 @@ moves_loop:  // When in check, search starts here
                 value=-search<NonPV>(pos,ss+1,-(alpha+1),-alpha,d,true);
                 ss->reduction=0;
             }
+#ifdef LOBE_SCR_H4B
+            const bool h4bAdmitted=h4bTrial && !threads.stop.load(std::memory_order_relaxed)
+                && !scrR1.overflow && is_valid(alpha) && is_valid(value)
+                && !is_decisive(alpha) && !is_decisive(value) && value<=alpha
+                && LobeH4Observatory::reserve(limits.nodes,u64(nodes));
+            if(h4bTrial) {
+                auto& prior=h4bObserver.entry(move.raw());
+                const auto ordinal=h4bObserver.next();
+                const bool complete=!threads.stop.load(std::memory_order_relaxed);
+                std::fprintf(stderr,"LOBE_H4B_TRIAL ordinal=%u move=%s attempt=%d iteration=%d order=%d reduced=%d nominal=%d alpha=%d original=%d support=%u start=%llu end=%llu admitted=%d complete=%d prior_visits=%u prior_rejections=%u prior_effort=%llu\n",
+                    ordinal,UCIEngine::move(move,rootPos.is_chess960()).c_str(),replayAttempt,rootDepth,moveCount,d,newDepth,alpha,value,
+                    scrR1.support(move.raw()),(unsigned long long)h4bStart,(unsigned long long)u64(nodes),int(h4bAdmitted),int(complete),
+                    prior.visits,prior.rejected,(unsigned long long)prior.effort);
+                if(complete) {++prior.visits;prior.rejected+=value<=alpha;prior.effort+=u64(nodes)-h4bStart;}
+                if(h4bAdmitted)++h4bObserver.admitted;
+                LobeReplay::dump("original",replayOriginal);
+            }
+#endif
 #ifdef LOBE_SCR_OBSERVE
             if constexpr (rootNode) if (decisionTrace.enabled) {
                 obsVisit.reducedValue=value; obsVisit.reducedNodes=u64(nodes)-obsReducedStart;
@@ -1643,14 +1698,18 @@ moves_loop:  // When in check, search starts here
                 // No extra continuation-history bonus; Step 20 remains authoritative.
 #ifdef LOBE_SCR_REPLAY
 #ifdef LOBE_SCR_H1
-                if (replaySelected && replayTarget.matched && (replayTarget.action==6
+                if ((replaySelected && replayTarget.matched && (replayTarget.action==6
 #ifdef LOBE_SCR_H4A
                     || replayTarget.action==7
 #endif
 #ifdef LOBE_SCR_H4A2
                     || replayTarget.action==8
 #endif
-                )) {
+                ))
+#ifdef LOBE_SCR_H4B
+                    || h4bAdmitted
+#endif
+                ) {
                     auto& plan=reinforcementPlan;
 #ifdef LOBE_SCR_H4A
                     if(replayTarget.action==7
@@ -1825,7 +1884,16 @@ moves_loop:  // When in check, search starts here
                                  [&](const auto& o){return access(o,true);});
                     plan.nodesAfter=u64(nodes);
                     plan.stopAfter=main_manager()->callsCnt;
-                    // No search invocation, TT access, score change or stop reset.
+#ifdef LOBE_SCR_H4B
+                    if(h4bAdmitted) {
+                        if(plan.mask!=0 || plan.applied || plan.changed || plan.nodesBefore!=plan.nodesAfter
+                            || plan.stopBefore!=plan.stopAfter || plan.score!=value)std::abort();
+                        h4bObserver.ready+=liveHistory.status==LobeLiveHistory::Ready;
+                        h4bObserver.empty+=liveHistory.status==LobeLiveHistory::Ready && plan.count==0;
+                        updatedEvidence.dump();liveHistory.dump(plan);plan.dump();
+                    }
+#endif
+                    // No recursive search invocation, score change or stop reset.
                 } else
 #endif
                 if (replaySelected && replayTarget.matched && replayTarget.action!=0
