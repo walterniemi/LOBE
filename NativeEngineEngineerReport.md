@@ -1,5 +1,7 @@
 # **CFA-I-002 — Native Dependency Map and Minimal Observability Proposal**
 
+> **Revision II — December 3, 2026:** Primary case archives recovered and independently inspected. The source map remains valid. §20 records new authenticated evidence, tighter diagnostic requirements and the updated gate disposition. No native implementation or execution authorized.
+
 **LOBE · Computational Failure Archaeology**
 
 Native Engine Engineering Report | December 3, 2026\
@@ -168,7 +170,7 @@ The director record identifies the following SHA-256 values:
 | NNUE network           | `1a298aa575a085434d29027978dc36867fe9c5bcea9376654b7a8eba1e52dfc2` |
 | Frozen corpus manifest | `e961b15a9f5eaec557b8609a37999df6fa28349f68df4a56e8e2d11be4d33575` |
 
-**Evidence limitation:** These runtime artifact identities are recorded in the director record. The original H4B5 result ZIP, executable and referee successor logs were not available among the accessible project attachments for independent byte-level verification. Source identities were verified directly from GitHub; archived runtime claims retain their documented provenance.
+**Revision II evidence status:** The original results ZIP and referee ZIP have now been recovered from main and independently hashed; case-specific native journals, normalized UCI traces and three referee successor logs were inspected. The results ZIP and archived corpus manifest match their frozen SHA-256 identities. Executable and NNUE hashes remain recorded manifest identities, not independently hashed executable/network bytes. See §20 for the primary-evidence supplement.
 
 # **Task A — Native source dependency map**
 
@@ -279,7 +281,7 @@ continuationHistory[0][0][1][21][11][58]
 
 The director's recorded root FEN includes a black bishop on b7. In the immediate child position following `f2f3`, this is consistent with the cached quiet reply `b7c8`.
 
-However, the history cell does not encode the bishop's origin square or a complete position key. The archived TT move field is needed to confirm the exact cached move independently.
+The history cell does not encode the bishop's origin square or a complete position key. Revision II confirms the cached move independently from the raw certificate: `tt_move=3194 = 49*64+58`, i.e. b7c8. See §20.
 
 ### **3.4 Requested bonus derivation**
 
@@ -969,7 +971,7 @@ The director's record supplies the following checkpoints.
 | ------------------------- | ------------ |
 | OFF D15 checkpoint        | 81,599 nodes |
 | OFF actual final nodes    | 100,120      |
-| C100 reported final nodes | 100,100      |
+| C100 actual final worker nodes | 100,100      |
 
 Identical reported root PVs through D14 do not establish identical internal search trajectories.
 
@@ -1487,7 +1489,7 @@ Those are future production targets, not measured performance of CFA-CHW1.
 
 The canonical CFA-I ceiling permits a maximum of four proposed 100K searches. It does not authorize them.
 
-The preferred scientific design requires only two new calibration searches if archive recovery and build provenance permit reuse of the historical baselines.
+The preferred scientific design requires only two new calibration searches if the recovered archived controls and new-build provenance/parity gates permit reuse. Revision II independently verifies the historical case-specific baseline/action records.
 
 ### **15.1 Archived controls**
 
@@ -1584,7 +1586,7 @@ The historic native flags are:
 
 Any new compile guard must be isolated from these mechanisms.
 
-The event selector should be reconstructed through the existing `h4b_protocol.selector()` function using the recovered archived trial. It includes the prior leadership count, which is not supplied in the work order.
+The event selector is now recoverable exactly through `h4b_protocol.selector()` from the authenticated trial e0001, including `support=0`. The exact selector is recorded in §20.
 
 That field must not be guessed.
 
@@ -1608,7 +1610,7 @@ An isolated-FEN replay is not equivalent to the required full-history reproducti
 
 The nominal limits do not guarantee exact actual-node equality between different active arms.
 
-Using the historical reported final counts as conditional reproduction targets:
+Using the independently recovered historical actual worker counts as conditional reproduction targets:
 
 \\[ 100120+100100=200220 \\]
 
@@ -1616,7 +1618,7 @@ The two essential searches would therefore consume approximately 200,220 actual 
 
 Four equivalent reproductions would total approximately 400,440 actual nodes.
 
-These are projections from archived counts, not newly measured expenditure. The C100 actual worker count must be independently reconciled from the raw archive before it becomes a strict acceptance reference.
+These are projections from independently verified archived worker counts, not newly measured expenditure. The original C100 stderr reports 100,100 actual nodes; OFF and event-matched OBS report 100,120.
 
 Correctness benches, perft and any further referee work require separate approval and accounting. They are not free additions to the four-search research ceiling.
 
@@ -1692,11 +1694,11 @@ The source proves all four are computationally plausible. It does not provide fr
 | First consequential search divergence identified | Unresolved     |
 | Candidate-specific node displacement quantified  | Unresolved     |
 | Complete chess explanation of −54 cp regression  | Unresolved     |
-| Independent raw runtime archive verification     | Blocked        |
+| Independent case-local raw runtime archive verification | **PASS (Revision II)** |
 | Diagnostic implementation                        | Not authorized |
 | Native replay execution                          | Not authorized |
 
-The principal limitation is the unavailable original H4B5 raw archive. The source and existing director documentation support the reported mutation and endpoints, but not independent reconstruction of every runtime event.
+The original H4B5 raw archive is now available and independently inspected for the calibration. The remaining principal limitation is a genuine observation gap: existing logs do not identify post-transaction logical-cell consumers, overwrites, consequential branches or complete root-visit allocation.
 
 The proposed observer identifier, buffer sizes, context schema, essential two-arm comparison and conditional reserve controls are engineering design decisions introduced in this report. They are not existing implementation features or empirically optimized parameters.
 
@@ -1723,7 +1725,7 @@ PROPOSED AUTHORIZATION · CFA-I-002-A
 
 I recommend separating authorization into three gates:
 
-**Gate A — Archive recovery.** Recover and independently verify the original H4B5 case-specific evidence. Exhaust existing telemetry first.
+**Gate A — Archive recovery.** Case-specific results and referee witnesses recovered and independently verified in Revision II; native binary/network bytes and new-build provenance remain prerequisites for any replay. Internal consumption telemetry remains insufficient.
 
 **Gate B — Implementation and correctness.** If the causal gap remains, approve the isolated passive observer and its separately accounted correctness tests.
 
@@ -1750,3 +1752,117 @@ The correct next engineering action is not to redesign Stockfish's history mecha
 It is to observe one memory coordinate, recover its first consequential computational use, and determine whether that use explains the displacement of search resources.
 
 **CFA-I-002 disposition: Static dependency investigation complete within the available source and documentary evidence. Internal causal reconstruction remains open. Implementation and replay withheld pending authorization.**
+
+
+---
+
+# 20. Revision II — Primary evidence recovery and engineering refinement
+
+**Date:** 2026-12-03. **Scope:** Read-only source and archive analysis of h4b-060-18; documentation update on main only. The original CFA-I-002 source analysis remains in force except where expressly clarified below.
+
+## 20.1 Evidence and independent verification
+
+Reference snapshot: [main at 765902d4ac4ced08fd6aaa646aa03c13dbbb62ac](https://github.com/walterniemi/LOBE/tree/765902d4ac4ced08fd6aaa646aa03c13dbbb62ac). Additional context: [CFA-I-001 Archaeologist revision](https://github.com/walterniemi/LOBE/blob/765902d4ac4ced08fd6aaa646aa03c13dbbb62ac/ComputationalArchaelogistReport.md) and [CFA-I-003 Auditor report](https://github.com/walterniemi/LOBE/blob/765902d4ac4ced08fd6aaa646aa03c13dbbb62ac/IndependentScientificAuditorReport.md).
+
+I independently recovered the repository ZIP bytes, computed SHA-256, read their central directories, decompressed the relevant case members, compared original stderr and normalized UCI records, and checked raw successor-log hashes and D26/D28/D30 values. This is offline archive processing, not engine execution.
+
+| Witness | SHA-256 / finding |
+|---|---|
+| [Results ZIP](https://github.com/walterniemi/LOBE/blob/765902d4ac4ced08fd6aaa646aa03c13dbbb62ac/research/engine/evidence/CFA/S019-SCR-h4b5-results.zip) | a1fb451a2699a98fd045cee7a85eb8c57315beafd7f8b46434d221636d9ba9d5; 3,481,630 bytes; 522 members |
+| Archived corpus-manifest.json | e961b15a9f5eaec557b8609a37999df6fa28349f68df4a56e8e2d11be4d33575; 7,739 bytes |
+| [Referee ZIP](https://github.com/walterniemi/LOBE/blob/765902d4ac4ced08fd6aaa646aa03c13dbbb62ac/research/engine/evidence/CFA/S019-h4b5-referee-20261203-100210-referee-results.zip) | a1982466650254bc349a12b62fc325b389a1c52200938cd1adb1082c81b3b506; 90,885 bytes |
+| Referee blind-referee-queue.json | 9ae36f105de8a448376516349aa7bc99786cbb40c74db1b7c6418cc3692b6676; matches protocol |
+| Referee protocol results_sha256 | Matches original results ZIP digest |
+| Referee manifest | 19/19 tasks complete; 296,551,149 historical nodes |
+| Search executable / NNUE | Recorded hashes agree with Director; bytes not independently available |
+
+The Archaeologist reports that the standalone corpus manifest differs from the archived byte witness only in CRLF/LF normalization. Use the archived manifest as authoritative; do not substitute normalized file bytes for the frozen hash. The evaluator [H4B5-report.json](https://github.com/walterniemi/LOBE/blob/765902d4ac4ced08fd6aaa646aa03c13dbbb62ac/research/engine/evidence/CFA/H4B5-report.json) retains the negative GAP decision. This supplement is a case-local engineering verification, not a new population-wide scientific audit.
+
+## 20.2 Exact native execution witness
+
+Raw members: h4b-060-18-e0001-OBS.stderr.txt and h4b-060-18-e0001-C100.stderr.txt. The original scoped provenance lines and H4A2 certificate lines agree exactly. Original return reason 13 is Full, not a cached immediate TT return. The native reduced child used 17 nodes, 13 main calls, 9 qsearch calls, 19 TT probes, 18 TT writes (18 changed), 21 history updates (21 changed), zero correction updates, stop counter 9 -> 96, and digest **8434822133768547146**. The original TT data were depth 5/value 1844, whereas the fresh certificate read depth 10/value 1649; these are different stages and must not be conflated.
+
+The fresh certificate has path=2, stage=3, reject=0, requested=10, reduction=1, returned=1649, tt_bound=2, tt_move=3194, successor_hit=1, successor_value=-1649, successor_valid=1, restored=1, moves=1, probes=2. Its exact child position key is **15969731413078834860**, successor key **8894655960337395817**. Preserve all 64-bit keys/digests as decimal strings or unsigned 64-bit integers; JavaScript Number/IEEE-754 JSON decoding can round these witnesses.
+
+The certified move is b7c8 (3194 = 49*64+58). The four-entry plan is:
+
+| Seq | Table | Context | a | b | Before | Bonus | After | Applied in C100 |
+|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| 0 | 1 | 1 | 3194 | 0 | 213 | 695 | 888 | No |
+| 1 | 2 | 1 | 3194 | 0 | 3123 | 483 | 3397 | No |
+| 2 | 3 | 85 | 11 | 58 | 3579 | 488 | 4009 | Yes |
+| 3 | 4 | 3376 | 11 | 58 | 7908 | 749 | 7934 | No |
+
+Both transactions validated the same four-entry plan; OBS applied/changed zero and C100 applied/changed one. Both preserve nodes 7268, stop counter 96, root score -1649. The intentional write is the only selected history mutation; existing certification probes/temporary move are shared by OBS and C100. The original child already made native history and TT mutations. The new observer must not count those as observation overhead or mistake plan/preflight reads for downstream native consumers.
+
+The exact frozen event selector, recovered from h4b-060-18-trials.json event ordinal 1, is:
+
+```text
+8 f2f3 16 12 8 10 11 -1649 -1649 0 7251 7268
+```
+
+The zero before the node interval is prior qualified leadership support. The full original move history is available from the case UCI records and independently in the referee raw position commands (60 plies plus the successor move). Reuse the original runner's full-history reconstruction and verify agreement, not the isolated FEN.
+
+## 20.3 Actual nodes and visible divergence
+
+I independently normalized scored UCI lines (remove time and NPS only; preserve score, depth, nodes, hashfull, PV and final bestmove/ponder). OFF/DISCOVERY/event-matched OBS agree exactly. OFF and C100 share 14 scored reports through D14, 39,718 nodes, -563 cp. The raw actual worker counts are:
+
+| Arm | Final move | Actual worker nodes | Nominal overshoot |
+|---|---|---:|---:|
+| OFF | a3a4 | 100120 | 120 |
+| OBS | a3a4 | 100120 | 120 |
+| e0001 C100 | e1e6 | 100100 | 100 |
+
+OFF D15 is at 81,599; C100 D15 is at 100,100. The D14-to-D15 report intervals are 41,881 and 60,382 nodes respectively: a difference of **18,501** (+44.18% relative to OFF). This is a reporting-interval displacement, not proof of 18,501 extra nodes assigned to any candidate or of equivalent completed D15 searches. The overall actual-node difference is -20; both remain subject to the native stop cadence.
+
+The 20 DISCOVERY trials contain six actionable C100 opportunities. f2f3 is rank 8 in D12 (17 original child nodes), rank 22 in D13 (3 nodes), as reconstructed by CFA-I-001. No equivalent whole-root C100 trial stream exists, and H4B discovery does not cover all root visits. Complete candidate-specific allocation remains unresolved.
+
+## 20.4 Same-family evidence, not extra independent families
+
+The result manifest and raw e0010/e0014 action journals provide existing contrasts:
+
+| Frozen selector | Event | Candidate | Continuation coordinate (table/context/a/b) | Before -> after | Final move | Actual nodes |
+|---|---|---|---|---|---|---:|
+| GAP | e0001 | f2f3 | 3/85/11/58 | 3579 -> 4009 | e1e6 | 100100 |
+| MemoryGap | e0010 | e1e2 | 3/268/11/58 | 9738 -> 10068 | a3a4 | 100120 |
+| RANDOM | e0014 | g2g3 | 3/86/11/45 | 5544 -> 5942 | g2g3 | 100086 |
+
+The e0010 cached reply is also b7c8, but its preceding piece/destination context is different (white rook to e2, context 268). This strengthens the need to track the exact logical cell, not the bishop reply alone. The e0014 coordinate is white pawn to g3 / black bishop to f6; this is not the same intervention. These are different events in one family, not independent replicates or a dose-response experiment. No new arms for e0010/e0014 are proposed.
+
+## 20.5 Referee evidence and chess-context distinction
+
+Independently checked the raw UCI SHA-256 against each corresponding grade record, verified the successor move from its raw position command, and read exact non-mate/unbounded D26/28/30 reports. All values below are original mover (White) perspective, obtained by negating raw Black-side UCI values.
+
+| Successor | Blinded task ID prefix | D26 | D28 | D30 |
+|---|---|---:|---:|---:|
+| a3a4 | b0a641f46e2e36c2 | -650 | -662 | -678 |
+| e1e6 | 16f88b5a3b88b241 | -719 | -720 | -732 |
+| g2g3 | 2392dc0be6c7bace | -728 | -723 | -742 |
+| GAP minus OFF | | -69 | -58 | -54 |
+
+The 15 cp range qualifies as a material regression (not major). RANDOM minus OFF is -78/-61/-64, range 17: unresolved under the frozen drift rule, not a qualified regression; GAP minus RANDOM is +9/+3/+10, range 7, no material difference. These comparisons have different reference pairs and must not be conflated. No new referee work needed for the recovered choices.
+
+At all three qualifying checkpoints, Black's preferred reply to a3a4 is b7c8, the same move as the e0001 certificate. In the a4 child the corresponding first-lag continuation context is **88** (white pawn to a4), not 85 (white pawn to f3). Directly reinforcing the a4/Bc8 entry is therefore NOT what C100 did. The same move can recur deeper with context 85, but no evidence establishes that this happened. Watch address equality, not move-string equality. The D30 native PV retains rook activity and an advanced c-pawn; the intervention PV liquidates rooks and loses the a3 pawn (Bxa3 appears at all three checkpoints). This supports a chess-level explanation without identifying the computational trigger.
+
+Raw successor log hashes: a3a4 ce6940408795612b10d07618e9257de0f25c155d8019329b99e7aeda7534f556; e1e6 42fd08def5d1aabddad8bafcec7def5db9616a0fec6e03488042aff1ece3a4cc; g2g3 9c4f2d8c23779b0c44eef574deb888221f285e9b2acd9b72c76eb185e0dc8e0a.
+
+## 20.6 Minimal observation refinements (proposal only)
+
+- Activate a read-only watch after the successful matched transaction in both OBS and C100. Track only 3/85/11/58. Record root intervals for the entire root request (including before activation and aborted visits); this is bounded root-only accounting, not unrestricted descendant logging.
+- Record first actual native operand read, first update attempt and first changed write separately. A positive-sign read in update_continuation_histories has identical initial Boolean outcome (both values positive), but a subsequent update may preserve or attenuate the perturbation. Record subsequent exact watched writes and relevant coupled multiplier outcomes until the causal gap is resolved or trace ends.
+- Prefer specific consumer-local hooks and existing update helper; avoid global StatsEntry read/write instrumentation unless static review demonstrates an otherwise uncovered write path. Initialization/reset is a separate lifecycle marker, not a normal post-arm write. No repeated table scans, new atomic loads when an existing scalar can be reused, extra SEE, TT probes, move generation, position modifications or recursive searches.
+- Ordering: record already-computed scores and emitted move/stage/rank for touched MovePicker instances, including TT-first bypass and cached scores. Record no arbitrary sibling subtree. A touched picker may have no counterpart if a prior native cutoff or TT-first behavior prevents scoring. Label unmatched context, do not force alignment. A bounded touched-picker snapshot is conditional on necessity.
+- For pruning and depth, retain actual native branch outcomes and enough operands for offline counterfactual recomputation (including lag, other history contributions, divisor, pre/post quantization/scaling, window, node type). The watched cell may not change the branch despite changing a number. Use existing native TT fields, never re-probe.
+- Retain position key, root candidate, current move, iteration, attempt, ply, rule50, node type, window, excluded move and ancestor path for watched contexts only. A position key does not imply identical graph history or computational state. Match semantic context after divergence; mark ambiguous or missing counterparts. A targeted observation may establish the earliest **observed** consequential use, not prove earliest global divergence.
+- Counter reconciliation: count exact watched reads/writes by site, attempts vs changes, records emitted/dropped, root interval coverage and explicit unattributed nodes. Include scope/category to distinguish native activity, existing certification/action and new observation. Do not claim the existing aggregate mutation digest proves full state identity.
+- Keep prior fixed-capacity estimates and zero hot-path allocation requirement as unmeasured proposals. Defer serialization; overflow permanently invalidates the trace without silently altering the native search. No new unrestricted logging or predictor.
+
+## 20.7 Updated gate and replay recommendation
+
+Archive recovery for this case is now satisfied. Actual native behavior, exact mutation, raw referee qualification and chess-level differences are authenticated. The remaining mechanism is **CFA-F09 (incomplete explanation), with candidate upstream CFA-F08**; F01/F02/F03/F05 remain hypotheses. Source feasibility is not case execution. Calibration supplies zero C4 improvement families.
+
+The recommended essential pair remains OBS-WATCH (mask 0, strength 100) and C100-WATCH (mask 4, strength 100), with the exact recovered selector above. Nominal expenditure 200,000; conditional expected actual nodes 200,220 if parity holds. Preserve existing H4B5 full-history, options, compile flags and native stop behavior. Prefer archived OFF/DISCOVERY/OBS/C100 controls when provenance and parity permit. If a same-build parity control is required, use **event-matched OBS with watch disabled**, rather than an OFF control that omits the certificate; keep archived OFF and separate disabled native bench/perft reference. The second reserve arm is C100 with watch disabled. Maximum four 100K calibration searches (400,000 nominal; projected 400,440 actual); no automatic use of reserve. Any correctness benchmarks, compilation or new measurements require separate approval and accounting.
+
+No search or implementation is authorized by this report. The next decision is whether to authorize only the case-local passive observer and its correctness gates. Any later execution requires an independent PI authorization. Stop if a supported consequential link is identified, parity fails, trace overflows, provenance cannot be reproduced or the ceiling is exhausted. Do not proceed to a predictor or policy modification.
+
+**Revision II disposition:** Primary archive and referee case verification PASS; native source map PASS; first downstream consumption, first consequential internal decision and complete candidate allocation UNRESOLVED. Native executable/network byte verification still pending for future replay. No source/implementation branch changes, no engine searches, no sealed-population access. New engineering choices: exact-cell hook narrowing, full-root interval accounting, same-build OBS control preference and explicit 64-bit serialization. All are proposals, not measured implementation properties.
