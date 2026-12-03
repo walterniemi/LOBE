@@ -49,6 +49,18 @@
 #include "types.h"
 #include "uci.h"
 #include "ucioption.h"
+#ifdef LOBE_SCR_R1
+    #include <cstdio>
+    #if LOBE_SCR_R1 < 1 || LOBE_SCR_R1 > 4
+        #error "Select SCR-R1 policy 1..4"
+    #endif
+    #if defined(LOBE_SCR_OBSERVE) || defined(LOBE_RFC_LIVE) || defined(LOBE_RFC_PROFILE) || defined(LOBE_FLA_T) || defined(LOBE_FLA_PROFILE)
+        #error "Run SCR-R1 independently"
+    #endif
+    #ifndef LOBE_SCR_SEED
+        #define LOBE_SCR_SEED 19029
+    #endif
+#endif
 
 #if defined(LOBE_SCR_OBSERVE) && (defined(LOBE_RFC_LIVE) || defined(LOBE_RFC_PROFILE) || defined(LOBE_FLA_T) || defined(LOBE_FLA_PROFILE))
     #error "S019 observatory must run independently of RFC and FLA"
@@ -195,6 +207,15 @@ void Search::Worker::ensure_network_replicated() {
 void Search::Worker::start_searching() {
 
     accumulatorStack.reset();
+#ifdef LOBE_SCR_R1
+    // Fixed-node, full-strength, single-thread, unrestricted root only.
+    scrR1.reset(is_mainthread() && int(options["Threads"]) == 1
+                && int(options["MultiPV"]) == 1 && int(options["Skill Level"]) == 20
+                && !options["UCI_LimitStrength"] && limits.nodes && !limits.depth
+                && !limits.mate && !limits.movetime && !limits.use_time_management()
+                && !limits.ponderMode && !limits.infinite && limits.searchmoves.empty()
+                && !tbConfig.rootInTB, limits.nodes, u64(rootPos.key()) ^ u64(LOBE_SCR_SEED));
+#endif
 #ifdef LOBE_SCR_OBSERVE
     decisionTrace.reset(is_mainthread() && int(options["Threads"]) == 1
                         && int(options["MultiPV"]) == 1 && int(options["Skill Level"]) == 20
@@ -273,6 +294,19 @@ void Search::Worker::start_searching() {
 #ifdef LOBE_SCR_OBSERVE
     decisionTrace.dump([&](unsigned raw) { return UCIEngine::move(Move(u16(raw)), rootPos.is_chess960()); },
                        u64(nodes), bestThread->rootMoves[0].pv[0].raw());
+#endif
+#ifdef LOBE_SCR_R1
+    if (scrR1.enabled) {
+        const auto& e=scrR1.event;
+        std::fprintf(stderr,"LOBE_SCR_R1 policy=%d eligible=%llu fired=%d overflow=%d budget=%llu nodes=%llu best=%s\n",
+            LOBE_SCR_R1,(unsigned long long)scrR1.eligible,int(scrR1.spent),int(scrR1.overflow),
+            (unsigned long long)scrR1.budget,(unsigned long long)u64(nodes),bestmove.c_str());
+        if (scrR1.spent)
+            std::fprintf(stderr,"LOBE_SCR_R1_EVENT move=%s support=%u iteration=%d order=%d reduced=%d nominal=%d alpha=%d original=%d recovered=%d final=%d before=%llu after=%llu visit_end=%llu completed=%d pv=%d visit_complete=%d\n",
+                UCIEngine::move(Move(u16(e.move)),rootPos.is_chess960()).c_str(),e.support,e.iteration,e.order,
+                e.reduced,e.nominal,e.alpha,e.original,e.recovered,e.final,(unsigned long long)e.before,
+                (unsigned long long)e.after,(unsigned long long)e.visitEnd,int(e.completed),int(e.pv),int(e.visitComplete));
+    }
 #endif
     main_manager()->updates.onBestmove(bestmove, ponder);
 }
@@ -582,6 +616,15 @@ bool Search::Worker::iterative_deepening() {
             const bool qualified=!threads.stop.load(std::memory_order_relaxed) && !forgottenMate
                                  && !rm.is_inexact() && is_valid(rm.score) && !is_decisive(rm.score);
             decisionTrace.record(LobeDecision::Iteration{rm.pv[0].raw(),rootDepth,rm.score,u64(nodes),qualified});
+        }
+#endif
+
+#ifdef LOBE_SCR_R1
+        if (scrR1.enabled && !scrR1.spent) {
+            const auto& rm=rootMoves[0];
+            const bool qualified=!threads.stop.load(std::memory_order_relaxed) && !forgottenMate
+                                 && !rm.is_inexact() && is_valid(rm.score) && !is_decisive(rm.score);
+            scrR1.observe(rm.pv[0].raw(),rootDepth,qualified);
         }
 #endif
 
@@ -1413,6 +1456,9 @@ moves_loop:  // When in check, search starts here
             obsVisit.nominal=newDepth; obsVisit.history=ss->statScore;
         }
 #endif
+#ifdef LOBE_SCR_R1
+        [[maybe_unused]] bool scrVisit=false;
+#endif
         // Apply the computed LMR
         if (depth >= 2 && moveCount > 1)
         {
@@ -1461,6 +1507,26 @@ moves_loop:  // When in check, search starts here
                 // Post LMR continuation history updates
                 update_continuation_histories(ss, movedPiece, move.to_sq(), 1334);
             }
+#ifdef LOBE_SCR_R1
+            else if constexpr (rootNode) {
+                // Use the original global node cap and stop mechanism.
+                // No extra continuation-history bonus; Step 20 remains authoritative.
+                if (scrR1.admit<static_cast<LobeScr::Policy>(LOBE_SCR_R1)>(
+                    move.raw(),rootDepth,moveCount,d,newDepth,alpha,value,u64(nodes),
+                    !threads.stop.load(std::memory_order_relaxed)
+                    && is_valid(alpha) && is_valid(value)
+                    && !is_decisive(alpha) && !is_decisive(value))) {
+                    scrVisit=true;
+                    const Depth recoveryDepth=std::min(d+1,newDepth);
+                    ss->reduction=newDepth-recoveryDepth;
+                    value=-search<NonPV>(pos,ss+1,-(alpha+1),-alpha,recoveryDepth,true);
+                    ss->reduction=0;
+                    scrR1.event.recovered=value;
+                    scrR1.event.after=u64(nodes);
+                    scrR1.event.completed=!threads.stop.load(std::memory_order_relaxed);
+                }
+            }
+#endif
         }
 
         // Step 19. Full-depth search when LMR is skipped
@@ -1478,7 +1544,11 @@ moves_loop:  // When in check, search starts here
         // Step 20. For PV nodes only, do a full PV search on the first move
         // or after a fail high, otherwise let the parent node fail low with
         // value <= alpha and try another move.
-        if (PvNode && (moveCount == 1 || value > alpha))
+        if (PvNode && (moveCount == 1 || value > alpha)
+#ifdef LOBE_SCR_R1
+            && !(scrVisit && !scrR1.event.completed)
+#endif
+        )
         {
             (ss + 1)->pv = &pv;
             (ss + 1)->pv->clear();
@@ -1494,6 +1564,9 @@ moves_loop:  // When in check, search starts here
 #ifdef LOBE_SCR_OBSERVE
             if constexpr (rootNode) if (decisionTrace.enabled) obsVisit.pv=true;
 #endif
+#ifdef LOBE_SCR_R1
+            if constexpr (rootNode) if (scrVisit) scrR1.event.pv=true;
+#endif
             value = -search<PV>(pos, ss + 1, -beta, -alpha, newDepth, false);
         }
 
@@ -1507,6 +1580,13 @@ moves_loop:  // When in check, search starts here
             obsVisit.value=value; obsVisit.cost=u64(nodes)-nodeCount;
             obsVisit.complete=!threads.stop.load(std::memory_order_relaxed);
             decisionTrace.record(obsVisit);
+        }
+#endif
+#ifdef LOBE_SCR_R1
+        if constexpr (rootNode) if (scrVisit) {
+            scrR1.event.final=value;
+            scrR1.event.visitEnd=u64(nodes);
+            scrR1.event.visitComplete=!threads.stop.load(std::memory_order_relaxed);
         }
 #endif
         // Step 22. Check for a new best move

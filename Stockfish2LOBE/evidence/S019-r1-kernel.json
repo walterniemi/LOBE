@@ -1,0 +1,21 @@
+{
+  "experiment_id": "S019",
+  "increment": 2,
+  "status": "standalone_passed",
+  "source_blobs": {
+    "engine/src/lobe_scr.h": "3d29eb5c02f37291abca608260adafbd2b91fa1d",
+    "experiments/S019-SCR/test_r1.cpp": "e62ce8575bd49c2bfe20f959e534a27b413567f7"
+  },
+  "seed": 19029,
+  "randomized_policy_checks": 40000,
+  "commands": [
+    "g++ -std=c++17 -O2 -Wall -Wextra -Werror -pedantic test_r1.cpp -o test && ./test",
+    "g++ -std=c++17 -O1 -g -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all test_r1.cpp -o test_ubsan && ./test_ubsan"
+  ],
+  "stdout": "SCR-R1: 40000 policy checks plus lifecycle and boundary tests passed",
+  "limitations": [
+    "Standalone policy checks only, not native search execution",
+    "Random control approximately calibrated, not exact cost or frequency matching",
+    "Native integration and runner pending"
+  ]
+}

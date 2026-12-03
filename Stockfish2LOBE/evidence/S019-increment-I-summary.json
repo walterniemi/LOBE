@@ -1,0 +1,28 @@
+{
+  "experiment_id": "S019",
+  "increment": 1,
+  "source_commit": "806d9d0478e1f7c005b915cbb66f348c82d41e47",
+  "archive_sha256": "54952561fa08c3a9c76409cb37494bc68686b71cc58cadfa3da0c4ca075731fc",
+  "archive_integrity": "passed",
+  "manifest_status": "completed",
+  "instrumented_requests": 50,
+  "visits": 46436,
+  "reduced_fail_low": 12437,
+  "previously_supported": 242,
+  "development_gate_estimate": {
+    "eligible": 10757,
+    "gap": 3301,
+    "mem": 213,
+    "mg": 121,
+    "roots_with_gap": 40,
+    "roots_with_mem": 34,
+    "roots_with_mg": 28,
+    "notes": "Computed from archive with iteration>=6, budget>=50000, post-visit remaining >= max(5000, budget/10), abs(alpha) and abs(reduced_value)<30000 approximation; exact native decisive/TB guards may differ. Gate count corrected relative to earlier coarse estimate 10852."
+  },
+  "limitations": [
+    "Repeated budgets correlated",
+    "No newly qualified deep referee grades",
+    "False-rejection probability unknown",
+    "Binaries absent from archive"
+  ]
+}

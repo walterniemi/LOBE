@@ -32,6 +32,9 @@
 #include <cstring>
 
 #include "history.h"
+#ifdef LOBE_SCR_R1
+    #include "lobe_scr.h"
+#endif
 #ifdef LOBE_SCR_OBSERVE
     #include "lobe_decision_trace.h"
 #endif
@@ -401,6 +404,9 @@ class Worker {
     StateInfo rootState;
     RootMoves rootMoves;
     Depth     rootDepth;
+#ifdef LOBE_SCR_R1
+    LobeScr::Controller scrR1;
+#endif
 #ifdef LOBE_SCR_OBSERVE
     LobeDecision::Trace<> decisionTrace;
 #endif
