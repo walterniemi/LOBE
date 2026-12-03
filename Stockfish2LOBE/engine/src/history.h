@@ -223,6 +223,9 @@ struct SharedHistories {
 
     usize get_size() const { return sizeMinus1 + 1; }
 
+#ifdef LOBE_SCR_H
+    usize lobe_pawn_index(const Position& pos) const { return pos.pawn_key() & pawnHistSizeMinus1; }
+#endif
     auto& pawn_entry(const Position& pos) {
         return pawnHistory[pos.pawn_key() & pawnHistSizeMinus1];
     }

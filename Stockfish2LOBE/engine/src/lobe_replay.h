@@ -21,7 +21,13 @@ struct Target {
            &action,move,&attempt,&iteration,&order,&reduced,&nominal,&alpha,&original,&support,&start,&end,&extra)!=12)
             return false;
         const auto n=std::strlen(move);
-        enabled=action>=0 && action<=2 && (n==4 || n==5) && attempt>0 && iteration>=6 && order>=2
+        constexpr int maxAction=
+#ifdef LOBE_SCR_H
+            5;
+#else
+            2;
+#endif
+        enabled=action>=0 && action<=maxAction && (n==4 || n==5) && attempt>0 && iteration>=6 && order>=2
             && reduced>=1 && reduced<nominal && original<=alpha && support>=0 && start<=end;
         return enabled;
     }

@@ -1,0 +1,19 @@
+{
+  "experiment_id": "S019-H",
+  "status": "standalone_passed",
+  "random_cases": 10000,
+  "seed": 19039,
+  "source_blobs": {
+    "engine/src/lobe_history_ablation.h": "4d63f629ff9ee7ad05b48ea3c9204130d8b0ae85",
+    "experiments/S019-SCR/test_history_ablation.cpp": "8ae5086bfb00a36b8e8093df5d2906f236695739"
+  },
+  "commands": [
+    "g++ -std=c++17 -O2 -Wall -Wextra -Werror -pedantic test_history_ablation.cpp -o test && ./test",
+    "g++ -std=c++17 -O1 -g -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all test_history_ablation.cpp -o test_ubsan && ./test_ubsan"
+  ],
+  "stdout": "S019-H: 10000 randomized hook, journal and cadence cases passed",
+  "limitations": [
+    "Synthetic standalone tests, not native integration",
+    "Native full build and harness not yet run"
+  ]
+}

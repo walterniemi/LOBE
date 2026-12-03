@@ -29,3 +29,5 @@ S017-II frozen at abe8c620182cb8686022bd140613fdc822e48385: supplied native resu
 S019-I native observation complete (source 806d9d0478e1f7c005b915cbb66f348c82d41e47): archived development root traces passed reported parity, 46436 visits, 12437 genuine reduced fail-lows and 242 previously supported rejections. S019-II four R1 policies prepared with one recovery per root and equal node caps; no promotion or automatic referee/competitive runs. S016/S017 disabled. Prioritize signed referee-relative decision gain rather than crossing alpha alone.
 
 S019-III: matched same-depth R0 / deeper R1 / observational P0, 108 frozen cases. Scoped return/TT/history/stack/stop provenance. Strict reproduction before interpretation. R1 referee evidence mixed; no promotion. N1, typed mutation identities and suppression conditional after native results.
+
+S019-III replay observed 61 zero-descendant R0 TT-cutoff cases, nine changed final choices. S019-H prepared a five-arm history/cadence factorial on all 61; 53 had actual history mutations. H1 and N1 deferred. No promotion or claims of strength.

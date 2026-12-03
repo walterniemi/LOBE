@@ -1,0 +1,36 @@
+{
+  "archive_sha256": "eff0e71412908054cbca580c91b4061424c1390189824ebf2dfeb5c1d5eaf4ee",
+  "source_commit": "51b52f3e08c92e976b6fb90b330b32ad8a7daeb2",
+  "archive_integrity": "passed",
+  "manifest_status": "completed",
+  "matched_cases": 108,
+  "r0_tt_zero_descendant_cases": 61,
+  "changed": 9,
+  "unchanged": 52,
+  "actual_history_changes": 53,
+  "quiet_only_hooks": 41,
+  "both_hooks": 12,
+  "neither_hook": 8,
+  "budgets": {
+    "50000": 13,
+    "100000": 15,
+    "200000": 16,
+    "500000": 17
+  },
+  "all_same_returned_score": true,
+  "all_one_main_call": true,
+  "all_no_qsearch": true,
+  "all_zero_tt_writes_penalties": true,
+  "all_one_counter_decrement_without_boundary": true,
+  "smoke": [
+    5,
+    12,
+    60,
+    79
+  ],
+  "nominal_nodes": 69250000,
+  "limitations": [
+    "Retrospective dependent cases, not policy validation",
+    "Archive manifest and cohort directly inspected; no new native execution"
+  ]
+}

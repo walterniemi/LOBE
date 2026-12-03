@@ -49,6 +49,9 @@
 #include "types.h"
 #include "uci.h"
 #include "ucioption.h"
+#if defined(LOBE_SCR_H) && !defined(LOBE_SCR_REPLAY)
+    #error "S019-H requires causal replay"
+#endif
 #ifdef LOBE_SCR_REPLAY
     #include <cstdlib>
     #ifndef LOBE_SCR_R1
@@ -224,6 +227,9 @@ void Search::Worker::start_searching() {
 #ifdef LOBE_SCR_REPLAY
     replayTarget.parse(std::getenv("LOBE_REPLAY_CASE"));
     replayOriginal={}; replayExtra={}; replayAttempt=0;
+#ifdef LOBE_SCR_H
+    historyJournal={}; historyJournal.action=replayTarget.action;
+#endif
     scrR1.enabled = scrR1.enabled && replayTarget.enabled;
 #endif
 #endif
@@ -326,6 +332,9 @@ void Search::Worker::start_searching() {
             (unsigned long long)u64(nodes),bestmove.c_str());
         if(replayTarget.reached) LobeReplay::dump("original",replayOriginal);
         if(scrR1.spent) LobeReplay::dump("extra",replayExtra);
+#ifdef LOBE_SCR_H
+        if(scrR1.spent) LobeHistoryAblation::dump(historyJournal);
+#endif
     }
 #endif
     main_manager()->updates.onBestmove(bestmove, ponder);
@@ -1001,6 +1010,10 @@ Value Search::Worker::search(
 #ifdef LOBE_SCR_REPLAY
                 if(LobeReplay::active) ++LobeReplay::active->quietHooks;
 #endif
+#ifdef LOBE_SCR_H
+                LobeHistoryAblation::Hook historyHook(1,replayCall.top);
+                if(historyHook.run)
+#endif
                 update_quiet_histories(pos, ss, *this, ttData.move, std::min(112 * depth, 695));
             }
 
@@ -1008,6 +1021,10 @@ Value Search::Worker::search(
             if (prevSq != SQ_NONE && (ss - 1)->moveCount < 5 && !priorCapture) {
 #ifdef LOBE_SCR_REPLAY
                 if(LobeReplay::active) ++LobeReplay::active->continuationHooks;
+#endif
+#ifdef LOBE_SCR_H
+                LobeHistoryAblation::Hook historyHook(2,replayCall.top);
+                if(historyHook.run)
 #endif
                 update_continuation_histories(ss - 1, pos.piece_on(prevSq), prevSq, -2210);
             }
@@ -1604,7 +1621,7 @@ moves_loop:  // When in check, search starts here
 #endif
                     scrVisit=true;
 #ifdef LOBE_SCR_REPLAY
-                    const Depth recoveryDepth=replayTarget.action==1 ? d : std::min(d+1,newDepth);
+                    const Depth recoveryDepth=replayTarget.action==2 ? std::min(d+1,newDepth) : d;
 #else
                     const Depth recoveryDepth=std::min(d+1,newDepth);
 #endif
@@ -1613,10 +1630,37 @@ moves_loop:  // When in check, search starts here
                     auto prior=replayStack();
                     auto start=u64(nodes);
                     replayExtra.stopBefore=main_manager()->callsCnt;
-                    { LobeReplay::Scope scope(&replayExtra);
-                      value=-search<NonPV>(pos,ss+1,-(alpha+1),-alpha,recoveryDepth,true); }
+                    {
+#ifdef LOBE_SCR_H
+                      // Resolve the actual continuation table context by pointer equality,
+                      // not inferred capture/check flags or cross-array pointer arithmetic.
+                      historyJournal.rootContinuation=ss->continuationHistory;
+                      for(int ic=0;ic<2;++ic) for(int cap=0;cap<2;++cap)
+                          for(int pc=0;pc<PIECE_NB;++pc) for(int sq=0;sq<SQUARE_NB;++sq)
+                              if(&continuationHistory[ic][cap][pc][sq]==ss->continuationHistory)
+                                  historyJournal.context=((ic*2+cap)*PIECE_NB+pc)*SQUARE_NB+sq;
+                      LobeHistoryAblation::Scope journalScope(&historyJournal);
+#endif
+                      LobeReplay::Scope scope(&replayExtra);
+                      value=-search<NonPV>(pos,ss+1,-(alpha+1),-alpha,recoveryDepth,true);
+                    }
                     replayExtra.stopAfter=main_manager()->callsCnt;
                     replayExtra.nodes=u64(nodes)-start;
+#ifdef LOBE_SCR_H
+                    // Do not roll back a real stop check or a stopped search.
+                    // The experimental restore is valid only after a single cached call
+                    // which merely decremented the counter and returned the same score.
+                    if(LobeHistoryAblation::restore(replayTarget.action)
+                       && replayExtra.reason==LobeReplay::TT && value==scrR1.event.original
+                       && replayExtra.writes==0 && replayExtra.penalties==0
+                       && LobeHistoryAblation::safe_cadence(replayExtra.stopBefore,replayExtra.stopAfter,
+                           replayExtra.nodes,unsigned(replayExtra.calls),unsigned(replayExtra.qcalls),
+                           threads.stop.load(std::memory_order_relaxed))) {
+                        main_manager()->callsCnt=replayExtra.stopBefore;
+                        historyJournal.restored=1;
+                    }
+                    historyJournal.postCounter=main_manager()->callsCnt;
+#endif
                     ss->reduction=0;
                     LobeReplay::stack_delta(replayExtra,prior,replayStack());
 #else
@@ -2303,7 +2347,13 @@ void update_continuation_histories(Stack* ss, Piece pc, Square to, int bonus) {
                 positiveCount++;
 
             int multiplier = CMHCMultipliers[positiveCount];
+#ifdef LOBE_SCR_H
+            LobeHistoryAblation::update(historyEntry,bonus * weight * multiplier / 65536 + 73 * (i < 2),
+                LobeHistoryAblation::Continuation,
+                LobeHistoryAblation::continuation_context((ss-i)->continuationHistory),int(pc),int(to));
+#else
             historyEntry << bonus * weight * multiplier / 65536 + 73 * (i < 2);
+#endif
         }
     }
 }
@@ -2314,15 +2364,29 @@ void update_quiet_histories(
   const Position& pos, Stack* ss, Search::Worker& workerThread, Move move, int bonus) {
 
     Color us = pos.side_to_move();
+#ifdef LOBE_SCR_H
+    LobeHistoryAblation::update(workerThread.mainHistory[us][move.raw()],bonus,
+        LobeHistoryAblation::Main,int(us),int(move.raw()),0);
+    if (ss->ply < LOW_PLY_HISTORY_SIZE)
+        LobeHistoryAblation::update(workerThread.lowPlyHistory[ss->ply][move.raw()],bonus * 712 / 1024,
+            LobeHistoryAblation::LowPly,ss->ply,int(move.raw()),0);
+#else
     workerThread.mainHistory[us][move.raw()] << bonus;  // Untuned to prevent duplicate effort
 
     if (ss->ply < LOW_PLY_HISTORY_SIZE)
         workerThread.lowPlyHistory[ss->ply][move.raw()] << bonus * 712 / 1024;
+#endif
 
     update_continuation_histories(ss, pos.moved_piece(move), move.to_sq(), bonus * 750 / 1024);
 
+#ifdef LOBE_SCR_H
+    LobeHistoryAblation::update(workerThread.sharedHistory.pawn_entry(pos)[pos.moved_piece(move)][move.to_sq()],
+        bonus * (bonus > -4 ? 1104 : 459) / 1024,LobeHistoryAblation::Pawn,
+        workerThread.sharedHistory.lobe_pawn_index(pos),int(pos.moved_piece(move)),int(move.to_sq()));
+#else
     workerThread.sharedHistory.pawn_entry(pos)[pos.moved_piece(move)][move.to_sq()]
       << bonus * (bonus > -4 ? 1104 : 459) / 1024;
+#endif
 }
 }
 

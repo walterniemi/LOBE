@@ -34,6 +34,9 @@
 #include "history.h"
 #ifdef LOBE_SCR_REPLAY
     #include "lobe_replay.h"
+#ifdef LOBE_SCR_H
+    #include "lobe_history_ablation.h"
+#endif
 #endif
 #ifdef LOBE_SCR_R1
     #include "lobe_scr.h"
@@ -412,6 +415,9 @@ class Worker {
 #ifdef LOBE_SCR_REPLAY
     LobeReplay::Target replayTarget;
     LobeReplay::Record replayOriginal, replayExtra;
+#ifdef LOBE_SCR_H
+    LobeHistoryAblation::Journal historyJournal;
+#endif
     int replayAttempt=0;
 #endif
 #endif
