@@ -1,0 +1,30 @@
+{
+  "experiment_id": "S019-H1",
+  "status": "standalone_passed",
+  "seed": 19049,
+  "random_cases": 10000,
+  "mask_transactions": 160000,
+  "rejection_checks": 160000,
+  "source_blobs": {
+    "engine/src/lobe_history_reinforcement.h": "00123da81df1c1009cae0b4a2136d7b7dcc0e220",
+    "experiments/S019-SCR/test_history_reinforcement.cpp": "96e5b387f6a563b1aba0d7939c86ff79d1edc776",
+    "experiments/S019-SCR/build_reinforcement_schedule.py": "cb62e8d31d9e629cc51c940ddd5bcf0825aa9afa"
+  },
+  "commands": [
+    "g++ -std=c++17 -O2 -Wall -Wextra -Werror -pedantic test_history_reinforcement.cpp -o test && ./test",
+    "g++ -std=c++17 -O1 -g -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all test_history_reinforcement.cpp -o test_ubsan && ./test_ubsan"
+  ],
+  "stdout": "H1: 160000 mask transactions and 160000 rejection checks passed",
+  "schedule": {
+    "cases": 61,
+    "previous_arms": 305,
+    "active": 53,
+    "operations": 212,
+    "smoke_nominal_nodes": 2200000,
+    "full_nominal_nodes": 55400000
+  },
+  "limitations": [
+    "Synthetic entry model, not compiled native integration",
+    "Full runner and native equivalence pending"
+  ]
+}

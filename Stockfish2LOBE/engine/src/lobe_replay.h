@@ -22,7 +22,9 @@ struct Target {
             return false;
         const auto n=std::strlen(move);
         constexpr int maxAction=
-#ifdef LOBE_SCR_H
+#if defined(LOBE_SCR_H1)
+            6;
+#elif defined(LOBE_SCR_H)
             5;
 #else
             2;

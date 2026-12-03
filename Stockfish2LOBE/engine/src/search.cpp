@@ -49,6 +49,9 @@
 #include "types.h"
 #include "uci.h"
 #include "ucioption.h"
+#if defined(LOBE_SCR_H1) && !defined(LOBE_SCR_H)
+    #error "H1 requires the H diagnostic controls"
+#endif
 #if defined(LOBE_SCR_H) && !defined(LOBE_SCR_REPLAY)
     #error "S019-H requires causal replay"
 #endif
@@ -229,6 +232,10 @@ void Search::Worker::start_searching() {
     replayOriginal={}; replayExtra={}; replayAttempt=0;
 #ifdef LOBE_SCR_H
     historyJournal={}; historyJournal.action=replayTarget.action;
+#ifdef LOBE_SCR_H1
+    reinforcementPlan={};
+    if(replayTarget.action==6) reinforcementPlan.parse(std::getenv("LOBE_H1_PLAN"));
+#endif
 #endif
     scrR1.enabled = scrR1.enabled && replayTarget.enabled;
 #endif
@@ -334,6 +341,9 @@ void Search::Worker::start_searching() {
         if(scrR1.spent) LobeReplay::dump("extra",replayExtra);
 #ifdef LOBE_SCR_H
         if(scrR1.spent) LobeHistoryAblation::dump(historyJournal);
+#ifdef LOBE_SCR_H1
+        if(replayTarget.action==6) reinforcementPlan.dump();
+#endif
 #endif
     }
 #endif
@@ -1606,7 +1616,50 @@ moves_loop:  // When in check, search starts here
                 // Use the original global node cap and stop mechanism.
                 // No extra continuation-history bonus; Step 20 remains authoritative.
 #ifdef LOBE_SCR_REPLAY
-                if (replaySelected && replayTarget.matched && replayTarget.action!=0) {
+#ifdef LOBE_SCR_H1
+                if (replaySelected && replayTarget.matched && replayTarget.action==6) {
+                    auto& plan=reinforcementPlan;
+                    plan.stopBefore=main_manager()->callsCnt;
+                    plan.nodesBefore=u64(nodes);
+                    plan.score=value;
+                    // The original child is still on the board. Resolve exact
+                    // logical addresses; validate all entries before any writes.
+                    auto access=[&](const LobeHistoryReinforcement::Operation& o,bool write)->int {
+                        auto entry=[&](auto& e)->int {if(write)e<<o.bonus;return int(e);};
+                        switch(o.table) {
+                        case 1:
+                            if(o.context!=int(pos.side_to_move()))return 100000;
+                            return entry(mainHistory[o.context][o.a]);
+                        case 2:
+                            if(o.context!=(ss+1)->ply)return 100000;
+                            return entry(lowPlyHistory[o.context][o.a]);
+                        case 3: {
+                            int i=o.context/(2*PIECE_NB*SQUARE_NB);
+                            int cap=(o.context/(PIECE_NB*SQUARE_NB))%2;
+                            int pc=(o.context/SQUARE_NB)%PIECE_NB;
+                            int sq=o.context%SQUARE_NB;
+                            auto& table=continuationHistory[i][cap][pc][sq];
+                            if(&table!=ss->continuationHistory)return 100000;
+                            return entry(table[o.a][o.b]);
+                        }
+                        case 4:
+                            if(u64(o.context)!=sharedHistory.lobe_pawn_index(pos))return 100000;
+                            return entry(sharedHistory.pawn_entry(pos)[o.a][o.b]);
+                        default:return 100000;
+                        }
+                    };
+                    plan.execute([&](const auto& o){return access(o,false);},
+                                 [&](const auto& o){return access(o,true);});
+                    plan.nodesAfter=u64(nodes);
+                    plan.stopAfter=main_manager()->callsCnt;
+                    // No search invocation, TT access, score change or stop reset.
+                } else
+#endif
+                if (replaySelected && replayTarget.matched && replayTarget.action!=0
+#ifdef LOBE_SCR_H1
+                    && replayTarget.action!=6
+#endif
+                ) {
                     scrR1.spent=true; ++scrR1.eligible; ++scrR1.matched;
                     auto& e=scrR1.event;
                     e.move=move.raw(); e.support=scrR1.support(move.raw()); e.iteration=rootDepth;

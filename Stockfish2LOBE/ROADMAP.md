@@ -31,3 +31,5 @@ S019-I native observation complete (source 806d9d0478e1f7c005b915cbb66f348c82d41
 S019-III: matched same-depth R0 / deeper R1 / observational P0, 108 frozen cases. Scoped return/TT/history/stack/stop provenance. Strict reproduction before interpretation. R1 referee evidence mixed; no promotion. N1, typed mutation identities and suppression conditional after native results.
 
 S019-III replay observed 61 zero-descendant R0 TT-cutoff cases, nine changed final choices. S019-H prepared a five-arm history/cadence factorial on all 61; 53 had actual history mutations. H1 and N1 deferred. No promotion or claims of strength.
+
+S019-H native archive completed: 61 cases, all nine final-choice changes eliminated by history suppression and preserved by cadence restoration; combined HB reproduced P0. H1 frozen direct native updates and conditional H2 mask tests prepared. H1 exact equivalence remains a hypothesis; no production policy or strength promotion.
