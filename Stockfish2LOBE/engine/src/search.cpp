@@ -49,6 +49,9 @@
 #include "types.h"
 #include "uci.h"
 #include "ucioption.h"
+#if defined(LOBE_SCR_H4A2) && !defined(LOBE_SCR_H4A)
+    #error "H4A2 requires the validated H4A path"
+#endif
 #if defined(LOBE_SCR_H4A) && !defined(LOBE_SCR_H1)
     #error "H4A requires the H1 transaction and scoped provenance controls"
 #endif
@@ -241,6 +244,10 @@ void Search::Worker::start_searching() {
 #ifdef LOBE_SCR_H4A
     liveHistory={};
     if(replayTarget.action==7) liveHistory.config.parse(std::getenv("LOBE_H4A_CONFIG"));
+#ifdef LOBE_SCR_H4A2
+    updatedEvidence={};
+    if(replayTarget.action==8) liveHistory.config.parse(std::getenv("LOBE_H4A_CONFIG"));
+#endif
 #endif
 #endif
 #endif
@@ -352,6 +359,9 @@ void Search::Worker::start_searching() {
         if(replayTarget.action==6) reinforcementPlan.dump();
 #ifdef LOBE_SCR_H4A
         if(replayTarget.action==7) { liveHistory.dump(reinforcementPlan); reinforcementPlan.dump(); }
+#ifdef LOBE_SCR_H4A2
+        if(replayTarget.action==8) { updatedEvidence.dump(); liveHistory.dump(reinforcementPlan); reinforcementPlan.dump(); }
+#endif
 #endif
 #endif
 #endif
@@ -1577,6 +1587,9 @@ moves_loop:  // When in check, search starts here
                 replayOriginal.stopBefore=main_manager()->callsCnt;
 #ifdef LOBE_SCR_H4A
                 if(replayTarget.action==7) liveHistory.originalKey=u64(pos.key());
+#ifdef LOBE_SCR_H4A2
+                if(replayTarget.action==8) liveHistory.originalKey=u64(pos.key());
+#endif
 #endif
                 { LobeReplay::Scope scope(&replayOriginal);
                   value=-search<NonPV>(pos,ss+1,-(alpha+1),-alpha,d,true); }
@@ -1634,15 +1647,100 @@ moves_loop:  // When in check, search starts here
 #ifdef LOBE_SCR_H4A
                     || replayTarget.action==7
 #endif
+#ifdef LOBE_SCR_H4A2
+                    || replayTarget.action==8
+#endif
                 )) {
                     auto& plan=reinforcementPlan;
 #ifdef LOBE_SCR_H4A
-                    if(replayTarget.action==7) {
+                    if(replayTarget.action==7
+#ifdef LOBE_SCR_H4A2
+                       || replayTarget.action==8
+#endif
+                    ) {
                         // The original top-level TT return is the certificate.
                         // No extra probe, board move, evaluation or search.
                         auto& live=liveHistory;
-                        if(live.certify(replayOriginal,u64(pos.key()),d,-alpha,value)) {
-                            const Move cached(u16(replayOriginal.ttMove));
+                        bool certified=live.certify(replayOriginal,u64(pos.key()),d,-alpha,value);
+#ifdef LOBE_SCR_H4A2
+                        if(replayTarget.action==8) {
+                            auto& evidence=updatedEvidence;
+                            if(replayOriginal.reason==LobeReplay::TT) evidence.path=1;
+                            else if(replayOriginal.reason==LobeReplay::Full) {
+                                // Only one-ply reductions: native hindsight cannot adjust
+                                // the requested depth in this domain. Do not invoke NNUE.
+                                const Value childBeta=-alpha, childAlpha=-(alpha+1);
+                                const auto nodeStart=u64(nodes);
+                                const auto stopStart=main_manager()->callsCnt;
+                                const auto keyStart=pos.key();
+                                evidence.key=u64(keyStart);
+                                bool guards=live.config.valid && live.originalKey==u64(keyStart)
+                                    && ss->ply==0 && (ss+1)->ply==1 && ss->currentMove==move
+                                    && !(ss+1)->excludedMove && ss->reduction==0
+                                    && replayOriginal.requested==d && replayOriginal.hindsight==d
+                                    && replayOriginal.returned==-value && replayOriginal.nodes>0
+                                    && stopStart>1 && stopStart==replayOriginal.stopAfter
+                                    && !threads.stop.load(std::memory_order_relaxed)
+                                    && d<MAX_PLY && pos.rule50_count()<96 && !pos.is_draw(1)
+                                    && !(childAlpha<VALUE_DRAW && pos.upcoming_repetition(1))
+                                    && childAlpha>=mated_in(1) && childBeta<=mate_in(2)
+                                    && is_valid(value) && !is_decisive(value);
+                                for(int i=1;i<=6;++i)guards=guards && !(ss-i)->currentMove.is_ok();
+                                LobeReplay::Record verification{};
+                                if(evidence.begin(d,newDepth-d,childBeta,-value,guards)) {
+                                    LobeReplay::Scope scope(&verification);
+                                    auto [hit,data,writer]=tt.probe(keyStart);
+                                    (void)writer;
+                                    data.value=hit?value_from_tt(data.value,1,pos.rule50_count()):VALUE_NONE;
+                                    const Move reply=data.move;
+                                    const bool legal=hit && reply.is_ok() && pos.pseudo_legal(reply)
+                                        && pos.legal(reply) && !pos.capture_stage(reply);
+                                    if(evidence.primary(hit,data.depth,int(data.bound),data.value,data.eval,
+                                        int(reply.raw()),legal && is_valid(data.value) && !is_decisive(data.value)
+                                        && is_valid(data.eval))) {
+                                        // Use the position-level overload, not Worker::do_move:
+                                        // no node increment or accumulator-stack push.
+                                        const auto fenStart=pos.fen();
+                                        const auto pawnStart=pos.pawn_key(), materialStart=pos.material_key();
+                                        const auto minorStart=pos.minor_piece_key();
+                                        const auto whiteStart=pos.non_pawn_key(WHITE), blackStart=pos.non_pawn_key(BLACK);
+                                        const auto sideStart=pos.side_to_move();
+                                        const auto plyStart=pos.game_ply(), ruleStart=pos.rule50_count();
+                                        const auto checkersStart=pos.checkers();
+                                        const auto capturedStart=pos.captured_piece();
+                                        const auto* stateStart=pos.state();
+                                        StateInfo temporary;
+                                        pos.do_move(reply,temporary);
+                                        ++evidence.moves;
+                                        evidence.successorKey=u64(pos.key());
+                                        auto [nextHit,next,nextWriter]=tt.probe(pos.key());
+                                        (void)nextWriter;
+                                        pos.undo_move(reply);
+                                        const bool restored=pos.state()==stateStart && pos.key()==keyStart
+                                            && pos.fen()==fenStart && pos.pawn_key()==pawnStart
+                                            && pos.material_key()==materialStart && pos.minor_piece_key()==minorStart
+                                            && pos.non_pawn_key(WHITE)==whiteStart && pos.non_pawn_key(BLACK)==blackStart
+                                            && pos.side_to_move()==sideStart && pos.game_ply()==plyStart
+                                            && pos.rule50_count()==ruleStart && pos.checkers()==checkersStart
+                                            && pos.captured_piece()==capturedStart;
+                                        // Match native Step 6: compare RAW successor value.
+                                        certified=evidence.successor(nextHit,next.value,is_valid(next.value),restored);
+                                        if(!restored) { evidence.dump(); std::abort(); }
+                                    }
+                                }
+                                evidence.probes=verification.probes;
+                                if(verification.calls||verification.qcalls||verification.writes||verification.changed
+                                    ||verification.penalties||verification.penaltyChanged||verification.history
+                                    ||verification.correction||verification.probes>2||evidence.moves>1
+                                    ||u64(nodes)!=nodeStart||main_manager()->callsCnt!=stopStart
+                                    ||pos.key()!=keyStart) { evidence.dump(); std::abort(); }
+                                live.status=certified?LobeLiveHistory::Ready:LobeLiveHistory::BadCertificate;
+                                if(certified) { live.depth=evidence.depth;live.ttMove=evidence.ttMove;live.quiet=1; }
+                            }
+                        }
+#endif
+                        if(certified) {
+                            const Move cached(u16(live.ttMove));
                             bool contextOk=ss->ply==0 && (ss+1)->ply==1
                                 && !((ss+1)->excludedMove) && ss->currentMove==move
                                 && pos.rule50_count()<96
@@ -1712,7 +1810,11 @@ moves_loop:  // When in check, search starts here
                         }
                     };
 #ifdef LOBE_SCR_H4A
-                    if(replayTarget.action==7) {
+                    if(replayTarget.action==7
+#ifdef LOBE_SCR_H4A2
+                       || replayTarget.action==8
+#endif
+                    ) {
                         if(liveHistory.status==LobeLiveHistory::Ready &&
                            !plan.execute([&](const auto& o){return access(o,false);},
                                          [&](const auto& o){return access(o,true);}))
@@ -1732,6 +1834,9 @@ moves_loop:  // When in check, search starts here
 #endif
 #ifdef LOBE_SCR_H4A
                     && replayTarget.action!=7
+#endif
+#ifdef LOBE_SCR_H4A2
+                    && replayTarget.action!=8
 #endif
                 ) {
                     scrR1.spent=true; ++scrR1.eligible; ++scrR1.matched;

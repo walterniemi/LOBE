@@ -40,6 +40,9 @@
     #include "lobe_history_reinforcement.h"
 #ifdef LOBE_SCR_H4A
     #include "lobe_live_history.h"
+#ifdef LOBE_SCR_H4A2
+    #include "lobe_updated_evidence.h"
+#endif
 #endif
 #endif
 #endif
@@ -427,6 +430,9 @@ class Worker {
     LobeHistoryReinforcement::Plan reinforcementPlan;
 #ifdef LOBE_SCR_H4A
     LobeLiveHistory::Live liveHistory;
+#ifdef LOBE_SCR_H4A2
+    LobeUpdatedEvidence::Evidence updatedEvidence;
+#endif
 #endif
 #endif
 #endif

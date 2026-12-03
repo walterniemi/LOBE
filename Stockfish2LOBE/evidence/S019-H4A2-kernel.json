@@ -1,0 +1,30 @@
+{
+  "experiment": "S019-H4A2",
+  "status": "offline_passed",
+  "source_parent": "c9f6dee851e01d75904046838d1fbb536e9e3a73",
+  "seed": 19079,
+  "random_gate_chains": 100000,
+  "boundary_scenarios": 16,
+  "builds": [
+    "g++ -std=c++17 -O2 -Wall -Wextra -Werror -pedantic",
+    "g++ -std=c++17 -O1 -g -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all"
+  ],
+  "stdout": "H4A2: 100000 randomized gate chains and 16 boundary scenarios passed",
+  "source_blobs": {
+    "engine/src/lobe_updated_evidence.h": "d62d802349ede4377a404ef48cf73eba3d521d67",
+    "experiments/S019-SCR/test_updated_evidence.cpp": "cb24fca0d39323fff3084c16267128c8bbf45651",
+    "experiments/S019-SCR/updated_oracle.py": "6dd0b3b99893e0d3abd322815334ab462bfdf7ae"
+  },
+  "a1_archive_sha256": "5f34950ff2417c442c6c73b3c5a3e148538dc1355a5978aead7fde7acb8a8ba4",
+  "a1_archived_rows_verified": 375,
+  "updated_cases": 13,
+  "operations": 52,
+  "actual_changes": 47,
+  "synthetic_parser_checks": 183,
+  "limitations": [
+    "Standalone pure eligibility only, not full native build",
+    "Synthetic parser checks use prior raw records, not actual fresh TT probes",
+    "Native runner not executed",
+    "One-ply reduced Full return only, scheduled diagnostic experiment"
+  ]
+}
