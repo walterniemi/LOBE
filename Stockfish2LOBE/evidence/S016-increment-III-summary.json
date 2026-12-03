@@ -1,0 +1,32 @@
+{
+  "experiment_id": "S016",
+  "increment": 3,
+  "source_commit": "87e00a855688a6cdd4ba08bfc277c00f47a29137",
+  "archive_sha256": "4a79475123d95a4ba977bcc1aa81a4a05ef9a6b7e0a79df14051747e5de2a9ec",
+  "archive_integrity": "passed",
+  "file_count": 117,
+  "manifest_status": "completed",
+  "median_nps": {
+    "D13": {
+      "OFF": 1292351.5,
+      "II_LIVE": 1268895.5,
+      "E0": 1268219.5,
+      "E4": 1270269.5,
+      "E8": 1278351.5,
+      "MEMO": 1273376.5
+    },
+    "N100K": {
+      "OFF": 1278296,
+      "II_LIVE": 1253325,
+      "E0": 1250911,
+      "E4": 1254279,
+      "E8": 1259139.5,
+      "MEMO": 1258809
+    }
+  },
+  "decision": "archive; no candidate promoted",
+  "limitations": [
+    "Six repetitions per workload; binaries not included",
+    "Manifest summaries, not an independent native rerun"
+  ]
+}

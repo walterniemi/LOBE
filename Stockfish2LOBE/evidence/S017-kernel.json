@@ -1,0 +1,23 @@
+{
+  "experiment_id": "S017",
+  "increment": 1,
+  "gate": "standalone signed multiset and checkpoint model",
+  "status": "passed",
+  "source_blobs": {
+    "engine/src/nnue/lobe_fla.h": "6ef0d62a906ae193f98c4706d4156552f6a3bb08",
+    "experiments/S017-FLA/test_fla.cpp": "cd2071e224c016f03b9df4dd8a3a6e12f79b5920"
+  },
+  "compiler": "g++ Debian 14.2.0",
+  "seed": 17017,
+  "random_cases": 5000,
+  "commands": [
+    "g++ -std=c++17 -O2 -Wall -Wextra -Werror -pedantic test_fla.cpp -o test_fla && ./test_fla",
+    "g++ -std=c++17 -O1 -g -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all test_fla.cpp -o test_fla_ubsan && ./test_fla_ubsan"
+  ],
+  "stdout": "FLA: 5000 signed multiset cases plus capacity and shadow checkpoint tests passed",
+  "limitations": [
+    "Synthetic signed modular arithmetic; no native Stockfish execution or SIMD verification",
+    "Deterministic checkpoint examples, not a verified native simulator trace",
+    "No performance or strength claim"
+  ]
+}

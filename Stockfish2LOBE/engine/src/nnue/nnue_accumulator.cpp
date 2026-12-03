@@ -31,6 +31,10 @@
 #include "nnue_feature_transformer.h"  // IWYU pragma: keep
 #include "simd.h"
 
+#if defined(LOBE_FLA_PROFILE) && (defined(LOBE_RFC_LIVE) || defined(LOBE_RFC_PROFILE))
+    #error "Run S017 independently with RFC disabled"
+#endif
+
 #if defined(LOBE_RFC_ECON) && !defined(LOBE_RFC_LIVE)
     #error "LOBE_RFC_ECON requires LOBE_RFC_LIVE"
 #endif
@@ -95,6 +99,9 @@ const AccumulatorState& AccumulatorStack::latest() const noexcept { return accum
 AccumulatorState& AccumulatorStack::mut_latest() noexcept { return accumulators[size - 1]; }
 
 void AccumulatorStack::reset() noexcept {
+#ifdef LOBE_FLA_PROFILE
+    fla.shadow.reset();
+#endif
     accumulators[0].dirtyPiece = {};
     new (&accumulators[0].dirtyThreats) DirtyThreats;
     new (&accumulators[0].dirtyPawnPairs) DirtyPawnPairs;
@@ -105,6 +112,9 @@ void AccumulatorStack::reset() noexcept {
 Dirties& AccumulatorStack::push() noexcept {
     assert(size < MaxSize);
     auto& st = accumulators[size];
+#ifdef LOBE_FLA_PROFILE
+    fla.shadow.push(size);
+#endif
     st.computed.fill(false);
     new (&st.dirtyThreats) DirtyThreats;
     new (&st.dirtyPawnPairs) DirtyPawnPairs;
@@ -114,6 +124,9 @@ Dirties& AccumulatorStack::push() noexcept {
 
 void AccumulatorStack::pop() noexcept {
     assert(size > 1);
+#ifdef LOBE_FLA_PROFILE
+    fla.shadow.pop(size - 1);
+#endif
     size--;
 }
 
@@ -126,6 +139,10 @@ void AccumulatorStack::evaluate(const Position&           pos,
 #endif
     const usize last_white = find_last_usable_accumulator(WHITE);
     const usize last_black = find_last_usable_accumulator(BLACK);
+#ifdef LOBE_FLA_PROFILE
+    fla_observe(pos,last_white,last_black);
+    const auto nativeStart = FlaProfile::Clock::now();
+#endif
 
     if (accumulators[last_white].computed[WHITE] && accumulators[last_black].computed[BLACK])
         forward_update_incremental_both(pos, featureTransformer, last_white, last_black);
@@ -134,6 +151,9 @@ void AccumulatorStack::evaluate(const Position&           pos,
         evaluate_side(WHITE, pos, featureTransformer, cache, last_white);
         evaluate_side(BLACK, pos, featureTransformer, cache, last_black);
     }
+#ifdef LOBE_FLA_PROFILE
+    fla.evalNs += static_cast<FlaProfile::Count>(std::chrono::duration_cast<std::chrono::nanoseconds>(FlaProfile::Clock::now() - nativeStart).count());
+#endif
 }
 
 void AccumulatorStack::evaluate_side(Color                     perspective,
@@ -250,6 +270,123 @@ void AccumulatorStack::forward_update_incremental_both(const Position&          
     assert(latest().computed[WHITE]);
     assert(latest().computed[BLACK]);
 }
+
+#ifdef LOBE_FLA_PROFILE
+AccumulatorStack::FlaProfile::~FlaProfile() {
+    if (!evaluations) return;
+    Count pending=0;
+    for (const auto& s : shadow.omitted) for (bool b : s) pending += b;
+    std::fprintf(stderr,
+      "LOBE_FLA_PROFILE evaluations=%llu already=%llu refresh=%llu hybrid=%llu native_forward=%llu native_backward=%llu shadow_forward=%llu shadow_backward=%llu shadow_refresh=%llu shadow_hybrid=%llu skipped=%llu rematerialized=%llu discarded=%llu pending=%llu eval_ns=%llu diagnostic_ns=%llu\n",
+      evaluations, already, refresh, hybrid, nativeForward, nativeBackward,
+      shadow.forward, shadow.backward, shadow.refresh, shadow.hybrid,
+      shadow.skipped, shadow.rematerialized, shadow.discarded, pending, evalNs, diagnosticNs);
+    for (unsigned k=0;k<4;++k) {
+        for (usize n=1;n<MaxSize;++n)
+            if (histogram[k][n])
+                std::fprintf(stderr,"LOBE_FLA_CHAIN %u %zu %llu\n",k,std::size_t(n),histogram[k][n]);
+        const auto& w=work[k];
+        std::fprintf(stderr,
+          "LOBE_FLA_WORK kind=%u eligible=%llu transitions=%llu psq_raw=%llu psq_net=%llu threat_raw=%llu threat_net=%llu pawn_raw=%llu pawn_net=%llu endpoint_raw=%llu endpoint_net=%llu endpoint_checked=%llu endpoint_mismatch=%llu discontinuity=%llu capacity=%llu boundary=%llu\n",
+          k,w.eligible,w.transitions,w.psqRaw,w.psqNet,w.threatRaw,w.threatNet,w.pawnRaw,w.pawnNet,
+          w.endpointRaw,w.endpointNet,w.endpointChecked,w.endpointMismatch,w.discontinuity,w.capacity,w.boundary);
+    }
+}
+
+void AccumulatorStack::fla_observe(const Position& pos, usize white, usize black) {
+    const auto start=FlaProfile::Clock::now();
+    ++fla.evaluations;
+    const usize last=size-1;
+    fla.already += latest().computed[WHITE] + latest().computed[BLACK];
+    const auto& dirty=latest().dirtyPiece;
+    auto hybrid=[&](unsigned p) {
+        return dirty.pc == make_piece(Color(p),KING)
+          && pos.count<ALL_PIECES>() >= 15
+          && ((int(dirty.from)&4)==(int(dirty.to)&4))
+          && dirty.add_sq==SQ_NONE;
+    };
+    fla.shadow.evaluate(last,
+      [&](usize i,unsigned p) {
+          return PSQFeatureSet::requires_refresh(accumulators[i].dirtyPiece,Color(p));
+      }, hybrid);
+    const std::array<usize,2> anchor{white,black};
+    if (accumulators[white].computed[WHITE] && accumulators[black].computed[BLACK]) {
+        const auto shared=std::max(white,black);
+        for (Color p : {WHITE,BLACK}) {
+            fla_record(p,pos.square<KING>(p),anchor[p],shared,LobeFla::Kind::Catchup);
+            fla_record(p,pos.square<KING>(p),shared,last,LobeFla::Kind::Shared);
+        }
+    } else for (Color p : {WHITE,BLACK}) {
+        if (accumulators[anchor[p]].computed[p])
+            fla_record(p,pos.square<KING>(p),anchor[p],last,LobeFla::Kind::Single);
+        else if (last && accumulators[last-1].computed[p] && hybrid(unsigned(p))) ++fla.hybrid;
+        else {
+            ++fla.refresh;
+            fla_record(p,pos.square<KING>(p),anchor[p],last,LobeFla::Kind::Backward);
+        }
+    }
+    fla.diagnosticNs += static_cast<FlaProfile::Count>(
+      std::chrono::duration_cast<std::chrono::nanoseconds>(FlaProfile::Clock::now()-start).count());
+}
+
+void AccumulatorStack::fla_record(Color perspective, Square ksq, usize lo, usize hi,
+                                  LobeFla::Kind kind) {
+    const auto n=hi-lo;
+    if (!n) return;
+    const auto k=unsigned(kind);
+    ++fla.histogram[k][n];
+    if (kind==LobeFla::Kind::Backward) fla.nativeBackward+=n;
+    else fla.nativeForward+=n;
+    auto& w=fla.work[k];
+    // Bounded exact cancellation sample: length 2 and 3 only. Long chains
+    // still contribute to the full chain histogram and native transition totals.
+    if (n>=2 && n<=3) {
+        LobeFla::Delta psq, threat, pawn;
+        bool ok=true, compatible=true, continuous=true;
+        for (usize i=lo+1;i<=hi;++i) {
+            const auto& state=accumulators[i];
+            if (PSQFeatureSet::requires_refresh(state.dirtyPiece,perspective)) {
+                compatible=false; break;
+            }
+            PSQFeatureSet::IndexList pr,pa;
+            ThreatFeatureSet::IndexList tr,ta,qr,qa;
+            PSQFeatureSet::append_changed_indices(perspective,ksq,state.dirtyPiece,pr,pa);
+            ThreatFeatureSet::append_changed_indices(perspective,ksq,state.dirtyThreats,tr,ta);
+            PairFeatureSet::append_changed_indices(perspective,ksq,state.dirtyPawnPairs,qr,qa);
+            ok=psq.append(pr,pa) && threat.append(tr,ta) && pawn.append(qr,qa) && ok;
+            if (i>lo+1)
+                for (unsigned p=0;p<COLOR_NB;++p)
+                    continuous &= accumulators[i-1].dirtyPawnPairs.after[p] == state.dirtyPawnPairs.before[p];
+        }
+        if (!compatible) ++w.boundary;
+        else if (!ok) ++w.capacity;
+        else {
+            ++w.eligible; w.transitions+=n;
+            w.psqRaw+=psq.count(); w.threatRaw+=threat.count(); w.pawnRaw+=pawn.count();
+            psq.cancel(); threat.cancel(); pawn.cancel();
+            w.psqNet+=psq.count(); w.threatNet+=threat.count(); w.pawnNet+=pawn.count();
+            if (!continuous) ++w.discontinuity;
+            else {
+                DirtyPawnPairs endpoint{};
+                for (unsigned p=0;p<COLOR_NB;++p) {
+                    endpoint.before[p]=accumulators[lo+1].dirtyPawnPairs.before[p];
+                    endpoint.after[p]=accumulators[hi].dirtyPawnPairs.after[p];
+                }
+                ThreatFeatureSet::IndexList er,ea;
+                PairFeatureSet::append_changed_indices(perspective,ksq,endpoint,er,ea);
+                LobeFla::Delta direct;
+                if (!direct.append(er,ea)) ++w.capacity;
+                else {
+                    ++w.endpointChecked;
+                    w.endpointRaw+=direct.count();
+                    direct.cancel(); w.endpointNet+=direct.count();
+                    w.endpointMismatch+=!direct.equal(pawn);
+                }
+            }
+        }
+    }
+}
+#endif
 
 namespace {
 

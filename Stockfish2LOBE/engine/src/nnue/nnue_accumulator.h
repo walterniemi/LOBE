@@ -30,6 +30,12 @@
 #include "nnue_architecture.h"
 #include "nnue_common.h"
 
+#ifdef LOBE_FLA_PROFILE
+    #include "lobe_fla.h"
+    #include <chrono>
+    #include <cstdio>
+#endif
+
 #ifdef LOBE_RFC_PROFILE
     #include "lobe_rfc.h"
 #endif
@@ -183,6 +189,25 @@ class AccumulatorStack {
                                          usize                     black_begin) noexcept;
 
     std::array<AccumulatorState, MaxSize> accumulators;
+#ifdef LOBE_FLA_PROFILE
+    struct FlaProfile {
+        using Count = unsigned long long;
+        using Clock = std::chrono::steady_clock;
+        LobeFla::Shadow<MaxSize> shadow;
+        std::array<std::array<Count,MaxSize>,4> histogram{};
+        struct Work {
+            Count eligible=0, transitions=0, psqRaw=0, psqNet=0, threatRaw=0, threatNet=0;
+            Count pawnRaw=0, pawnNet=0, endpointRaw=0, endpointNet=0, endpointChecked=0;
+            Count endpointMismatch=0, discontinuity=0, capacity=0, boundary=0;
+        };
+        std::array<Work,4> work{};
+        Count evaluations=0, already=0, refresh=0, hybrid=0, nativeForward=0, nativeBackward=0;
+        Count evalNs=0, diagnosticNs=0;
+        ~FlaProfile();
+    } fla;
+    void fla_record(Color perspective, Square ksq, usize lo, usize hi, LobeFla::Kind kind);
+    void fla_observe(const Position& pos, usize white, usize black);
+#endif
     usize                                 size = 1;
 };
 
