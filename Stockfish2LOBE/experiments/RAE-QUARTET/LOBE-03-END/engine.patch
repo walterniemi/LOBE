@@ -1,0 +1,63 @@
+diff --git a/Stockfish2LOBE/engine/src/search.cpp b/Stockfish2LOBE/engine/src/search.cpp
+--- a/Stockfish2LOBE/engine/src/search.cpp
++++ b/Stockfish2LOBE/engine/src/search.cpp
+@@ -33,7 +33,8 @@
+ #include <string>
+ #include <utility>
+ 
+-#include "bitboard.h"
++#include "attacks.h"
++#include "bitboard.h"
+ #include "evaluate.h"
+ #include "history.h"
+ #include "misc.h"
+@@ -1304,8 +1305,35 @@
+ 
+         u64 nodeCount = rootNode ? u64(nodes) : 0;
+ 
+-        // Step 17. Make the move
+-        do_move(pos, move, st, givesCheck, ss);
++        // RAE-03: a captured piece that solely defends another non-pawn piece
++        // is a local coordination-disruption proxy. No evaluation term is added.
++        bool quartetDisruption = false;
++        if constexpr (!PvNode)
++            if (capture && moveCount > 1 && depth >= 4 && !ss->inCheck && !givesCheck
++                && !priorCapture && !ss->ttPv && !ss->followPV && move != ttData.move
++                && !excludedMove && !seekMate && !limits.mate && extension == 0
++                && move.type_of() == NORMAL && !is_decisive(alpha) && !is_decisive(bestValue)
++                && (type_of(movedPiece) == KNIGHT || type_of(movedPiece) == BISHOP
++                    || type_of(movedPiece) == ROOK)
++                && type_of(pos.piece_on(move.to_sq())) == type_of(movedPiece))
++            {
++                const Square to = move.to_sq();
++                Bitboard defended = attacks_bb(pos.piece_on(to), to, pos.pieces())
++                    & pos.pieces(~us, KNIGHT, BISHOP, ROOK, QUEEN);
++                // Cap overhead: examine at most two targets, in square order.
++                for (int i = 0; defended && i < 2; ++i)
++                {
++                    const Square target = pop_lsb(defended);
++                    if ((pos.attackers_to(target) & pos.pieces(~us)) == square_bb(to))
++                    {
++                        quartetDisruption = true;
++                        break;
++                    }
++                }
++            }
++
++        // Step 17. Make the move
++        do_move(pos, move, st, givesCheck, ss);
+ 
+         // Add extension to new depth
+         newDepth += extension;
+@@ -1366,7 +1394,10 @@
+             // beyond the first move depth.
+             // To prevent problems when the max value is less than the min value,
+             // std::clamp has been replaced by a more robust implementation.
+-            Depth d = std::max(1, std::min(newDepth - r / 1024, newDepth + 2)) + PvNode;
++            Depth d = std::max(1, std::min(newDepth - r / 1024, newDepth + 2)) + PvNode;
++            // Cancel at most one ply of a native reduction, never extend.
++            if (quartetDisruption && d >= 2 && d < newDepth)
++                ++d;
+ 
+             ss->reduction = newDepth - d;
+             value         = -search<NonPV>(pos, ss + 1, -(alpha + 1), -alpha, d, true);
