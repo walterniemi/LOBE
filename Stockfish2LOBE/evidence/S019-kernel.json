@@ -1,0 +1,20 @@
+{
+  "experiment_id": "S019",
+  "increment": 1,
+  "gate": "standalone root evidence model",
+  "status": "passed",
+  "source_blobs": {
+    "engine/src/lobe_decision_trace.h": "62a9643192356a4bc5c75321cd9ea2184137c0bd",
+    "experiments/S019-SCR/test_scr.cpp": "1ea82c31f89662f01fbeb6137743b272240e3dd2"
+  },
+  "seed": 19019,
+  "random_cases": 10000,
+  "commands": [
+    "g++ -std=c++17 -O2 -Wall -Wextra -Werror -pedantic test_scr.cpp -o test_scr && ./test_scr",
+    "g++ -std=c++17 -O1 -g -fsanitize=undefined -fno-sanitize-recover=all test_scr.cpp -o test_scr_ubsan && ./test_scr_ubsan"
+  ],
+  "stdout": "SCR: 10000 randomized evidence cases plus lifecycle and overflow checks passed",
+  "limitations": [
+    "Standalone evidence model only; no native engine compilation, runner execution, predictive validity or strength claim"
+  ]
+}

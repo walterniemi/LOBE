@@ -50,6 +50,10 @@
 #include "uci.h"
 #include "ucioption.h"
 
+#if defined(LOBE_SCR_OBSERVE) && (defined(LOBE_RFC_LIVE) || defined(LOBE_RFC_PROFILE) || defined(LOBE_FLA_T) || defined(LOBE_FLA_PROFILE))
+    #error "S019 observatory must run independently of RFC and FLA"
+#endif
+
 namespace Stockfish {
 
 static constexpr std::array<int, 16> lmrDivisor = {3637, 2787, 2761, 2939, 3171, 3347, 3147, 2762,
@@ -191,6 +195,11 @@ void Search::Worker::ensure_network_replicated() {
 void Search::Worker::start_searching() {
 
     accumulatorStack.reset();
+#ifdef LOBE_SCR_OBSERVE
+    decisionTrace.reset(is_mainthread() && int(options["Threads"]) == 1
+                        && int(options["MultiPV"]) == 1 && int(options["Skill Level"]) == 20
+                        && !options["UCI_LimitStrength"] && (limits.nodes || limits.depth));
+#endif
 
     // Non-main threads go directly to iterative_deepening()
     if (!is_mainthread())
@@ -261,6 +270,10 @@ void Search::Worker::start_searching() {
         ponder = UCIEngine::move(bestThread->rootMoves[0].pv[1], rootPos.is_chess960());
 
     auto bestmove = UCIEngine::move(bestThread->rootMoves[0].pv[0], rootPos.is_chess960());
+#ifdef LOBE_SCR_OBSERVE
+    decisionTrace.dump([&](unsigned raw) { return UCIEngine::move(Move(u16(raw)), rootPos.is_chess960()); },
+                       u64(nodes), bestThread->rootMoves[0].pv[0].raw());
+#endif
     main_manager()->updates.onBestmove(bestmove, ponder);
 }
 
@@ -392,6 +405,15 @@ bool Search::Worker::iterative_deepening() {
                 Depth adjustedDepth =
                   std::max(1, rootDepth - failedHighCnt - 3 * (searchAgainCounter + 1) / 4);
                 rootDelta = beta - alpha;
+#ifdef LOBE_SCR_OBSERVE
+                LobeDecision::Attempt obsAttempt;
+                if (decisionTrace.enabled) {
+                    decisionTrace.begin();
+                    obsAttempt.id=decisionTrace.sequence;
+                    obsAttempt.iteration=rootDepth; obsAttempt.effective=adjustedDepth;
+                    obsAttempt.alpha=alpha; obsAttempt.beta=beta; obsAttempt.before=u64(nodes);
+                }
+#endif
                 bestValue = search<Root>(rootPos, ss, alpha, beta, adjustedDepth, false);
 
                 // Bring the best move to the front. It is critical that sorting
@@ -401,6 +423,14 @@ bool Search::Worker::iterative_deepening() {
                 // new PV that goes to the front. Note that in the case of MultiPV
                 // search the already searched PV lines are preserved.
                 std::stable_sort(rootMoves.begin() + pvIdx, rootMoves.begin() + pvLast);
+#ifdef LOBE_SCR_OBSERVE
+                if (decisionTrace.enabled) {
+                    obsAttempt.value=bestValue; obsAttempt.after=u64(nodes);
+                    obsAttempt.complete=!threads.stop.load(std::memory_order_relaxed);
+                    obsAttempt.leader=rootMoves[pvIdx].pv[0].raw();
+                    decisionTrace.record(obsAttempt);
+                }
+#endif
 
                 // If search has been stopped, we break immediately. Sorting is
                 // safe because RootMoves is still valid, although it refers to
@@ -545,6 +575,15 @@ bool Search::Worker::iterative_deepening() {
             else if (abortedLossSearch)
                 rootMoves[0].inexactLower = true;
         }
+
+#ifdef LOBE_SCR_OBSERVE
+        if (decisionTrace.enabled) {
+            const auto& rm=rootMoves[0];
+            const bool qualified=!threads.stop.load(std::memory_order_relaxed) && !forgottenMate
+                                 && !rm.is_inexact() && is_valid(rm.score) && !is_decisive(rm.score);
+            decisionTrace.record(LobeDecision::Iteration{rm.pv[0].raw(),rootDepth,rm.score,u64(nodes),qualified});
+        }
+#endif
 
         // Have we found a "mate in x" after a completed iteration?
         if (limits.mate && !threads.stop && is_mate_or_mated(rootMoves[0].score)
@@ -1303,6 +1342,17 @@ moves_loop:  // When in check, search starts here
         }
 
         u64 nodeCount = rootNode ? u64(nodes) : 0;
+#ifdef LOBE_SCR_OBSERVE
+        // Diagnostic only: local record is optimized out in non-root instantiations.
+        LobeDecision::Visit obsVisit;
+        if constexpr (rootNode) if (decisionTrace.enabled) {
+            obsVisit.move=move.raw(); obsVisit.attempt=decisionTrace.sequence;
+            obsVisit.iteration=rootDepth; obsVisit.effective=depth; obsVisit.order=moveCount;
+            obsVisit.alpha=alpha; obsVisit.beta=beta; obsVisit.before=nodeCount;
+            obsVisit.capture=capture; obsVisit.check=givesCheck; obsVisit.inCheck=ss->inCheck;
+            obsVisit.ttMove=move==ttData.move; obsVisit.correction=std::abs(correctionValue);
+        }
+#endif
 
         // Step 17. Make the move
         do_move(pos, move, st, givesCheck, ss);
@@ -1358,6 +1408,11 @@ moves_loop:  // When in check, search starts here
         if (allNode)
             r += r * 276 / (256 * depth + 268);
 
+#ifdef LOBE_SCR_OBSERVE
+        if constexpr (rootNode) if (decisionTrace.enabled) {
+            obsVisit.nominal=newDepth; obsVisit.history=ss->statScore;
+        }
+#endif
         // Apply the computed LMR
         if (depth >= 2 && moveCount > 1)
         {
@@ -1368,9 +1423,21 @@ moves_loop:  // When in check, search starts here
             // std::clamp has been replaced by a more robust implementation.
             Depth d = std::max(1, std::min(newDepth - r / 1024, newDepth + 2)) + PvNode;
 
+#ifdef LOBE_SCR_OBSERVE
+            u64 obsReducedStart=0;
+            if constexpr (rootNode) if (decisionTrace.enabled) {
+                obsVisit.lmr=true; obsVisit.reduced=d; obsReducedStart=u64(nodes);
+            }
+#endif
             ss->reduction = newDepth - d;
             value         = -search<NonPV>(pos, ss + 1, -(alpha + 1), -alpha, d, true);
             ss->reduction = 0;
+#ifdef LOBE_SCR_OBSERVE
+            if constexpr (rootNode) if (decisionTrace.enabled) {
+                obsVisit.reducedValue=value; obsVisit.reducedNodes=u64(nodes)-obsReducedStart;
+                obsVisit.reducedComplete=!threads.stop.load(std::memory_order_relaxed);
+            }
+#endif
 
             // Do a full-depth search when reduced LMR search fails high
             // (*Scaler) Shallower searches here don't scale well
@@ -1384,7 +1451,12 @@ moves_loop:  // When in check, search starts here
                 newDepth += doDeeperSearch - doShallowerSearch;
 
                 if (newDepth > d)
+                {
+#ifdef LOBE_SCR_OBSERVE
+                    if constexpr (rootNode) if (decisionTrace.enabled) obsVisit.deeper=true;
+#endif
                     value = -search<NonPV>(pos, ss + 1, -(alpha + 1), -alpha, newDepth, !cutNode);
+                }
 
                 // Post LMR continuation history updates
                 update_continuation_histories(ss, movedPiece, move.to_sq(), 1334);
@@ -1419,6 +1491,9 @@ moves_loop:  // When in check, search starts here
                     || ttData.depth > 1))
                 newDepth = std::max(newDepth, 1);
 
+#ifdef LOBE_SCR_OBSERVE
+            if constexpr (rootNode) if (decisionTrace.enabled) obsVisit.pv=true;
+#endif
             value = -search<PV>(pos, ss + 1, -beta, -alpha, newDepth, false);
         }
 
@@ -1427,6 +1502,13 @@ moves_loop:  // When in check, search starts here
 
         assert(value > -VALUE_INFINITE && value < VALUE_INFINITE);
 
+#ifdef LOBE_SCR_OBSERVE
+        if constexpr (rootNode) if (decisionTrace.enabled) {
+            obsVisit.value=value; obsVisit.cost=u64(nodes)-nodeCount;
+            obsVisit.complete=!threads.stop.load(std::memory_order_relaxed);
+            decisionTrace.record(obsVisit);
+        }
+#endif
         // Step 22. Check for a new best move
         // If a stop occurred, the value of the search cannot be trusted,
         // and we return immediately without updating the best move,

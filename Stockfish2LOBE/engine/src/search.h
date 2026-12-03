@@ -32,6 +32,9 @@
 #include <cstring>
 
 #include "history.h"
+#ifdef LOBE_SCR_OBSERVE
+    #include "lobe_decision_trace.h"
+#endif
 #include "misc.h"
 #include "nnue/nnue_accumulator.h"
 #include "numa.h"
@@ -398,6 +401,9 @@ class Worker {
     StateInfo rootState;
     RootMoves rootMoves;
     Depth     rootDepth;
+#ifdef LOBE_SCR_OBSERVE
+    LobeDecision::Trace<> decisionTrace;
+#endif
     Value     rootDelta;
 
     PVMoves lastIterationIdxPV;
