@@ -1,0 +1,42 @@
+diff --git a/Stockfish2LOBE/engine/src/search.cpp b/Stockfish2LOBE/engine/src/search.cpp
+--- a/Stockfish2LOBE/engine/src/search.cpp
++++ b/Stockfish2LOBE/engine/src/search.cpp
+@@ -1339,14 +1339,24 @@
+         else if (move == ttData.move)
+             r -= 2179;
+ 
++        bool contextualDissent = false;
+         if (capture)
+             ss->statScore = 873 * int(PieceValue[pos.captured_piece()]) / 128
+                           + captureHistory[movedPiece][move.to_sq()][type_of(pos.captured_piece())];
+         else
+-            ss->statScore =
+-              (2252 * mainHistory[us][move.raw()] + 1126 * (*contHist[0])[movedPiece][move.to_sq()]
+-               + 1093 * (*contHist[1])[movedPiece][move.to_sq()])
+-              / 1024;
++        {
++            const int general = mainHistory[us][move.raw()];
++            const int recent0 = (*contHist[0])[movedPiece][move.to_sq()];
++            const int recent1 = (*contHist[1])[movedPiece][move.to_sq()];
++            ss->statScore = (2252 * general + 1126 * recent0 + 1093 * recent1) / 1024;
++            // NEXUS-11: reuse existing history reads, not an extra evaluation.
++            if constexpr (!PvNode)
++                contextualDissent = general <= 0 && recent0 + recent1 >= 2048
++                    && depth >= 4 && moveCount > 1 && !ss->inCheck && !givesCheck
++                    && !ss->ttPv && move != ttData.move && !excludedMove && !seekMate
++                    && !limits.mate && extension == 0 && move.type_of() == NORMAL
++                    && !is_decisive(alpha) && !is_decisive(bestValue);
++        }
+ 
+         // Decrease/increase reduction for moves with a good/bad history
+         r -= ss->statScore * 439 / 4096;
+@@ -1368,6 +1378,9 @@
+             // std::clamp has been replaced by a more robust implementation.
+             Depth d = std::max(1, std::min(newDepth - r / 1024, newDepth + 2)) + PvNode;
+ 
++            // Cancel at most one existing LMR ply; never extend.
++            if (contextualDissent && d >= 2 && d < newDepth)
++                ++d;
+             ss->reduction = newDepth - d;
+             value         = -search<NonPV>(pos, ss + 1, -(alpha + 1), -alpha, d, true);
+             ss->reduction = 0;
