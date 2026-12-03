@@ -422,6 +422,10 @@ class Worker {
     StateInfo rootState;
     RootMoves rootMoves;
     Depth     rootDepth;
+#ifdef LOBE_RAE_MINI
+    bool raeEnabled = false;
+    u64 raeScreened = 0, raeEligible = 0, raeApplied = 0, raeFailHigh = 0, raeResearch = 0;
+#endif
 #ifdef LOBE_SCR_R1
     LobeScr::Controller scrR1;
 #ifdef LOBE_SCR_REPLAY

@@ -49,6 +49,16 @@
 #include "types.h"
 #include "uci.h"
 #include "ucioption.h"
+#ifdef LOBE_RAE_MINI
+    #include <cstdio>
+    #include "lobe_rae_mini.h"
+    #if LOBE_RAE_MINI != 1 && LOBE_RAE_MINI != 2
+        #error "RAE MINI modes: 1 observe, 2 active"
+    #endif
+    #if defined(LOBE_SCR_R1) || defined(LOBE_SCR_OBSERVE) || defined(LOBE_SCR_REPLAY)
+        #error "RAE MINI must be isolated from S019 instrumentation"
+    #endif
+#endif
 #if defined(LOBE_SCR_H4B) && !defined(LOBE_SCR_H4A2)
     #error "H4B requires the unified H4A2 mechanism"
 #endif
@@ -228,6 +238,14 @@ void Search::Worker::ensure_network_replicated() {
 void Search::Worker::start_searching() {
 
     accumulatorStack.reset();
+#ifdef LOBE_RAE_MINI
+    raeEnabled = is_mainthread() && int(options["Threads"]) == 1
+                 && int(options["MultiPV"]) == 1 && int(options["Skill Level"]) == 20
+                 && !options["UCI_LimitStrength"] && (limits.nodes || limits.movetime)
+                 && !limits.depth && !limits.mate && !limits.ponderMode && !limits.infinite
+                 && !limits.use_time_management() && limits.searchmoves.empty() && !tbConfig.rootInTB;
+    raeScreened = raeEligible = raeApplied = raeFailHigh = raeResearch = 0;
+#endif
 #ifdef LOBE_SCR_R1
     // Fixed-node, full-strength, single-thread, unrestricted root only.
     scrR1.reset(is_mainthread() && int(options["Threads"]) == 1
@@ -348,6 +366,13 @@ void Search::Worker::start_searching() {
         ponder = UCIEngine::move(bestThread->rootMoves[0].pv[1], rootPos.is_chess960());
 
     auto bestmove = UCIEngine::move(bestThread->rootMoves[0].pv[0], rootPos.is_chess960());
+#ifdef LOBE_RAE_MINI
+    if (raeEnabled)
+        std::fprintf(stderr, "LOBE_RAE_MINI mode=%d screened=%llu eligible=%llu applied=%llu failhigh=%llu research=%llu nodes=%llu best=%s\n",
+                     LOBE_RAE_MINI, (unsigned long long)raeScreened, (unsigned long long)raeEligible,
+                     (unsigned long long)raeApplied, (unsigned long long)raeFailHigh,
+                     (unsigned long long)raeResearch, (unsigned long long)u64(nodes), bestmove.c_str());
+#endif
 #ifdef LOBE_SCR_OBSERVE
     decisionTrace.dump([&](unsigned raw) { return UCIEngine::move(Move(u16(raw)), rootPos.is_chess960()); },
                        u64(nodes), bestThread->rootMoves[0].pv[0].raw());
@@ -1512,6 +1537,27 @@ moves_loop:  // When in check, search starts here
 #endif
 
         // Step 17. Make the move
+#ifdef LOBE_RAE_MINI
+        // Conservative pre-move screen: preserve material conversion, defensive proxies,
+        // tactical continuations, PV/TT evidence and all special search contexts.
+        bool raeCandidate = false;
+        if constexpr (!PvNode)
+            if (raeEnabled && capture && moveCount > 1 && depth >= 4 && !ss->inCheck
+                && !givesCheck && !priorCapture && !ss->ttPv && !ss->followPV
+                && move != ttData.move && !excludedMove && !seekMate && extension == 0
+                && move.type_of() == NORMAL && is_valid(ss->staticEval)
+                && ss->staticEval >= VALUE_ZERO && !is_decisive(ss->staticEval)
+                && is_valid(eval) && eval >= VALUE_ZERO && !is_decisive(eval)
+                && !is_decisive(alpha) && !is_decisive(bestValue))
+            {
+                const auto pt = type_of(movedPiece);
+                raeCandidate = (pt == KNIGHT || pt == BISHOP || pt == ROOK)
+                            && type_of(pos.piece_on(move.to_sq())) == pt
+                            && pos.non_pawn_material(us) == pos.non_pawn_material(~us)
+                            && pos.count<PAWN>(us) == pos.count<PAWN>(~us)
+                            && !pos.blockers_for_king(us);
+            }
+#endif
         do_move(pos, move, st, givesCheck, ss);
 
         // Add extension to new depth
@@ -1582,6 +1628,35 @@ moves_loop:  // When in check, search starts here
             // To prevent problems when the max value is less than the min value,
             // std::clamp has been replaced by a more robust implementation.
             Depth d = std::max(1, std::min(newDepth - r / 1024, newDepth + 2)) + PvNode;
+#ifdef LOBE_RAE_MINI
+            bool raeEligibleHere = false;
+            if (raeCandidate && LobeRaeMini::eligible_depth(d, newDepth))
+            {
+                ++raeScreened;
+                // Already-made position: no extra make/undo, TT probe or NNUE evaluation.
+                const Square to = move.to_sq();
+                const Color them = pos.side_to_move();
+                const Bitboard attackers = pos.attackers_to(to);
+                const Bitboard replies = attackers & pos.pieces(them);
+                // Reject ambiguous recaptures, king replies and apparent same-square chains.
+                if (replies && !more_than_one(replies) && !(attackers & pos.pieces(us)))
+                {
+                    const Square from = lsb(replies);
+                    const auto pt = type_of(pos.piece_on(from));
+                    const Move reply(from, to);
+                    if (pt != KING && !(pt == PAWN && relative_rank(them, to) == RANK_8)
+                        && relative_rank(them, to) > relative_rank(them, from)
+                        && pos.legal(reply) && !pos.gives_check(reply))
+                    {
+                        raeEligibleHere = true;
+                        ++raeEligible;
+                        const Depth next = LobeRaeMini::adjusted_depth(LOBE_RAE_MINI, d, newDepth, true);
+                        raeApplied += next != d;
+                        d = next;
+                    }
+                }
+            }
+#endif
 
 #ifdef LOBE_SCR_OBSERVE
             u64 obsReducedStart=0;
@@ -1670,6 +1745,11 @@ moves_loop:  // When in check, search starts here
             }
 #endif
 
+#ifdef LOBE_RAE_MINI
+            if (raeEligibleHere && !threads.stop.load(std::memory_order_relaxed) && value > alpha)
+                ++raeFailHigh;
+#endif
+
             // Do a full-depth search when reduced LMR search fails high
             // (*Scaler) Shallower searches here don't scale well
             if (value > alpha)
@@ -1683,6 +1763,10 @@ moves_loop:  // When in check, search starts here
 
                 if (newDepth > d)
                 {
+#ifdef LOBE_RAE_MINI
+                    if (raeEligibleHere && !threads.stop.load(std::memory_order_relaxed))
+                        ++raeResearch;
+#endif
 #ifdef LOBE_SCR_OBSERVE
                     if constexpr (rootNode) if (decisionTrace.enabled) obsVisit.deeper=true;
 #endif
