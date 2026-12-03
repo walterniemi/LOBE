@@ -41,3 +41,5 @@ S019-H2B/H3 native archive completed; nonmonotonic strength response and continu
 S019-H4A1 native results complete: 375/375 reference trajectories, 48 cached cases reconstructed, 13 normal-return cases abstained, 960 plans' constituent operations checked. H4A2 adds one-ply Full-source fresh TT verification (two probes, one reversible position-level move at most) without recursive replay. Unified validation prepared; independent opportunities and predictive policy still deferred.
 
 H4-A2 native validation complete (427/427, all 61 historical cases). H4-B pilot adds outcome-blind corpus freeze, live observation, matched action schedule and blind referee queue. Native pilot validation pending; no holdout search or policy fitting.
+
+H4B pilot: 24 families, 104 active trials, two changed moves. Newer pinned referee gave +54 cp C100 and 0 cp LC50 (different binary from S019-F). H4B5 frozen bounded development experiment: remaining 48 roots, GAP/RANDOM/MemoryGap, C100, preregistered utility/risk/selection gates. Native source unchanged. No further expansion until graded results.

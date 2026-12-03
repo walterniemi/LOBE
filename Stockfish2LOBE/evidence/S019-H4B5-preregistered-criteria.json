@@ -1,0 +1,58 @@
+{
+  "experiment": "S019-H4B5",
+  "status": "preregistered_offline_tests_passed",
+  "pilot_archive_sha256": "4085e43c059592dca0b6d11e56b17e33371c2dfaed15e4ca094376227bf9a1b9",
+  "pilot_referee_archive_sha256": "f848f0c87752be2433d51da71e209edc9daaec05f9162c4e4eea536df0d67387",
+  "pilot_reference": {
+    "active_actions": 104,
+    "changed": 2,
+    "qualified_improvements": 1,
+    "neutral": 1,
+    "regressions": 0,
+    "deltas_cp": [
+      54,
+      0
+    ],
+    "referee_binary_differs_from_original": true
+  },
+  "corpus_manifest_sha256": "e961b15a9f5eaec557b8609a37999df6fa28349f68df4a56e8e2d11be4d33575",
+  "primary": "GAP-C100",
+  "families": 48,
+  "budget": 100000,
+  "random_seed": 19085,
+  "bootstrap_seed": 19086,
+  "min_qualified_mean_all_cp": 2,
+  "min_risk_mean_cp": 2,
+  "min_improvement_families": 3,
+  "max_regression_families": 1,
+  "max_major_regressions": 0,
+  "min_improvement_regression_ratio": 2,
+  "unresolved_risk_penalty_cp": -75,
+  "min_gap_random_advantage_cp": 1,
+  "min_material_direct_pairs": 2,
+  "referee_review_tasks": 24,
+  "independent_search_cap": 384,
+  "historical_searches": 12,
+  "native_source": "922bbe7f71765180e4d1271345c9311cb4dc7bcf",
+  "notes": [
+    "No native source edits",
+    "Corpus and binaries not available here; no new experiment launched",
+    "Exact source blobs of selector/evaluator/unit tests verified locally; four unit test groups passed. Native runner and referee execution not performed."
+  ],
+  "offline_tests": {
+    "unit_test_groups": 4,
+    "original_referee_changed_comparisons_matched": 34,
+    "independent_pilot_comparisons_matched": 2,
+    "archived_pilot_selection_roots": 24,
+    "archived_pilot_C100_eligible_events": 263,
+    "archived_pilot_GAP_roots": 16,
+    "archived_pilot_MemoryGap_roots": 7,
+    "archived_pilot_RANDOM_roots": 20,
+    "qualification": "Selection-only check on already-used positions, not fresh outcomes",
+    "tested_blobs": {
+      "h4b5_protocol.py": "874cecc357c5b2cbf7f43c88bed87dfa7af7cdcb",
+      "evaluate_h4b5.py": "acaa99726b8bfe9773ec09db256e394e622a9fee",
+      "test_h4b5.py": "da8ac5cf45c228924aa5c382eab985b09e427ecf"
+    }
+  }
+}
