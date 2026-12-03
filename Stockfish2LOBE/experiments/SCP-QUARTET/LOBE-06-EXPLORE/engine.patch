@@ -122,7 +122,7 @@ diff --git a/Stockfish2LOBE/engine/src/search.cpp b/Stockfish2LOBE/engine/src/se
 +            scpLeader = leader.pv[0];
 +            scpLeaderScore = leader.scpScores[2];
 +            scpLeaderEffort = leader.effort;
-+            scpStableLeader = leader.scpCount == 3
++            scpStableLeader = leader.scpCount == 3 && leader.pv.size() > 1 && leader.pv[1].to_sq() == leader.pv[0].to_sq()
 +              && std::max({leader.scpScores[0], leader.scpScores[1], leader.scpScores[2]})
 +                 - std::min({leader.scpScores[0], leader.scpScores[1], leader.scpScores[2]}) <= 15;
 +        }
