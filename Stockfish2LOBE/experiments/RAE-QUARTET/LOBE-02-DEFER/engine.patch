@@ -1,0 +1,128 @@
+diff --git a/Stockfish2LOBE/engine/src/search.cpp b/Stockfish2LOBE/engine/src/search.cpp
+--- a/Stockfish2LOBE/engine/src/search.cpp
++++ b/Stockfish2LOBE/engine/src/search.cpp
+@@ -1108,8 +1108,17 @@
+       (ss - 4)->continuationHistory, (ss - 5)->continuationHistory, (ss - 6)->continuationHistory};
+ 
+ 
+-    MovePicker mp(pos, ttData.move, depth, &mainHistory, &lowPlyHistory, &captureHistory, contHist,
+-                  &sharedHistory, ss->ply);
++    MovePicker mp(pos, ttData.move, depth, &mainHistory, &lowPlyHistory, &captureHistory, contHist,
++                  &sharedHistory, ss->ply);
++    if constexpr (!PvNode)
++        if (depth >= 4 && !ss->inCheck && !priorCapture && !ss->ttPv && !ss->followPV
++            && !excludedMove && !seekMate && !limits.mate && is_valid(ss->staticEval)
++            && ss->staticEval >= VALUE_ZERO && !is_decisive(ss->staticEval)
++            && is_valid(eval) && eval >= VALUE_ZERO && !is_decisive(eval)
++            && !pos.blockers_for_king(us)
++            && pos.non_pawn_material(us) == pos.non_pawn_material(~us)
++            && pos.count<PAWN>(us) == pos.count<PAWN>(~us))
++            mp.enable_exchange_deferral();
+ 
+     value = bestValue;
+ 
+diff --git a/Stockfish2LOBE/engine/src/movepick.h b/Stockfish2LOBE/engine/src/movepick.h
+--- a/Stockfish2LOBE/engine/src/movepick.h
++++ b/Stockfish2LOBE/engine/src/movepick.h
+@@ -49,7 +49,8 @@
+                int);
+     MovePicker(const Position&, Move, int, const CapturePieceToHistory*);
+     Move next_move();
+-    void skip_quiet_moves();
++    void skip_quiet_moves();
++    void enable_exchange_deferral() { deferExchanges = true; }
+ 
+    private:
+     template<typename Pred>
+@@ -69,7 +70,9 @@
+     int                          threshold;
+     Depth                        depth;
+     int                          ply;
+-    bool                         skipQuiets = false;
++    bool                         skipQuiets = false;
++    bool                         deferExchanges = false;
++    bool                         routine_exchange(Move m) const;
+     ExtMove                      moves[MAX_MOVES];
+ };
+ 
+diff --git a/Stockfish2LOBE/engine/src/movepick.cpp b/Stockfish2LOBE/engine/src/movepick.cpp
+--- a/Stockfish2LOBE/engine/src/movepick.cpp
++++ b/Stockfish2LOBE/engine/src/movepick.cpp
+@@ -36,8 +36,9 @@
+     CAPTURE_INIT,
+     GOOD_CAPTURE,
+     QUIET_INIT,
+-    GOOD_QUIET,
+-    BAD_CAPTURE,
++    GOOD_QUIET,
++    DEFERRED_CAPTURE,
++    BAD_CAPTURE,
+     BAD_QUIET,
+ 
+     // generate evasion moves
+@@ -275,7 +276,27 @@
+ // This is the most important method of the MovePicker class. We emit one
+ // new pseudo-legal move on every call until there are no more moves left,
+ // picking the move with the highest score from a list of generated moves.
+-Move MovePicker::next_move() {
++// Pre-move geometric screen. It does not prove that a recapture is forced.
++bool MovePicker::routine_exchange(Move m) const {
++    const Color us = pos.side_to_move();
++    const Square to = m.to_sq(), from = m.from_sq();
++    const PieceType pt = type_of(pos.moved_piece(m));
++    if (m.type_of() != NORMAL || (pt != KNIGHT && pt != BISHOP && pt != ROOK)
++        || type_of(pos.piece_on(to)) != pt || !pos.legal(m) || pos.gives_check(m))
++        return false;
++    const Bitboard occupied = pos.pieces() ^ from;
++    const Bitboard attackers = pos.attackers_to(to, occupied) & occupied;
++    const Bitboard replies = attackers & pos.pieces(~us);
++    if (!replies || more_than_one(replies) || (attackers & pos.pieces(us)))
++        return false;
++    const Square replyFrom = lsb(replies);
++    const PieceType replyType = type_of(pos.piece_on(replyFrom));
++    return replyType != KING && !(replyType == PAWN && relative_rank(~us, to) == RANK_8)
++        && !(pos.blockers_for_king(~us) & replyFrom)
++        && relative_rank(~us, to) > relative_rank(~us, replyFrom);
++}
++
++Move MovePicker::next_move() {
+ 
+     constexpr int goodQuietThreshold = -14000;
+ top:
+@@ -304,9 +325,14 @@
+ 
+     case GOOD_CAPTURE :
+         if (select([&]() {
+-                if (pos.see_ge(*cur, -cur->value / 18))
+-                    return true;
+-                std::swap(*endBadCaptures++, *cur);
++                if (pos.see_ge(*cur, -cur->value / 18))
++                {
++                    if (!deferExchanges || !routine_exchange(*cur))
++                        return true;
++                    // Mark only after the native SEE test; reuse native capture buffer.
++                    cur->value = std::numeric_limits<int>::min();
++                }
++                std::swap(*endBadCaptures++, *cur);
+                 return false;
+             }))
+             return *(cur - 1);
+@@ -338,8 +364,16 @@
+         ++stage;
+         [[fallthrough]];
+ 
+-    case BAD_CAPTURE :
+-        if (select([]() { return true; }))
++    case DEFERRED_CAPTURE :
++        if (deferExchanges && select([&]() { return cur->value == std::numeric_limits<int>::min(); }))
++            return *(cur - 1);
++        cur = moves;
++        endCur = endBadCaptures;
++        ++stage;
++        [[fallthrough]];
++
++    case BAD_CAPTURE :
++        if (select([&]() { return !deferExchanges || cur->value != std::numeric_limits<int>::min(); }))
+             return *(cur - 1);
+ 
+         // Prepare the pointers to loop over quiets again
