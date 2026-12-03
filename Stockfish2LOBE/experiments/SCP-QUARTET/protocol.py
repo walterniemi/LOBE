@@ -51,8 +51,12 @@ def probe(engine, board, limit, count, token):
     if result.move not in board.legal_moves:
         raise RuntimeError("Illegal or absent native bestmove")
     best = result.move.uci()
-    if pair and (pair[0]["move"] != best or pair[0]["depth"] < 5):
+    if pair and (pair[0]["move"] != best or pair[0]["depth"] < 5
+                 or (latest and (latest["bound"] or latest["cp"] is None
+                     or abs(latest["cp"]-pair[0]["cp"]) > 5))):
         pair = None
+    if nodes <= 0:
+        raise RuntimeError("Missing native node accounting")
     return dict(best=best, pair=pair, latest=latest, nodes=nodes,
                 wall_seconds=time.perf_counter()-start)
 
