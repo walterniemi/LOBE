@@ -39,8 +39,10 @@ def play(white, black, engines, opening, game_id, limit, max_plies, trace, pgn, 
     game = chess.pgn.Game()
     game.headers.update(Event="RAE-QUARTET", Round=str(game_id), White=white, Black=black)
     node = game
+    last_capture = False
     for uci in opening:
         move = chess.Move.from_uci(uci)
+        last_capture = board.is_capture(move)
         board.push(move)
         node = node.add_variation(move)
     tokens = {name: object() for name in (white, black)}
@@ -60,7 +62,7 @@ def play(white, black, engines, opening, game_id, limit, max_plies, trace, pgn, 
         row = dict(game_id=game_id, pair=meta["pair"], arm=meta["arm"], engine=name,
                    color="white" if board.turn else "black", ply=board.ply()+1,
                    fen=board.fen(), uci=result.move.uci(), san=board.san(result.move),
-                   capture=board.is_capture(result.move), recapture=bool(board.move_stack and
+                   capture=board.is_capture(result.move), recapture=bool(last_capture and board.move_stack and
                        board.is_capture(result.move) and result.move.to_square == board.peek().to_square),
                    depth=info.get("depth"), seldepth=info.get("seldepth"), nodes=info.get("nodes"),
                    nps=info.get("nps"), engine_seconds=info.get("time"), wall_seconds=wall,
@@ -70,6 +72,7 @@ def play(white, black, engines, opening, game_id, limit, max_plies, trace, pgn, 
                    pv=[m.uci() for m in info.get("pv", [])])
         trace.write(json.dumps(row) + "\n")
         trace.flush()
+        last_capture = row["capture"]
         board.push(result.move)
         node = node.add_variation(result.move)
         node.comment = " ".join(f"{k}={row[k]}" for k in ("depth", "nodes", "nps", "score_cp_white", "mate_white"))
