@@ -32,6 +32,9 @@
 #include "memory.h"
 #include "misc.h"
 #include "position.h"
+#ifdef LOBE_SCR_REPLAY
+    #include "lobe_replay.h"
+#endif
 
 namespace Stockfish {
 
@@ -74,6 +77,9 @@ struct StatsEntry {
         *this            = val + clampedBonus - val * std::abs(clampedBonus) / D;
 
         assert(std::abs(T(*this)) <= D);
+#ifdef LOBE_SCR_REPLAY
+        if(Search::LobeReplay::active) Search::LobeReplay::history(D,val,T(*this),clampedBonus);
+#endif
     }
 };
 

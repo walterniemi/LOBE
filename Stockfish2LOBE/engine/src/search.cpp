@@ -49,6 +49,12 @@
 #include "types.h"
 #include "uci.h"
 #include "ucioption.h"
+#ifdef LOBE_SCR_REPLAY
+    #include <cstdlib>
+    #ifndef LOBE_SCR_R1
+        #error "Replay requires the R1 native path"
+    #endif
+#endif
 #ifdef LOBE_SCR_R1
     #include <cstdio>
     #if LOBE_SCR_R1 < 1 || LOBE_SCR_R1 > 4
@@ -215,6 +221,11 @@ void Search::Worker::start_searching() {
                 && !limits.mate && !limits.movetime && !limits.use_time_management()
                 && !limits.ponderMode && !limits.infinite && limits.searchmoves.empty()
                 && !tbConfig.rootInTB, limits.nodes, u64(rootPos.key()) ^ u64(LOBE_SCR_SEED));
+#ifdef LOBE_SCR_REPLAY
+    replayTarget.parse(std::getenv("LOBE_REPLAY_CASE"));
+    replayOriginal={}; replayExtra={}; replayAttempt=0;
+    scrR1.enabled = scrR1.enabled && replayTarget.enabled;
+#endif
 #endif
 #ifdef LOBE_SCR_OBSERVE
     decisionTrace.reset(is_mainthread() && int(options["Threads"]) == 1
@@ -306,6 +317,15 @@ void Search::Worker::start_searching() {
                 UCIEngine::move(Move(u16(e.move)),rootPos.is_chess960()).c_str(),e.support,e.iteration,e.order,
                 e.reduced,e.nominal,e.alpha,e.original,e.recovered,e.final,(unsigned long long)e.before,
                 (unsigned long long)e.after,(unsigned long long)e.visitEnd,int(e.completed),int(e.pv),int(e.visitComplete));
+    }
+#endif
+#ifdef LOBE_SCR_REPLAY
+    if (replayTarget.enabled) {
+        std::fprintf(stderr,"LOBE_REPLAY action=%d reached=%d matched=%d fired=%d nodes=%llu best=%s\n",
+            replayTarget.action,int(replayTarget.reached),int(replayTarget.matched),int(scrR1.spent),
+            (unsigned long long)u64(nodes),bestmove.c_str());
+        if(replayTarget.reached) LobeReplay::dump("original",replayOriginal);
+        if(scrR1.spent) LobeReplay::dump("extra",replayExtra);
     }
 #endif
     main_manager()->updates.onBestmove(bestmove, ponder);
@@ -447,6 +467,9 @@ bool Search::Worker::iterative_deepening() {
                     obsAttempt.iteration=rootDepth; obsAttempt.effective=adjustedDepth;
                     obsAttempt.alpha=alpha; obsAttempt.beta=beta; obsAttempt.before=u64(nodes);
                 }
+#endif
+#ifdef LOBE_SCR_REPLAY
+                ++replayAttempt;
 #endif
                 bestValue = search<Root>(rootPos, ss, alpha, beta, adjustedDepth, false);
 
@@ -803,6 +826,12 @@ template<NodeType nodeType>
 Value Search::Worker::search(
   Position& pos, Stack* ss, Value alpha, Value beta, Depth depth, const bool cutNode) {
 
+#ifdef LOBE_SCR_REPLAY
+    LobeReplay::Call replayCall(depth);
+    #define LOBE_REPLAY_RETURN(reason, expr) return replayCall.finish(LobeReplay::reason,(expr),depth)
+#else
+    #define LOBE_REPLAY_RETURN(reason, expr) return (expr)
+#endif
     constexpr bool PvNode   = nodeType != NonPV;
     constexpr bool rootNode = nodeType == Root;
     const bool     allNode  = !(PvNode || cutNode);
@@ -810,7 +839,7 @@ Value Search::Worker::search(
 
     // Dive into quiescence search when the depth reaches zero
     if (depth <= 0)
-        return qsearch<PvNode ? PV : NonPV>(pos, ss, alpha, beta);
+        LOBE_REPLAY_RETURN(Qsearch, qsearch<PvNode ? PV : NonPV>(pos, ss, alpha, beta));
 
     // Limit the depth if extensions made it too large
     depth = std::min(depth, MAX_PLY - 1);
@@ -820,7 +849,7 @@ Value Search::Worker::search(
     {
         alpha = value_draw(nodes);
         if (alpha >= beta)
-            return alpha;
+            LOBE_REPLAY_RETURN(Repetition, alpha);
     }
 
     assert(-VALUE_INFINITE <= alpha && alpha < beta && beta <= VALUE_INFINITE);
@@ -869,7 +898,7 @@ Value Search::Worker::search(
         // Step 2. Check for aborted search or immediate draw
         if (threads.stop.load(std::memory_order_relaxed) || pos.is_draw(ss->ply)
             || ss->ply >= MAX_PLY)
-            return (ss->ply >= MAX_PLY && !ss->inCheck) ? evaluate(pos) : value_draw(nodes);
+            LOBE_REPLAY_RETURN(StopDrawMax, (ss->ply >= MAX_PLY && !ss->inCheck) ? evaluate(pos) : value_draw(nodes));
 
         // Step 3. Mate distance pruning. Even if we mate at the next move our score
         // would be at best mate_in(ss->ply + 1), but if alpha is already bigger because
@@ -879,7 +908,7 @@ Value Search::Worker::search(
         alpha = std::max(mated_in(ss->ply), alpha);
         beta  = std::min(mate_in(ss->ply + 1), beta);
         if (alpha >= beta)
-            return alpha;
+            LOBE_REPLAY_RETURN(MateWindow, alpha);
     }
 
     assert(0 <= ss->ply && ss->ply < MAX_PLY);
@@ -904,6 +933,9 @@ Value Search::Worker::search(
     ss->ttPv     = excludedMove ? ss->ttPv : PvNode || (ttHit && ttData.is_pv);
     ttCapture    = ttData.move && pos.capture_stage(ttData.move);
 
+#ifdef LOBE_SCR_REPLAY
+    replayCall.tt(ttHit,ttData.depth,ttData.bound,ttData.value,ttData.move.raw(),ttData.eval);
+#endif
     // Step 5. Static evaluation of the position
     Value unadjustedStaticEval = VALUE_NONE;
 
@@ -951,6 +983,9 @@ Value Search::Worker::search(
     if (priorReduction >= 2 && depth >= 2 && ss->staticEval + (ss - 1)->staticEval > 166)
         depth--;
 
+#ifdef LOBE_SCR_REPLAY
+    replayCall.hindsight(depth);
+#endif
     // Step 6. At non-PV nodes we check for an early TT cutoff. Note that we
     //         always check the validity of the TT value because of access races.
     if (!PvNode && !excludedMove && ttData.depth > depth - (ttData.value <= beta)
@@ -962,12 +997,20 @@ Value Search::Worker::search(
         if (ttData.move && ttData.value >= beta)
         {
             // Bonus for a quiet ttMove that fails high
-            if (!ttCapture)
+            if (!ttCapture) {
+#ifdef LOBE_SCR_REPLAY
+                if(LobeReplay::active) ++LobeReplay::active->quietHooks;
+#endif
                 update_quiet_histories(pos, ss, *this, ttData.move, std::min(112 * depth, 695));
+            }
 
             // Extra penalty for early quiet moves of the previous ply
-            if (prevSq != SQ_NONE && (ss - 1)->moveCount < 5 && !priorCapture)
+            if (prevSq != SQ_NONE && (ss - 1)->moveCount < 5 && !priorCapture) {
+#ifdef LOBE_SCR_REPLAY
+                if(LobeReplay::active) ++LobeReplay::active->continuationHooks;
+#endif
                 update_continuation_histories(ss - 1, pos.piece_on(prevSq), prevSq, -2210);
+            }
         }
 
         // Partial workaround for the graph history interaction problem.
@@ -984,13 +1027,13 @@ Value Search::Worker::search(
 
                 // Check that the ttValue after the tt move would also trigger a cutoff
                 if (!is_valid(ttDataNext.value))
-                    return ttData.value;
+                    LOBE_REPLAY_RETURN(TT, ttData.value);
 
                 if ((ttData.value >= beta) == (-ttDataNext.value >= beta))
-                    return ttData.value;
+                    LOBE_REPLAY_RETURN(TT, ttData.value);
             }
             else
-                return ttData.value;
+                LOBE_REPLAY_RETURN(TT, ttData.value);
         }
     }  // No cutoff, but why? Compare the aspiration window to the inexact bound
     else if (!PvNode && !excludedMove && ttData.depth > depth - (ttData.value <= beta)
@@ -1040,7 +1083,7 @@ Value Search::Worker::search(
                                    std::min(MAX_PLY - 1, depth + 6), Move::none(), VALUE_NONE,
                                    tt.generation());
 
-                    return value;
+                    LOBE_REPLAY_RETURN(TB, value);
                 }
 
                 if (PvNode)
@@ -1071,7 +1114,7 @@ Value Search::Worker::search(
     // Step 8. Razoring
     // If eval is really low, skip search entirely and return the qsearch value
     if (!PvNode && eval < alpha - 482 * depth * depth)
-        return qsearch<NonPV>(pos, ss, alpha, beta);
+        LOBE_REPLAY_RETURN(Razor, qsearch<NonPV>(pos, ss, alpha, beta));
 
     // Step 9. Futility pruning: child node
     // The depth condition is important for mate finding. It should NOT be tuned.
@@ -1086,7 +1129,7 @@ Value Search::Worker::search(
                              + std::abs(correctionValue) / 198435;
 
         if (eval - futilityMargin >= beta)
-            return (661 * beta + 363 * eval) / 1024;
+            LOBE_REPLAY_RETURN(Futility, (661 * beta + 363 * eval) / 1024);
     }
 
     // Step 10. Null move search with verification search
@@ -1107,7 +1150,7 @@ Value Search::Worker::search(
         if (nullValue >= beta && !is_win(nullValue))
         {
             if (nmpMinPly || depth < 16)
-                return nullValue;
+                LOBE_REPLAY_RETURN(Null, nullValue);
 
             // Recursive verification is not allowed
             assert(!nmpMinPly);
@@ -1121,7 +1164,7 @@ Value Search::Worker::search(
             nmpMinPly = 0;
 
             if (v >= beta)
-                return nullValue;
+                LOBE_REPLAY_RETURN(Null, nullValue);
         }
     }
 
@@ -1172,7 +1215,7 @@ Value Search::Worker::search(
                                probCutDepth + 1, move, unadjustedStaticEval, tt.generation());
 
                 if (!is_decisive(value))
-                    return value - (probCutBeta - beta);
+                    LOBE_REPLAY_RETURN(ProbCut, value - (probCutBeta - beta));
             }
         }
     }
@@ -1183,7 +1226,7 @@ moves_loop:  // When in check, search starts here
     probCutBeta = beta + 428;
     if ((ttData.bound & BOUND_LOWER) && ttData.depth >= depth - 4 && ttData.value >= probCutBeta
         && !is_decisive(beta) && is_valid(ttData.value) && !is_decisive(ttData.value))
-        return probCutBeta;
+        LOBE_REPLAY_RETURN(ProbCut, probCutBeta);
 
     const PieceToHistory* contHist[] = {
       (ss - 1)->continuationHistory, (ss - 2)->continuationHistory, (ss - 3)->continuationHistory,
@@ -1368,7 +1411,7 @@ moves_loop:  // When in check, search starts here
                     update_correction_history(pos, ss, *this, bonus);
                 }
 
-                return value;
+                LOBE_REPLAY_RETURN(Singular, value);
             }
 
             // Negative extensions
@@ -1476,8 +1519,42 @@ moves_loop:  // When in check, search starts here
             }
 #endif
             ss->reduction = newDepth - d;
-            value         = -search<NonPV>(pos, ss + 1, -(alpha + 1), -alpha, d, true);
-            ss->reduction = 0;
+#ifdef LOBE_SCR_REPLAY
+            const bool replaySelected = rootNode && scrR1.enabled
+                && replayTarget.pre(replayAttempt,rootDepth,moveCount,d,newDepth,alpha,u64(nodes))
+                && UCIEngine::move(move,rootPos.is_chess960())==replayTarget.move;
+            auto replayStack=[&] {
+                std::array<int,44> a{};
+                for(int i=0;i<4;++i) {
+                    const auto& x=ss[i];
+                    const std::array<int,11> one{int(x.currentMove.raw()),int(x.excludedMove.raw()),
+                        x.staticEval,x.statScore,x.moveCount,int(x.inCheck),int(x.ttPv),
+                        int(x.ttHit),int(x.followPV),x.cutoffCnt,x.reduction};
+                    std::copy(one.begin(),one.end(),a.begin()+11*i);
+                }
+                return a;
+            };
+            if(replaySelected) {
+                auto prior=replayStack();
+                auto start=u64(nodes);
+                replayOriginal.stopBefore=main_manager()->callsCnt;
+                { LobeReplay::Scope scope(&replayOriginal);
+                  value=-search<NonPV>(pos,ss+1,-(alpha+1),-alpha,d,true); }
+                replayOriginal.stopAfter=main_manager()->callsCnt;
+                replayOriginal.nodes=u64(nodes)-start;
+                ss->reduction=0;
+                LobeReplay::stack_delta(replayOriginal,prior,replayStack());
+                replayTarget.post(value,u64(nodes),scrR1.support(move.raw()),
+                    !threads.stop.load(std::memory_order_relaxed) && !scrR1.overflow
+                    && is_valid(alpha) && is_valid(value) && !is_decisive(alpha) && !is_decisive(value)
+                    && limits.nodes>=50000 && u64(nodes)<limits.nodes
+                    && limits.nodes-u64(nodes)>=std::max(u64(5000),limits.nodes/10));
+            } else
+#endif
+            {
+                value=-search<NonPV>(pos,ss+1,-(alpha+1),-alpha,d,true);
+                ss->reduction=0;
+            }
 #ifdef LOBE_SCR_OBSERVE
             if constexpr (rootNode) if (decisionTrace.enabled) {
                 obsVisit.reducedValue=value; obsVisit.reducedNodes=u64(nodes)-obsReducedStart;
@@ -1511,16 +1588,41 @@ moves_loop:  // When in check, search starts here
             else if constexpr (rootNode) {
                 // Use the original global node cap and stop mechanism.
                 // No extra continuation-history bonus; Step 20 remains authoritative.
+#ifdef LOBE_SCR_REPLAY
+                if (replaySelected && replayTarget.matched && replayTarget.action!=0) {
+                    scrR1.spent=true; ++scrR1.eligible; ++scrR1.matched;
+                    auto& e=scrR1.event;
+                    e.move=move.raw(); e.support=scrR1.support(move.raw()); e.iteration=rootDepth;
+                    e.order=moveCount; e.reduced=d; e.nominal=newDepth; e.alpha=alpha;
+                    e.original=value; e.before=u64(nodes);
+#else
                 if (scrR1.admit<static_cast<LobeScr::Policy>(LOBE_SCR_R1)>(
                     move.raw(),rootDepth,moveCount,d,newDepth,alpha,value,u64(nodes),
                     !threads.stop.load(std::memory_order_relaxed)
                     && is_valid(alpha) && is_valid(value)
                     && !is_decisive(alpha) && !is_decisive(value))) {
+#endif
                     scrVisit=true;
+#ifdef LOBE_SCR_REPLAY
+                    const Depth recoveryDepth=replayTarget.action==1 ? d : std::min(d+1,newDepth);
+#else
                     const Depth recoveryDepth=std::min(d+1,newDepth);
+#endif
                     ss->reduction=newDepth-recoveryDepth;
+#ifdef LOBE_SCR_REPLAY
+                    auto prior=replayStack();
+                    auto start=u64(nodes);
+                    replayExtra.stopBefore=main_manager()->callsCnt;
+                    { LobeReplay::Scope scope(&replayExtra);
+                      value=-search<NonPV>(pos,ss+1,-(alpha+1),-alpha,recoveryDepth,true); }
+                    replayExtra.stopAfter=main_manager()->callsCnt;
+                    replayExtra.nodes=u64(nodes)-start;
+                    ss->reduction=0;
+                    LobeReplay::stack_delta(replayExtra,prior,replayStack());
+#else
                     value=-search<NonPV>(pos,ss+1,-(alpha+1),-alpha,recoveryDepth,true);
                     ss->reduction=0;
+#endif
                     scrR1.event.recovered=value;
                     scrR1.event.after=u64(nodes);
                     scrR1.event.completed=!threads.stop.load(std::memory_order_relaxed);
@@ -1594,7 +1696,7 @@ moves_loop:  // When in check, search starts here
         // and we return immediately without updating the best move,
         // principal variation or transposition table.
         if (threads.stop.load(std::memory_order_relaxed))
-            return VALUE_ZERO;
+            LOBE_REPLAY_RETURN(Aborted, VALUE_ZERO);
 
         if (rootNode)
         {
@@ -1801,7 +1903,8 @@ moves_loop:  // When in check, search starts here
 
     // The search is now complete
     assert(-VALUE_INFINITE < bestValue && bestValue < VALUE_INFINITE);
-    return bestValue;
+    LOBE_REPLAY_RETURN(Full, bestValue);
+#undef LOBE_REPLAY_RETURN
 }
 
 
@@ -1813,6 +1916,9 @@ moves_loop:  // When in check, search starts here
 // and https://www.chessprogramming.org/Quiescence_Search
 template<NodeType nodeType>
 Value Search::Worker::qsearch(Position& pos, Stack* ss, Value alpha, Value beta) {
+#ifdef LOBE_SCR_REPLAY
+    if(LobeReplay::active) ++LobeReplay::active->qcalls;
+#endif
 
     static_assert(nodeType != Root);
     constexpr bool PvNode = nodeType == PV;

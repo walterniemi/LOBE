@@ -132,13 +132,13 @@ def position_command(row):
         command += " moves " + " ".join(row["history"])
     return command, {board.uci(m) for m in board.legal_moves}
 
-def search(exe, command, budget, hash_mib, log, err, timeout):
+def search(exe, command, budget, hash_mib, log, err, timeout, env=None):
     """Fresh process for every budget; stdout drained asynchronously, stderr to disk."""
     deadline = time.monotonic()+timeout
     q = queue.Queue()
     with err.open("w",encoding="utf-8") as ef, log.open("w",encoding="utf-8") as lf:
         proc = subprocess.Popen([str(exe)], cwd=exe.parent, stdin=subprocess.PIPE,
-            stdout=subprocess.PIPE,stderr=ef,text=True,encoding="utf-8",errors="replace",bufsize=1)
+            stdout=subprocess.PIPE,stderr=ef,env=env,text=True,encoding="utf-8",errors="replace",bufsize=1)
         def read():
             try:
                 for line in proc.stdout:

@@ -32,6 +32,9 @@
 #include <cstring>
 
 #include "history.h"
+#ifdef LOBE_SCR_REPLAY
+    #include "lobe_replay.h"
+#endif
 #ifdef LOBE_SCR_R1
     #include "lobe_scr.h"
 #endif
@@ -406,6 +409,11 @@ class Worker {
     Depth     rootDepth;
 #ifdef LOBE_SCR_R1
     LobeScr::Controller scrR1;
+#ifdef LOBE_SCR_REPLAY
+    LobeReplay::Target replayTarget;
+    LobeReplay::Record replayOriginal, replayExtra;
+    int replayAttempt=0;
+#endif
 #endif
 #ifdef LOBE_SCR_OBSERVE
     LobeDecision::Trace<> decisionTrace;

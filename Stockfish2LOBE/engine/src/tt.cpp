@@ -30,6 +30,9 @@
 #include "misc.h"
 #include "syzygy/tbprobe.h"
 #include "thread.h"
+#ifdef LOBE_SCR_REPLAY
+    #include "lobe_replay.h"
+#endif
 
 namespace Stockfish {
 
@@ -149,13 +152,41 @@ TTWriter::TTWriter(TTEntry* tte) :
 // Wrapper around TTEntry::save()
 void TTWriter::write(
   Key k, Value v, bool pv, Bound b, Depth d, Move m, Value ev, u8 curr_generation) {
+#ifdef LOBE_SCR_REPLAY
+    if (Search::LobeReplay::active) {
+        auto snapshot=[&] {
+            const auto data=entry->read();
+            return std::array<int,6>{int(u16(entry->key16)),int(u8(entry->depth8)),
+                int(u8(entry->genBound8)),int(data.move.raw()),int(data.value),int(data.eval)};
+        };
+        auto before=snapshot();
+        entry->save(k,v,pv,b,d,m,ev,curr_generation);
+        auto after=snapshot();
+        Search::LobeReplay::tt_mutation(false,before!=after);
+        for(unsigned i=0;i<before.size();++i) {
+            Search::LobeReplay::active->mix(before[i]);
+            Search::LobeReplay::active->mix(after[i]);
+        }
+        return;
+    }
+#endif
     entry->save(k, v, pv, b, d, m, ev, curr_generation);
 }
 
 // Flag a TTEntry as useless (decrementing the stored depth by the given penalty)
 void TTWriter::penalize(int penalty) {
     // Guard against racy underflows, default to "unoccupied"
+#ifdef LOBE_SCR_REPLAY
+    const int before=int(entry->depth8);
+#endif
     entry->depth8 = std::max(int(entry->depth8) - penalty, 0);
+#ifdef LOBE_SCR_REPLAY
+    if (Search::LobeReplay::active) {
+        const int after=int(entry->depth8);
+        Search::LobeReplay::tt_mutation(true,before!=after);
+        Search::LobeReplay::active->mix(before); Search::LobeReplay::active->mix(after);
+    }
+#endif
 }
 
 
@@ -268,6 +299,9 @@ u8 TranspositionTable::generation() const { return generation8; }
 // TTEntry to be replaced later. The value of an entry is its depth minus 8 times
 // its relative age.
 std::tuple<bool, TTData, TTWriter> TranspositionTable::probe(const Key key) const {
+#ifdef LOBE_SCR_REPLAY
+    if(Search::LobeReplay::active) ++Search::LobeReplay::active->probes;
+#endif
 
     TTEntry* const tte   = first_entry(key);
     const u16      key16 = u16(key);  // Use the low 16 bits as key inside the cluster

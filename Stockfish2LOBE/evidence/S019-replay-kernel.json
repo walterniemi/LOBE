@@ -1,0 +1,16 @@
+{
+  "status": "standalone_passed",
+  "cases": 10000,
+  "source_blobs": {
+    "engine/src/lobe_replay.h": "8598d444d5c763a3994c289327bd9baa9e579364",
+    "experiments/S019-SCR/test_replay.cpp": "6c1efbb299149de448ad3b8ed0718a6e5d20a6ec"
+  },
+  "commands": [
+    "g++ -std=c++17 -O2 -Wall -Wextra -Werror -pedantic test_replay.cpp -o test && ./test",
+    "g++ -std=c++17 -O1 -g -fsanitize=undefined -fno-sanitize-recover=all test_replay.cpp -o test_ubsan && ./test_ubsan"
+  ],
+  "limitations": [
+    "Standalone target and provenance kernel only; native integration pending",
+    "No complete state fingerprint or proof of causal mechanism"
+  ]
+}
