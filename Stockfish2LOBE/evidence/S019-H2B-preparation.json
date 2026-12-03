@@ -1,0 +1,37 @@
+{
+  "source_commit": "a43b4ce9aa1bfefb6f248259203f36e4729f1987",
+  "archive_sha256": "6ac185f246e70d8bbb19c99f2581c826a5177a3c38964172f76fcc6f6a361185",
+  "files": 1480,
+  "archive_integrity": "passed",
+  "cases": 61,
+  "root_records": 732,
+  "direct_transactions": 610,
+  "scaled_plans_checked": 427,
+  "factorial_checks": 20000,
+  "seed": 19059,
+  "tested_blob": "10bf6b0104372105c2519e463770aa1e01b69c03",
+  "masks": [
+    3,
+    5,
+    6,
+    9,
+    10,
+    12
+  ],
+  "strength_masks": [
+    4,
+    6
+  ],
+  "strength_percent": [
+    25,
+    50,
+    75,
+    150,
+    200
+  ],
+  "limitations": [
+    "Offline archive, plan and attribution tests only; native runner not executed",
+    "Retrospective fixed schedule, not a predictive policy",
+    "No strength or throughput claim"
+  ]
+}
