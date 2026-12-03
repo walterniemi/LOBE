@@ -151,7 +151,7 @@ diff --git a/Stockfish2LOBE/engine/src/search.cpp b/Stockfish2LOBE/engine/src/se
 +            && type_of(pos.piece_on(move.to_sq())) == type_of(movedPiece))
 +        {
 +            const auto& rm = *std::find(rootMoves.begin(), rootMoves.end(), move);
-+            scpCandidate = scpStableLeader && rm.scpRound == rootDepth - 1 && rm.scpCount == 3
++            scpCandidate = scpStableLeader && scpLeader && !pos.capture(scpLeader) && rm.scpRound == rootDepth - 1 && rm.scpCount == 3
 +              && std::abs(rm.scpScores[2] - scpLeaderScore) <= 10
 +              && std::max({rm.scpScores[0], rm.scpScores[1], rm.scpScores[2]})
 +                 - std::min({rm.scpScores[0], rm.scpScores[1], rm.scpScores[2]}) <= 15;
