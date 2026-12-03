@@ -188,6 +188,18 @@ class AccumulatorStack {
                                          usize                     white_begin,
                                          usize                     black_begin) noexcept;
 
+#ifdef LOBE_FLA_T
+    template<bool Both>
+    bool fla_attempt(Color p, Square whiteOrSingleKsq, Square blackKsq,
+                     const FeatureTransformer& ft, usize begin, usize end, unsigned kind);
+#ifdef LOBE_FLA_VERIFY
+    struct FlaTileAudit {
+        // Kinds: 0 single, 1 catch-up, 2 shared. Length index n-2.
+        unsigned long long attempted[3][2]{}, fused[3][2]{};
+        ~FlaTileAudit();
+    } flaTileAudit;
+#endif
+#endif
     std::array<AccumulatorState, MaxSize> accumulators;
 #ifdef LOBE_FLA_PROFILE
     struct FlaProfile {

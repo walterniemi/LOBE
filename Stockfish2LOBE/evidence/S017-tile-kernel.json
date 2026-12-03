@@ -1,0 +1,22 @@
+{
+  "experiment_id": "S017",
+  "increment": 2,
+  "gate": "standalone tile-major schedule",
+  "status": "passed",
+  "source_blobs": {
+    "engine/src/nnue/lobe_fla_tile.h": "70343220e90133dea32404267d3e013762677b7f",
+    "experiments/S017-FLA/test_tile.cpp": "b8dde9e24ffdb2822ea8770c6c16c3e8e49218eb"
+  },
+  "compiler": "g++ Debian 14.2.0-19",
+  "seed": 17027,
+  "random_cases": 20000,
+  "commands": [
+    "g++ -std=c++17 -O2 -Wall -Wextra -Werror -pedantic test_tile.cpp -o test_tile && ./test_tile",
+    "g++ -std=c++17 -O1 -g -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all test_tile.cpp -o test_tile_ubsan && ./test_tile_ubsan"
+  ],
+  "stdout": "FLA-T: 20000 modular checkpoint and schedule cases passed",
+  "limitations": [
+    "Synthetic unsigned 16/32-bit modular arithmetic and scheduling; not native SIMD or integration parity",
+    "Native build and runner pending; no speed claim"
+  ]
+}

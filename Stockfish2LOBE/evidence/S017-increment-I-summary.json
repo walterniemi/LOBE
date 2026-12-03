@@ -1,0 +1,58 @@
+{
+  "experiment_id": "S017",
+  "increment": 1,
+  "source_commit": "fa603934dbb108ab79df98dd7e9e63ea60edb5c8",
+  "archive_sha256": "6b8f49480521a22bf340cd68ac00adfc98f660880ac1c25fd0c26aeb6c6707a2",
+  "file_count": 13,
+  "archive_integrity": "passed",
+  "manifest_status": "completed",
+  "chain_counts": {
+    "D13": {
+      "single": {
+        "2": 62320,
+        "3": 19040
+      },
+      "catchup": {
+        "2": 4357,
+        "3": 1387
+      },
+      "shared_perspectives": {
+        "2": 124498,
+        "3": 39568
+      },
+      "backward": {
+        "2": 10013,
+        "3": 6417
+      }
+    },
+    "N100K": {
+      "single": {
+        "2": 116570,
+        "3": 35720
+      },
+      "catchup": {
+        "2": 8221,
+        "3": 2573
+      },
+      "shared_perspectives": {
+        "2": 277534,
+        "3": 89084
+      },
+      "backward": {
+        "2": 18040,
+        "3": 11018
+      }
+    }
+  },
+  "native_forward": 6705851,
+  "shadow_forward": 7563392,
+  "native_hybrid": 97909,
+  "shadow_hybrid": 73572,
+  "native_refresh": 788212,
+  "shadow_refresh": 812549,
+  "decision": "Implement checkpoint-preserving tile fusion first; defer endpoint omission",
+  "limitations": [
+    "User supplied native logs; no executable or NNUE in archive",
+    "Logical memory-access estimates are not measured physical traffic"
+  ]
+}

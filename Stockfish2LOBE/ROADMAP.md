@@ -21,3 +21,5 @@ S016 Increment II: LIVE/FAST and exact VERIFY paths prepared; native compilation
 S016 Increment II archived at 5d1f9e81436012399c8b08b9fa299bb2d5a57967: native arithmetic parity and vector savings reported, throughput screen negative. Increment III tests persistent bypass E0/E4/E8 and exact-match MEMO before considering FLA. No promotion unless independently repeatable throughput gain.
 
 S016 Increment III frozen at 87e00a855688a6cdd4ba08bfc277c00f47a29137: all four economic candidates passed reported parity but median throughput below OFF in both workloads. RFC archived, no promotion. S017 Increment I opt-in observer and standalone signed-delta/checkpoint model prepared; native profiling pending. Do not combine RFC with FLA.
+
+S017 Increment I native observation complete on supplied workloads; endpoint-only shadow penalizes future traversal and hybrid updates. Increment II T2S/T2A/T23 tile-major variants preserve all intermediate checkpoints. Standalone schedule tests passed; full native compilation, coordinate parity and timings pending. RFC stays disabled.
