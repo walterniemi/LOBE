@@ -49,6 +49,9 @@
 #include "types.h"
 #include "uci.h"
 #include "ucioption.h"
+#if defined(LOBE_SCR_H4A) && !defined(LOBE_SCR_H1)
+    #error "H4A requires the H1 transaction and scoped provenance controls"
+#endif
 #if defined(LOBE_SCR_H1) && !defined(LOBE_SCR_H)
     #error "H1 requires the H diagnostic controls"
 #endif
@@ -235,6 +238,10 @@ void Search::Worker::start_searching() {
 #ifdef LOBE_SCR_H1
     reinforcementPlan={};
     if(replayTarget.action==6) reinforcementPlan.parse(std::getenv("LOBE_H1_PLAN"));
+#ifdef LOBE_SCR_H4A
+    liveHistory={};
+    if(replayTarget.action==7) liveHistory.config.parse(std::getenv("LOBE_H4A_CONFIG"));
+#endif
 #endif
 #endif
     scrR1.enabled = scrR1.enabled && replayTarget.enabled;
@@ -343,6 +350,9 @@ void Search::Worker::start_searching() {
         if(scrR1.spent) LobeHistoryAblation::dump(historyJournal);
 #ifdef LOBE_SCR_H1
         if(replayTarget.action==6) reinforcementPlan.dump();
+#ifdef LOBE_SCR_H4A
+        if(replayTarget.action==7) { liveHistory.dump(reinforcementPlan); reinforcementPlan.dump(); }
+#endif
 #endif
 #endif
     }
@@ -1565,6 +1575,9 @@ moves_loop:  // When in check, search starts here
                 auto prior=replayStack();
                 auto start=u64(nodes);
                 replayOriginal.stopBefore=main_manager()->callsCnt;
+#ifdef LOBE_SCR_H4A
+                if(replayTarget.action==7) liveHistory.originalKey=u64(pos.key());
+#endif
                 { LobeReplay::Scope scope(&replayOriginal);
                   value=-search<NonPV>(pos,ss+1,-(alpha+1),-alpha,d,true); }
                 replayOriginal.stopAfter=main_manager()->callsCnt;
@@ -1617,8 +1630,58 @@ moves_loop:  // When in check, search starts here
                 // No extra continuation-history bonus; Step 20 remains authoritative.
 #ifdef LOBE_SCR_REPLAY
 #ifdef LOBE_SCR_H1
-                if (replaySelected && replayTarget.matched && replayTarget.action==6) {
+                if (replaySelected && replayTarget.matched && (replayTarget.action==6
+#ifdef LOBE_SCR_H4A
+                    || replayTarget.action==7
+#endif
+                )) {
                     auto& plan=reinforcementPlan;
+#ifdef LOBE_SCR_H4A
+                    if(replayTarget.action==7) {
+                        // The original top-level TT return is the certificate.
+                        // No extra probe, board move, evaluation or search.
+                        auto& live=liveHistory;
+                        if(live.certify(replayOriginal,u64(pos.key()),d,-alpha,value)) {
+                            const Move cached(u16(replayOriginal.ttMove));
+                            bool contextOk=ss->ply==0 && (ss+1)->ply==1
+                                && !((ss+1)->excludedMove) && ss->currentMove==move
+                                && pos.rule50_count()<96
+                                && (!cached || (cached.is_ok() && pos.pseudo_legal(cached) && pos.legal(cached)));
+                            for(int i=1;i<=6;++i)contextOk=contextOk && !(ss-i)->currentMove.is_ok();
+                            const bool quiet=contextOk && cached && !pos.capture_stage(cached);
+                            contextOk=contextOk && int(quiet)==live.quiet;
+                            LobeLiveHistory::Coordinates coords;
+                            if(contextOk && quiet) {
+                                coords.color=int(pos.side_to_move()); coords.ply=(ss+1)->ply;
+                                coords.move=int(cached.raw()); coords.piece=int(pos.moved_piece(cached));
+                                coords.square=int(cached.to_sq());
+                                // Resolve actual root continuation table identity.
+                                // Diagnostic scan only; replace with captured ID in a future lean build.
+                                int context=-1,matches=0;
+                                for(int ic=0;ic<2;++ic)for(int cap=0;cap<2;++cap)
+                                    for(int pc=0;pc<PIECE_NB;++pc)for(int sq=0;sq<SQUARE_NB;++sq)
+                                        if(&continuationHistory[ic][cap][pc][sq]==ss->continuationHistory) {
+                                            context=((ic*2+cap)*PIECE_NB+pc)*SQUARE_NB+sq;
+                                            ++matches;
+                                        }
+                                coords.continuation=context;
+                                coords.pawn=int(sharedHistory.lobe_pawn_index(pos));
+                                contextOk=matches==1 && coords.piece>0 && coords.piece<PIECE_NB
+                                    && coords.piece!=8 && coords.pawn>=0 && coords.pawn<8192;
+                                if(contextOk) {
+                                    coords.main=int(mainHistory[coords.color][coords.move]);
+                                    coords.low=int(lowPlyHistory[coords.ply][coords.move]);
+                                    coords.cont=int((*ss->continuationHistory)[coords.piece][coords.square]);
+                                    coords.pawnh=int(sharedHistory.pawn_entry(pos)[coords.piece][coords.square]);
+                                }
+                            }
+                            if(!contextOk)live.status=LobeLiveHistory::BadContext;
+                            else if(!LobeLiveHistory::build_plan(plan,live.config,live.depth,quiet,coords))
+                                live.status=LobeLiveHistory::BadPlan;
+                        }
+                        if(live.status!=LobeLiveHistory::Ready){plan={};plan.mask=live.config.mask;}
+                    }
+#endif
                     plan.stopBefore=main_manager()->callsCnt;
                     plan.nodesBefore=u64(nodes);
                     plan.score=value;
@@ -1648,6 +1711,14 @@ moves_loop:  // When in check, search starts here
                         default:return 100000;
                         }
                     };
+#ifdef LOBE_SCR_H4A
+                    if(replayTarget.action==7) {
+                        if(liveHistory.status==LobeLiveHistory::Ready &&
+                           !plan.execute([&](const auto& o){return access(o,false);},
+                                         [&](const auto& o){return access(o,true);}))
+                            liveHistory.status=LobeLiveHistory::FailedPreflight;
+                    } else
+#endif
                     plan.execute([&](const auto& o){return access(o,false);},
                                  [&](const auto& o){return access(o,true);});
                     plan.nodesAfter=u64(nodes);
@@ -1658,6 +1729,9 @@ moves_loop:  // When in check, search starts here
                 if (replaySelected && replayTarget.matched && replayTarget.action!=0
 #ifdef LOBE_SCR_H1
                     && replayTarget.action!=6
+#endif
+#ifdef LOBE_SCR_H4A
+                    && replayTarget.action!=7
 #endif
                 ) {
                     scrR1.spent=true; ++scrR1.eligible; ++scrR1.matched;

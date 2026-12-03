@@ -38,6 +38,9 @@
     #include "lobe_history_ablation.h"
 #ifdef LOBE_SCR_H1
     #include "lobe_history_reinforcement.h"
+#ifdef LOBE_SCR_H4A
+    #include "lobe_live_history.h"
+#endif
 #endif
 #endif
 #endif
@@ -422,6 +425,9 @@ class Worker {
     LobeHistoryAblation::Journal historyJournal;
 #ifdef LOBE_SCR_H1
     LobeHistoryReinforcement::Plan reinforcementPlan;
+#ifdef LOBE_SCR_H4A
+    LobeLiveHistory::Live liveHistory;
+#endif
 #endif
 #endif
     int replayAttempt=0;

@@ -35,3 +35,5 @@ S019-III replay observed 61 zero-descendant R0 TT-cutoff cases, nine changed fin
 S019-H native archive completed: 61 cases, all nine final-choice changes eliminated by history suppression and preserved by cadence restoration; combined HB reproduced P0. H1 frozen direct native updates and conditional H2 mask tests prepared. H1 exact equivalence remains a hypothesis; no production policy or strength promotion.
 
 S019-H1/H2 native archive verified (732 root requests, 61/61 ALL-B and ZERO-P0 equivalence, 610 direct transactions); no production promotion. H2B completes six pair masks and reports exact factorial contrasts. Optional H3 freezes C and L+C dose sweep. Native kernel unchanged at a43b4ce. H4 live plan derivation and independent holdout remain future work.
+
+S019-H2B/H3 native archive completed; nonmonotonic strength response and continuation/low-ply mechanisms, one outstanding black-overlap f7f5 grade. H4-A1 cached certificate and live derivation implemented, no external mutation plan, 48 cached targets and 13 explicit non-TT abstentions. A2 fresh-TT pathway and independent admission/policy deferred. No promotion or native-equivalence claim.

@@ -1,0 +1,34 @@
+{
+  "experiment": "S019-H4A1",
+  "status": "offline_passed",
+  "source_parent": "fd70265419a574035a090c08981e665a1971afa6",
+  "seed": 19069,
+  "masked_plans": 160000,
+  "empty_plans": 160000,
+  "certificate_rejections": 17,
+  "builds": [
+    "g++ -std=c++17 -O2 -Wall -Wextra -Werror -pedantic",
+    "g++ -std=c++17 -O1 -g -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all"
+  ],
+  "stdout": "H4A: 160000 masked plans, 160000 empty plans and certificate rejection tests passed",
+  "source_blobs": {
+    "engine/src/lobe_live_history.h": "58be3a93691c194d97b1a092c54a2c813fabc615",
+    "experiments/S019-SCR/test_live_history.cpp": "432fd580bb6a1b63d6de6c2a1c7f686232a827fa",
+    "experiments/S019-SCR/build_live_schedule.py": "8fec12721f9065fad5dcc914476f969746503252",
+    "experiments/S019-SCR/audit_live.py": "29eea901566b333f7aa409f16b19a4df1608f1fd"
+  },
+  "frozen_cases": 61,
+  "cached_cases": 48,
+  "active": 40,
+  "empty": 8,
+  "expected_abstention": 13,
+  "original_history_ops_verified": 160,
+  "previous_strength_rows": 854,
+  "synthetic_telemetry_checks": 183,
+  "limitations": [
+    "Standalone synthetic entry model only, not native integration",
+    "Telemetry checks wrap archived controls with synthetic H4A fields, not live results",
+    "Full Python runner and native compilation not executed",
+    "A2 and unscheduled policy deferred"
+  ]
+}
