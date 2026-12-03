@@ -1,3 +1,632 @@
+CFA-I-001 — Computational Regression Autopsy
+Revision II: Primary archive recovery
+The additional GitHub files resolve several of the most important evidence gaps in our original investigation. Both original H4B5 archives are now accessible, including the native intervention journal and the previously missing D30 referee principal variations.
+
+We can now verify the intervention, the observation-only controls, the final regression and the concrete chess-level differences using primary evidence rather than relying on the Director's historical summary.
+Primary results archiveAuthenticated
+522 archived members
+Referee regression−54 cp
+Original successor grades recovered
+Native history mutation3579 → 4009
+Original transaction journal recovered
+Referee archiveRecovered
+19 of 19 completed tasks
+
+
+Remaining scientific question: Which subsequent consumption of the modified continuation-history entry first altered the native search trajectory?
+
+1. Evidence recovery and authentication
+All four newly supplied reference files were located in research/engine/evidence/CFA.
+Artifact	Size	Recovery
+S019-SCR-h4b5-results.zip	3,481,630 bytes	Recovered
+S019-h4b5-referee-20261203-100210-referee-results.zip	90,885 bytes	Recovered
+H4B-corpus-manifest.json	7,601 bytes	Located
+H4B5-report.json	97,382 bytes	Located
+
+1.1 Cryptographic verification
+VERIFIED — The original H4B5 results archive exactly matches the Director's recorded SHA-256.
+
+Computed directly from the recovered ZIP bytes:
+a1fb451a2699a98fd045cee7a85eb8c57315beafd7f8b46434d221636d9ba9d5
+
+
+The archived frozen corpus manifest also matches the expected digest:
+e961b15a9f5eaec557b8609a37999df6fa28349f68df4a56e8e2d11be4d33575
+
+
+The referee archive's blinded task queue matches the recorded queue identity:
+9ae36f105de8a448376516349aa7bc99786cbb40c74db1b7c6418cc3692b6676
+
+
+The newly computed SHA-256 of the referee ZIP itself is:
+a1982466650254bc349a12b62fc325b389a1c52200938cd1adb1082c81b3b506
+
+
+This last digest should be added to the Director's evidence register. No previously established referee ZIP digest was available against which to compare it.
+Provenance relationship	Result
+Original results ZIP ↔ Director's record	Match
+Archived corpus manifest ↔ frozen digest	Match
+Referee queue ↔ recorded queue digest	Match
+Referee protocol ↔ results ZIP digest	Match
+Referee executable identity ↔ Director's record	Match in metadata
+Calibration raw successor logs ↔ recorded per-task hashes	All three match
+
+This substantially strengthens the chain of custody. The executable and NNUE identities remain documented metadata rather than independently hashed executable bytes.
+1.2 A minor provenance discrepancy resolved
+The standalone H4B-corpus-manifest.json uploaded to GitHub is 7,601 bytes, whereas the corresponding archived manifest is 7,739 bytes.
+
+Their raw SHA-256 values differ. However, after normalizing CRLF and LF line endings, their contents are identical.
+
+VERIFIED — Line-ending normalization, not a substantive manifest change.
+
+The archived manifest remains the authoritative byte-level witness.
+
+The GitHub evaluator report also exactly matches the previously recovered Library copy, with SHA-256:
+076e0eac8ca0d2dd1c324afcbc7e001c9d73b609c0b0c6307cb5f24f79b5efc7
+
+
+
+2. Native intervention — full authentication
+The original C100 stderr journal is now available.
+LOBE_H1 mask=4 count=4 parsed=1 attempted=1
+validated=1 applied=1 changed=1
+stop_before=96 stop_after=96
+nodes_before=7268 nodes_after=7268 score=-1649
+
+LOBE_H1_MUT seq=2 table=3 context=85
+a=11 b=58 before=3579 bonus=488 after=4009
+
+
+VERIFIED — Exactly one intended history mutation was recorded.
+
+The four-entry reconstruction plan was:
+Table	Before	Requested bonus	Planned after	Applied
+Main history	213	695	888	No
+Low-ply history	3,123	483	3,397	No
+Continuation history	3,579	488	4,009	Yes
+Pawn history	7,908	749	7,934	No
+
+Only the continuation-history entry was modified by the selected intervention.
+2.1 New finding: exact cached reply
+The raw certificate records:
+tt_move=3194
+tt_depth=10
+tt_bound=2
+tt_value=1649
+tt_eval=2193
+successor_hit=1
+successor_value=-1649
+successor_valid=1
+restored=1
+moves=1
+probes=2
+
+
+The encoded move is:
+\[
+3194=49\times64+58
+\]
+
+Square 49 is b7, and square 58 is c8.
+
+The certified reply was therefore b7c8 — Black's bishop retreat from b7 to c8.
+Authenticated memory relationship
+White candidate31. f3
+
+Certified Black reply31... Bc8
+
+
+
+Continuation-history association+430 history units
+
+This identification will become particularly important when we examine the independent referee's preferred continuation.
+2.2 Exact position keys
+The native journal supplies the previously missing keys:
+Position	Native position key
+Child following f2f3	15969731413078834860
+Successor following b7c8	8894655960337395817
+Original scoped mutation digest	8434822133768547146
+
+These 64-bit values were preserved from the raw textual journal rather than rounded through floating-point JSON representations.
+
+3. Native behavior before intervention
+The original scoped provenance records for OBS and C100 agree exactly.
+Original child property	OBS	C100
+Requested depth	10	10
+Post-hindsight depth	10	10
+Effective recorded depth	10	10
+Native return reason	13	13
+Child return	+1649	+1649
+Captured nodes	17	17
+Main search calls	13	13
+Qsearch calls	9	9
+TT probes	19	19
+TT writes	18	18
+Changed TT writes	18	18
+History operations	21	21
+Changed history operations	21	21
+Correction-history changes	0	0
+Stop counter before	9	9
+Stop counter after	96	96
+
+The pinned source identifies return reason 13 as Full, rather than an immediate TT return.
+
+Source: lobe_replay.h, native return classification.
+
+This matters because the original reduced child search had already performed native TT and history mutations before our intervention.
+
+The C100 transaction was applied to that resulting native computational state.
+
+VERIFIED — The original child provenance matches between OBS and C100.
+
+The certificate then reconstructed a fresh TT-supported history plan without another recursive search. The two diagnostic probes and one reversible move were shared by OBS and C100.
+
+The immediate difference between these two arms is the single selected continuation-history write.
+3.1 Units and score perspective
+The archived numerical values have three distinct interpretations:
+Quantity	Value	Units
+Root reduced fail-low	−1649	Internal search value
+Child return	+1649	Internal search value, opposite perspective
+Requested history bonus	+488	Native history units
+Actual history increase	+430	Native history units
+Qualified decision regression	−54	Referee UCI centipawns
+
+None of the history quantities should be interpreted as centipawns.
+
+4. OFF / DISCOVERY / OBS / C100 alignment
+I independently normalized the archived scored UCI lines by removing elapsed time and NPS while retaining scores, depths, node counts, hash occupancy, tablebase hits, PVs and final moves.
+OFF versus whole-root DISCOVERY
+Exact normalized parity
+
+OFF versus event-matched OBS
+Exact normalized parity
+
+OBS versus C100 original child provenance
+Exact recorded parity
+
+OFF versus C100 through D14
+14 identical scored reports
+
+
+VERIFIED — Observation-only controls preserve native reported behavior in this case.
+4.1 Complete recovered root trajectory
+Depth	OFF / OBS move	OFF / OBS cp	OFF / OBS nodes	C100 move	C100 cp	C100 nodes
+1	b3e6	−352	36	b3e6	−352	36
+2	e1e6	−495	157	e1e6	−495	157
+3	e1e6	−495	190	e1e6	−495	190
+4	e1b1	−507	259	e1b1	−507	259
+5	c2c3	−411	534	c2c3	−411	534
+6	e1e2	−520	697	e1e2	−520	697
+7	a3a4	−390	1,021	a3a4	−390	1,021
+8	a3a4	−538	1,991	a3a4	−538	1,991
+9	c2c4	−550	2,951	c2c4	−550	2,951
+10	c2c4	−533	3,447	c2c4	−533	3,447
+11	c2c4	−551	4,735	c2c4	−551	4,735
+12	c2c4	−515	7,914	c2c4	−515	7,914
+13	a3a4	−511	28,085	a3a4	−511	28,085
+14	a3a4	−563	39,718	a3a4	−563	39,718
+15	a3a4	−563	81,599	e1e6	−591	100,100
+16	a3a4	−563	100,120	—	—	—
+
+No mate scores or explicit upperbound/lowerbound qualifiers appear in these scored reports.
+
+The D16 OFF report must not automatically be interpreted as evidence that a full uninterrupted depth-16 iteration completed.
+Reported search evaluation trajectory
+
+OFF / OBSC100
+
+-640 cp-560 cp-480 cp-400 cp-320 cp12345678910111213141516
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Intervention occurs during iteration 12. Both scored trajectories remain identical through D14.
+4.2 Where the computational cost becomes visible
+Nodes between reported D14 and D15 checkpoints
+OFF
+
+41,881
+
+
+
+
+C100
+
+60,382
+
+
+
+
+
+Additional interval nodes18,501
+
+Relative interval increase44.18%
+
+
+Differences between reported checkpoints, not independently measured candidate-specific allocations.
+The native OFF arm reached its D15 report with 18,401 nominal nodes remaining. C100 reached its D15 report after exceeding the nominal cap by 100 nodes.
+
+SUPPORTED — A late-budget computational displacement is visible at the root-reporting level.
+
+We cannot yet identify the candidate, descendant or search branch responsible for those additional 18,501 interval nodes.
+
+5. Recovered candidate lifecycle
+The whole-root DISCOVERY archive contains 20 observed eligible reduced fail-low visits, of which six are C100-actionable.
+
+This is not a complete record of all root visits.
+5.1 Iteration 12 following the intervention point
+The following are recovered native DISCOVERY observations.
+Event	Candidate	Rank	Internal return	Child nodes	Actionable
+1	f2f3	8	−1649	17	Yes
+2	g2g4	10	−1772	14	No
+3	h2h4	11	−1675	114	Yes
+4	b3a2	12	−1657	55	Yes
+5	b3a4	13	−1649	0	No
+6	b3c4	14	−1771	9	No
+7	b3d5	15	−1670	1	No
+8	e1d1	19	−1838	5	No
+9	e1f1	20	−1767	0	No
+10	e1e2	21	−1649	53	Yes
+11	e1e3	22	−1737	11	No
+12	e1e4	23	−1900	15	No
+13	e1e5	24	−1893	15	No
+14	g2g3	25	−1673	141	Yes
+15	h2h3	26	−1665	125	Yes
+
+All these observations have nominal child depth 11, reduced depth 10 and alpha −1649 internal units.
+
+The selected f2f3 event was the first actionable opportunity. Its selection is consistent with the frozen GAP rule.
+5.2 Subsequent native iteration 13
+Event	Candidate	Rank	Internal return	Child nodes
+16	f2f3	22	−1753	3
+17	e1e4	23	−1684	16
+18	e1e5	24	−1736	15
+19	f2f4	25	−1734	3
+20	g2g4	26	−1774	17
+
+Nominal child depth is 12, reduced depth 11, and alpha −1636.
+
+None of these five events received an actionable certificate.
+5.3 Important observation: f3 loses native ordering priority
+Native f2f3 candidate progression
+Iteration 12Rank 8
+17 captured nodes
+
+Zero-margin rejection
+
+
+Iteration 13Rank 22
+3 captured nodes
+
+117-unit rejection margin
+
+
+
+
+This is a newly recovered native candidate lifecycle.
+
+However, there is no corresponding whole-root C100 DISCOVERY stream. Consequently, we cannot establish whether C100 preserved or changed this later f2f3 ordering and node expenditure.
+
+The archive also does not expose complete lifecycle accounting for a3a4 and e1e6.
+
+UNRESOLVED — Post-intervention candidate-specific trajectory alignment.
+
+6. Independent referee evidence — now recovered
+This is the most consequential improvement to the original autopsy.
+
+The blinded task mapping establishes the exact relationship between the two final root decisions and their archived successor evaluations.
+Root move	Blinded task ID prefix
+a3a4	b0a641f46e2e36c2…
+e1e6	16f88b5a3b88b241…
+g2g3 — RANDOM comparison	2392dc0be6c7bace…
+
+All three corresponding raw UCI log hashes match their grade records.
+
+The raw commands contain the original 60-ply position history followed by the selected successor move. The referee was not supplied only the isolated calibration FEN.
+6.1 Exact raw referee grades
+The raw successor searches report Black's perspective. Negating those scores gives White's original-mover evaluation.
+Depth	a4: Black perspective	Rxe6: Black perspective	a4: White perspective	Rxe6: White perspective	Action gap
+26	+650	+719	−650	−719	−69
+28	+662	+720	−662	−720	−58
+30	+678	+732	−678	−732	−54
+
+All six relevant checkpoints are exact, unbounded, non-mate centipawn reports.
+Independent successor evaluation
+
+31. a431. Rxe6
+
+-750 cp-720 cp-690 cp-660 cp-630 cp262830
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+D26 gap−69
+
+D28 gap−58
+
+D30 gap−54
+
+
+White's perspective, independently recovered from original successor logs.
+VERIFIED — Material regression passes the original qualification protocol.
+
+The 15 cp range exactly meets the frozen convergence tolerance. The D30 regression exceeds the 25 cp material threshold but remains below the 75 cp major threshold.
+6.2 Actual historical referee expenditure
+Successor	D26 nodes	D28 nodes	D30 nodes
+a3a4	5,151,563	14,575,256	35,685,210
+e1e6	8,628,578	27,162,935	30,552,019
+g2g3	19,357,105	31,107,341	51,242,116
+
+The complete historical referee archive records 296,551,149 nodes across 19 completed tasks.
+
+These searches have already been performed. No additional referee expenditure was incurred by this investigation.
+
+7. The chess-level explanation
+7.1 Referee-critical continuation recovered
+For the native decision 31. a4, the independent referee consistently prefers:
+\[
+\boxed{31\ldots Bc8}
+\]
+
+at all three required depth checkpoints.
+
+For the intervention decision 31. Rxe6, the referee consistently prefers:
+\[
+\boxed{31\ldots Rxe6}
+\]
+
+The continuations reveal materially different defensive resources for White.
+Original D30 referee PV explorer
+
+Native a4 · −678 cpC100 Rxe6 · −732 cp
+
+
+
+Initial position
+
+
+
+
+Ply 0 of 31 · Original archived referee continuation31. a3a4b7c832. a4b5a6b533. h2h4g8g734. c2c4b5b435. c4c5e8e736. c5c6e7c737. b3a4c7a738. a4b3b2c339. e1d1g7f740. d1d8a7c741. b3a4f7e742. d8d1e6e543. d1d5c8e644. d5b5c7c845. b5b7e7f646. b7h7
+
+7.2 Why 31. a4 retains greater defensive resources
+Native D30 continuation
+31. a4 Bc8
+32. axb5 axb5
+33. h4 Kg7
+34. c4 b4
+35. c5 Re7
+36. c6
+    
+    −678 cp
+    White retains the rook and generates an advanced passed c-pawn.
+
+
+C100 D30 continuation
+31. Rxe6 Rxe6
+32. Bxe6+ Kg7
+33. c4 Bxa3
+34. cxb5 axb5
+35. g4 Kf6
+    
+    −732 cp
+    White loses the a-pawn after rook liquidation and faces Black's active king and bishop pair.
+
+
+
+The material balance immediately after the rook exchange remains unfavorable to White because Black retains the extra bishop.
+
+The native move creates a different defensive structure: queenside pawn exchanges, an advanced c-pawn and opportunities for rook activity.
+
+The D30 native PV later includes Rd8, Rd5, Rxb5, Rxb7 and Rxh7. These are actual archived continuations, not newly generated search results.
+
+Conversely, in the intervention PV, Black's bishop captures White's a3 pawn. White no longer possesses a rook to generate equivalent activity.
+7.3 The a3-pawn is a recurring distinguishing feature
+The referee's Rxe6 successor PV contains ...Bxa3 at every required checkpoint.
+Referee depth	Native a4 continuation	Intervention Rxe6 continuation
+D26	...Bc8, axb5, axb5	...Rxe6, Bxe6+, ...Kg7, f3, ...Bxa3
+D28	...Bc8, axb5, axb5	...Rxe6, Bxe6+, ...Kg7, c4, ...Bxa3
+D30	...Bc8, axb5, axb5	...Rxe6, Bxe6+, ...Kg7, c4, ...Bxa3
+
+SUPPORTED — Chess-level explanation.
+
+The regression is consistent with premature rook liquidation and deterioration of White's queenside defensive resources.
+
+The repeated appearance of ...Bxa3 across all three referee checkpoints provides substantially stronger evidence than our earlier speculation based only on shallow PVs.
+
+It still does not establish that this individual pawn loss accounts for the entire 54 cp difference. Rook activity, king activity, pawn structure and bishop mobility are interacting factors.
+
+8. A particularly interesting archaeological discovery
+The exact Black reply reinforced by the intervention is also the reply preferred by the independent referee against the superior native root move.
+Intervention certificate31. f3
+...Bc8
+History entry reinforced
+
+Independent referee31. a4
+...Bc8
+Preferred at D26, D28 and D30
+
+
+
+Same chess move. Different continuation-history contexts.
+
+This is an experimentally grounded connection that deserves attention.
+
+However, there is a crucial distinction:
+- Following f3, the previous-piece context is white pawn to f3 — context 85.
+- Following a4, the previous-piece context is white pawn to a4 — context 88.
+The immediate continuation-history entries for these two move sequences are therefore different.
+
+The fact that both sequences contain ...Bc8 does not demonstrate that the modified cell was consumed in the referee-preferred a4 continuation.
+
+A matching context could arise deeper in the search through subsequent pawn moves to f3, but that requires runtime evidence.
+Scientific interpretation
+VERIFIED: The intervention reinforced the f3 → ...Bc8 association.
+
+VERIFIED: The referee consistently preferred a4 → ...Bc8.
+
+HYPOTHESIS: Shared continuation-memory activity involving this bishop retreat may have influenced downstream computation.
+
+UNRESOLVED: Whether that relationship actually mediated the regression.
+
+This is precisely the kind of distinction CFA must preserve: a recognizable computational and chess relationship is valuable, but correlation is not yet causation.
+
+9. Revised failure classification
+CFA class	Revision II disposition
+F01 — Late candidate discovery	Hypothesis
+F02 — Excessive search reduction	Hypothesis
+F03 — Premature pruning	Hypothesis
+F04 — Convergence instability	Root trajectory change verified; causal role unresolved
+F05 — Resource misallocation	Aggregate checkpoint displacement supported; candidate attribution unresolved
+F06 — Evaluation deficiency	Not established
+F07 — Horizon limitation	Hypothesis
+F08 — Memory interference	Strengthened candidate mechanism; specific consumption unresolved
+F09 — Incomplete explanation	Retained as primary internal-mechanism classification
+
+The recovered data substantially strengthen the decision-level causal attribution to the selected intervention.
+
+The case has now established:
+Authenticated native baseline
+
+Observation-only parity
+
+Matched original child provenance
+
+Single intended history mutation
+
+First consequential history consumption
+
+Specific candidate allocation displacement
+
+Changed final root decision
+
+Independent qualified regression
+
+Supported chess-level explanation
+
+
+The unresolved internal mechanism should remain at a provisional C2 ceiling: an identified computational signature accompanied by a supported, though not exhaustive, chess-level explanation.
+
+No C4 corrective recovery has been demonstrated.
+
+10. What evidence is still missing?
+The previously requested primary archives are no longer blockers.
+
+The remaining limitation is principally telemetry granularity, rather than archive availability.
+Required observation	Current status
+Original intervention journal	Recovered
+Complete calibration position history	Recovered
+Frozen corpus manifest	Authenticated
+OFF/OBS/C100 UCI traces	Recovered and compared
+Raw referee successor PVs	Recovered
+Exact referee checkpoint grades	Verified
+First post-intervention read of the modified cell	Not recorded
+First post-intervention overwrite	Not recorded
+Resulting branch or ordering change	Not recorded
+Complete active-arm candidate lifecycle	Not recorded
+Candidate-specific resource displacement	Not recorded
+
+The H4B5 active search records the selected event and final trajectory, but it does not record every subsequent descendant-level consumption of the continuation-history table.
+
+Further analysis of the same root reports cannot manufacture that missing information.
+
+11. Smallest justified additional observation
+The next diagnostic target can now be defined much more precisely.
+
+It is not necessary to observe all history tables or all search events.
+
+The proposed observer should watch the single address:
+continuationHistory[0][0][1][21][11][58]
+
+
+Beginning immediately after node 7,268, it should identify the first subsequent read or write and record:
+Observation	Purpose
+Exact position key	Identify the computational context
+Root candidate and current move	Locate the affected subtree
+Consumed history value	Establish persistence of the mutation
+Native consumer and resulting decision	Distinguish ordering, reduction, pruning or other pathways
+Requested and effective depth	Measure actual search consequences
+Alpha, beta, return and bound	Preserve search semantics
+Disjoint candidate node intervals	Quantify resource displacement
+Subsequent overwrite	Determine whether the original mutation survives
+
+The first read is not necessarily the first consequential read. Observation must continue until the altered value changes a search decision, is overwritten without consequence, or the search terminates.
+
+No replay or implementation is authorized by this report.
+
+12. Recommendation to the Research Director
+CFA-I revised scientific verdict
+Primary archive recovery
+Complete for the principal calibration evidence
+
+
+Decision-level regression
+Authenticated and independently qualified
+
+
+Chess explanation
+Supported by original D26/D28/D30 referee continuations
+
+
+Internal causal mechanism
+First consequential consumption remains unresolved
+
+
+I recommend accepting CFA-I Revision II as a substantially completed archive-based calibration, with one explicitly retained internal-causality research question.
+
+The original H4B5 GAP–C100 policy should remain scientifically closed. Its negative utility result has not changed.
+
+The immediate recommendation is to preserve the recovered evidence and prepare the narrowly scoped observability proposal for separate Principal Investigator consideration.
+Research expenditure
+Restricted activity	Executed
+New engine searches	0
+New deep referee searches	0
+Native source modifications	0
+Repository writes	0
+Predictor development	0
+Sealed validation or holdout position inspections	0
+
+Remaining limitations and methodological decisions
+I authenticated the original ZIPs and extracted the calibration records directly from their binary contents. I preserved large native position keys from the textual journals and used the original archived referee grades and UCI lines.
+
+A complete independent replay of every move in the historical game and all referee PVs through a chess legality library was not performed because python-chess was unavailable in the offline analysis environment. The PV explorer is a reconstruction of the archived moves, not a new chess evaluation.
+
+I have also deliberately retained F09 as the primary internal-mechanism classification rather than prematurely declaring F08 proven.
+
+Closing scientific finding
+The recovered evidence now establishes that one certified continuation-history modification, increasing a single entry by 430 native history units, changed the final decision under the same nominal 100,000-node constraint.
+
+It also establishes that the inferior decision surrendered important queenside defensive resources and rook activity, producing a qualified −54 cp regression.
+
+What remains unknown is how the modified memory redirected the search sufficiently to cause that decision.
+
+We have authenticated the intervention, its experimental consequence and the chess-level loss. The next frontier is identifying the precise computational event connecting them.
+
+CFA-I-001 — Revision II submitted to the Research Director.
+
 # **CFA-I-001 — Computational Regression Autopsy**
 
 **LOBE | Computational Failure Archaeology**
