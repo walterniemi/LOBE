@@ -37,6 +37,16 @@ def normalized(row):
     if not b.is_valid() or b.is_game_over():raise RuntimeError("Invalid or terminal opening: "+row)
     return b.fen()
 
+def competition_outcome(b):
+    """Engine-competition game end, as fastchess applies it in the SF19 Arena (no draw claims in advance):
+    checkmate, stalemate, insufficient material, a position that has actually occurred three times,
+    or 100 plies without a capture or pawn move. Checkmate takes precedence."""
+    o=b.outcome(claim_draw=False)  # checkmate, stalemate, insufficient material (75-move/fivefold unreachable)
+    if o is not None:return o
+    if b.is_repetition(3):return chess.Outcome(chess.Termination.THREEFOLD_REPETITION,None)
+    if b.is_fifty_moves():return chess.Outcome(chess.Termination.FIFTY_MOVES,None)
+    return None
+
 def score_points(result, white, arm):
     if result=="1/2-1/2":return .5
     return float((result=="1-0")== (white==arm))
@@ -66,7 +76,7 @@ def play(task, cfg, paths, out, timeout):
         limit=chess.engine.Limit(nodes=cfg["nodes"]) if cfg["mode"]=="nodes" else chess.engine.Limit(time=cfg["ms"]/1000)
         with (attempt/"moves.jsonl").open("w",encoding="utf8") as f:
             for ply in range(1,301):
-                if b.is_game_over(claim_draw=True):break
+                if competition_outcome(b) is not None:break
                 name=white if b.turn else black
                 t=time.perf_counter()
                 res=engines[name].play(b,limit,game=tokens[name],info=chess.engine.INFO_ALL)
@@ -85,7 +95,7 @@ def play(task, cfg, paths, out, timeout):
                 rows.append(row);f.write(json.dumps(row)+"\n");f.flush()
                 b.push(res.move);node=node.add_variation(res.move)
                 node.comment=" ".join(f"{k}={row[k]}" for k in ("depth","nodes","engine_seconds","score_cp_white","mate_white"))
-        outcome=b.outcome(claim_draw=True);cap=outcome is None
+        outcome=competition_outcome(b);cap=outcome is None
         result="1/2-1/2" if cap else outcome.result()
         g.headers["Result"]=result
         g.headers["Termination"]="PLY_CAP_DRAW" if cap else outcome.termination.name
@@ -95,7 +105,8 @@ def play(task, cfg, paths, out, timeout):
             replay=chess.pgn.read_game(f)
         if replay.errors or [m.uci() for m in replay.mainline_moves()]!=[x["uci"] for x in rows]:
             raise RuntimeError("PGN replay mismatch")
-        if not cap and replay.end().board().outcome(claim_draw=True).result()!=result:
+        replayed=competition_outcome(replay.end().board())
+        if not cap and (replayed is None or replayed.result()!=result):
             raise RuntimeError("PGN result mismatch")
         if cap and len(rows)!=300:raise RuntimeError("Premature cap")
         receipt={**task,"white":white,"black":black,"result":result,"cap_draw":cap,"plies":len(rows),
@@ -191,6 +202,7 @@ def main():
     p.add_argument("--exclude",type=Path,action="append",required=True,help="Explicit prior-cohort FEN/EPD file; repeat for all previous cohorts")
     p.add_argument("--seed",type=int,default=20261204);p.add_argument("--timeout",type=float,default=60)
     p.add_argument("--pilot",action="store_true");p.add_argument("--run",action="store_true")
+    p.add_argument("--limit",type=int,default=0,help="play at most this many outstanding games this session (smoke check); 0 = all")
     a=p.parse_args()
     if min(a.start,a.pairs,a.workers,a.nodes,a.ms,a.timeout)<=0:p.error("Positive limits required")
     build=a.build.resolve();out=a.out.resolve();mp=build/"build-manifest.json"
@@ -230,8 +242,13 @@ def main():
          "opening_start_one_based":a.start,"exclusion_sha256":[sha(x) for x in a.exclude],
          "mode":a.mode,"nodes":a.nodes if a.mode=="nodes" else None,"ms":a.ms if a.mode=="time" else None,
          "workers":a.workers,"seed":a.seed,"openings":opens,"tasks":tasks,"threads":1,"hash_mb":32}
-    if (out/"plan.json").exists() and json.loads((out/"plan.json").read_text())!=cfg:
-        raise RuntimeError("Frozen plan mismatch; use a new output directory")
+    if (out/"plan.json").exists():
+        frozen=json.loads((out/"plan.json").read_text())
+        # At fixed nodes the worker count changes only speed, never a game, so it may differ on resume
+        # (the plan keeps the value of the first start). In time mode it is frozen like everything else.
+        free={"workers"} if a.mode=="nodes" else set()
+        if {k:v for k,v in frozen.items() if k not in free}!={k:v for k,v in cfg.items() if k not in free}:
+            raise RuntimeError("Frozen plan mismatch; use a new output directory")
     print("LOBE20",len(tasks),"games; mode",a.mode,"workers",a.workers,"pilot",a.pilot,flush=True)
     if not a.run:return
     out.mkdir(parents=True,exist_ok=True);(out/"games").mkdir(exist_ok=True)
@@ -240,7 +257,7 @@ def main():
     try:
         if not (out/"plan.json").exists():atomic(out/"plan.json",cfg)
         receipts=collect(out,cfg);done={r["id"] for r in receipts}
-        todo=iter([t for t in (tasks[:pilot_size] if a.pilot else tasks) if t["id"] not in done])
+        todo=iter([t for t in (tasks[:pilot_size] if a.pilot else tasks) if t["id"] not in done][:a.limit or None])
         failure=None
         with ThreadPoolExecutor(max_workers=a.workers) as pool:
             active={}

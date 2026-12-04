@@ -20,8 +20,28 @@ $Arena = "$HOME/chessprogram/LOBE-Arena"
 $Build = "$Arena/lobe20-quintet-build-v1"
 $Net = "$HOME/chessprogram/LOBE-SF20/research/engine/upstream/stockfish20-dev-20261130/src/nn-cffaa7088d7d.nnue"
 $env:Path = "C:\msys64\ucrt64\bin;C:\msys64\usr\bin;$env:Path"
-py -3 -u "$D/build.py" --source "$Source" --net "$Net" --out "$Build" --make "C:\msys64\usr\bin\make.exe" --cxx "C:\msys64\ucrt64\bin\g++.exe" --arch native --jobs 8
+py -3 -u "$D/build.py" --source "$Source" --net "$Net" --out "$Build" --make "C:\msys64\usr\bin\make.exe" --cxx g++ --arch native --jobs 8
 ```
+
+Windows notes (found during verification, 2026-12-04): pass `--cxx g++` with ucrt64 first on Path;
+a backslash compiler path is mangled by make's shell. With a global `core.autocrlf=true` the patches
+check out with CRLF and fail to apply; restore their committed LF bytes (for each file:
+`git show HEAD:<file> > <file>`) or add a `.gitattributes` with `*.patch -text`. The verified
+build is `LOBE-Arena\lobe20-quintet-build-v3` (16 builds, all gates and the activation audit passed).
+
+## Run the screen (PowerShell)
+
+```powershell
+cd research\engine\experiments\LOBE20-QUINTET
+.\Run-Quintet.ps1 -Smoke      # one game in a fresh folder: checks the whole chain
+.\Run-Quintet.ps1             # pilot (10 games) if not yet played, then the 7000-game screen
+```
+
+The launcher validates the plan, opens a scoreboard window that refreshes every 10 accepted games
+(`scoreboard.py`, also writes `scoreboard.md` in the output folder), runs the pilot once, then the
+screen. Pause: create a file named STOP in the output folder, or Ctrl+C. Resume: delete STOP and run
+the same command. At fixed nodes the worker count changes only speed, never a game, so -Workers
+may differ on resume; everything else in plan.json must match. Cloud runs: see cloud/README.md.
 
 Set Net to your actual verified SF20 network if stored elsewhere. build.py checks
 the full file hash and filename prefix, clones pinned sources into separate new
@@ -74,7 +94,10 @@ py -3 -u "$D/arena.py" @Common --run
 
 Archive build-manifest.json, activation-audit.json, plan.json, summary.json,
 games.pgn, moves.jsonl and the immutable accepted attempts. The arena uses
-python-chess rather than fastchess, with legal draw claims and 300-ply cap draws.
+python-chess rather than fastchess, under competition rules as in the SF19 fastchess Arena: a game
+ends on checkmate, stalemate, insufficient material, a position that has actually occurred three times,
+or 100 plies without capture or pawn move, and is a draw at the 300-ply cap. Draws are not claimed in
+advance (owner decision 2026-12-04; replaced python-chess `claim_draw=True`).
 Equal-time and other budgets need a separate output/plan and independent
 confirmation cohort. No pooled SF19/SF20 estimates.
 

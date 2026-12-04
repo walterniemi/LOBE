@@ -85,12 +85,24 @@ only. Do not race COUNT builds. Timing is hardware dependent.
 The first screen: 700 fresh reversed-color pairs per arm, 100K nodes, 1 thread,
 32 MiB hash, 12 game workers, S020 opponent, separate frozen opening block starting
 at record 12501 (one-based), 7000 games total. Reject overlaps rather than resample.
-The arena uses python-chess, legal draw claims, a 300-ply cap scored draw, no eval-based
+The arena uses python-chess under competition rules (checkmate, stalemate, insufficient material,
+actual threefold repetition, 50-move rule; no draw claims in advance; owner decision 2026-12-04),
+a 300-ply cap scored draw, no eval-based
 resign/draw. Runner differences from prior fastchess experiments are explicit;
 never pool SF19 and SF20 results. Report paired uncertainty and pentanomial counts;
 screen not confirmation of small effects. No automatic strength-based stopping.
 No parameter changes during the screen. Equal-time and larger-budget confirmation
 are separate experiments.
+
+**Owner decision, 2026-12-04 13:53, at 1,748 of 7,000 games, before the final result.**
+This screen is Stage 1 of a three-stage pipeline:
+- **Stage 1:** this screen.
+- **Stage 2:** 500K–1M nodes per move, about 20,000 games, 2–4 finalists.
+- **Stage 3:** real time controls.
+
+An arm is archived only if its 95% upper bound is below 0 or it fails its mechanical
+checks. Every other arm is eligible for Stage 2. Finalists are chosen by shrunken
+estimate (prior SD 2 Elo) and mechanism plausibility. Full text: LOBE RD-002 §10.
 
 ## Status at implementation
 
