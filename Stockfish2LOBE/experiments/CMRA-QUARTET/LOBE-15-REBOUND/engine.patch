@@ -72,7 +72,7 @@ diff --git a/Stockfish2LOBE/engine/src/search.cpp b/Stockfish2LOBE/engine/src/se
 +                        reboundSpent = reboundApplied = CMRA::state.busy = true;
 +                        CMRA::add(CMRA::evidence); CMRA::add(CMRA::applied);
 +                        const u64 start = u64(nodes);
-+                        const auto clockStart = std::chrono::steady_clock::now();
++                        const auto clockStart = limits.nodes ? std::chrono::steady_clock::time_point{} : std::chrono::steady_clock::now();
 +                        ++d;
 +                        ss->reduction = newDepth - d;
 +                        value = -search<NonPV>(pos, ss + 1, -(alpha + 1), -alpha, d, true);
@@ -80,7 +80,7 @@ diff --git a/Stockfish2LOBE/engine/src/search.cpp b/Stockfish2LOBE/engine/src/se
 +                        CMRA::state.busy = false;
 +                        const u64 cost = u64(nodes)-start;
 +                        CMRA::state.spent += cost;
-+                        CMRA::state.spent_ns += std::chrono::duration_cast<std::chrono::nanoseconds>(
++                        if (!limits.nodes) CMRA::state.spent_ns += std::chrono::duration_cast<std::chrono::nanoseconds>(
 +                            std::chrono::steady_clock::now()-clockStart).count();
 +                        CMRA::add(CMRA::charged_nodes,cost);
 +                        if (threads.stop)
@@ -164,7 +164,7 @@ new file mode 100644
 + int f=ref.n>=8?credit_multiplier(cost,ref.mean):256;
 + if(ref.n>=8)add(evidence);
 + if(!ref.n)ref.mean=cost;else if(cost>=ref.mean)ref.mean+=(cost-ref.mean)/16;else ref.mean-=(ref.mean-cost)/16;
-+ if(ref.n<8)++ref.n;return f;
++ if(ref.n<8) { ++ref.n; } return f;
 +}
 +constexpr int mirror_pressure(int g,int l,int w){return g>0&&l<=-2048&&w>=0?512+std::min(512,(-l-2048)/8):0;}
 +constexpr bool mirror_cross(int r,int p,int d,int full){return p>0&&r>=1024&&d>=3&&d<full&&(r+p)/1024>r/1024;}
