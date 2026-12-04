@@ -123,7 +123,7 @@ diff --git a/src/movepick.cpp b/src/movepick.cpp
 +                constexpr auto arm = Lobe20::Arm::PA;
 +                if (Lobe20::eligible(pt == PAWN, move.type_of() == NORMAL, move == ttMove, depth))
 +                {
-+                    const Bitboard targets = Attacks::attacks_bb<PAWN>(to, us);
++                    const Bitboard targets = Attacks::attacks_bb(PAWN, to, us);
 +                    const bool p = relative_rank(us, to) == RANK_7 && pos.empty(to + pawn_push(us));
 +                    const bool a = bool(targets & pos.pieces(~us, ROOK, QUEEN))
 +                                && !(targets & pos.pieces(~us, PAWN));

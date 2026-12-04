@@ -9,5 +9,24 @@
   "verification": "Exact old hunk lines, range lengths, simulated application checked against fetched pinned upstream movepick.cpp and search.cpp; output compared with intended replacements.",
   "native_compile": false,
   "git_apply_check": false,
-  "match_run": false
+  "match_run": false,
+  "api_audit": {
+    "pawn_attacks": "Pinned attacks.h exposes attacks_bb(PieceType,Square,Color); corrected all arms to non-template call.",
+    "quiet_see": "Pinned position.cpp handles normal quiet moves at threshold zero; material exchange proxy only.",
+    "depth": "Pinned movepick.h has Depth depth; quiet generation is main-search stage.",
+    "history": "Pinned history.h main ±7183 and continuation ±30000; H bound ±44366."
+  },
+  "helper_test": {
+    "compiler": "GCC 14.2.0",
+    "flags": "-std=c++17 -O2 -Wall -Wextra -Werror",
+    "modes": [
+      "COMP",
+      "OFF",
+      "COUNT"
+    ],
+    "passed": true,
+    "header_blob": "f7adb74533b26a13f6abd3239116d80800f8673c",
+    "test_blob": "fa518483a76fbbb30011fd68efcc22fed09b96ec",
+    "note": "Local files matched both committed Git blob hashes before compiling. No Stockfish binary compiled."
+  }
 }
