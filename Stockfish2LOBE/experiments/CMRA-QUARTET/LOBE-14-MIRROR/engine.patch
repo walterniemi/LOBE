@@ -1,0 +1,156 @@
+diff --git a/Stockfish2LOBE/engine/src/search.cpp b/Stockfish2LOBE/engine/src/search.cpp
+--- a/Stockfish2LOBE/engine/src/search.cpp
++++ b/Stockfish2LOBE/engine/src/search.cpp
+@@ -33,6 +33,7 @@
+ #include <string>
+ #include <utility>
+ 
++#include "lobe_cmra.h"
+ #include "bitboard.h"
+ #include "evaluate.h"
+ #include "history.h"
+@@ -261,6 +262,7 @@
+         ponder = UCIEngine::move(bestThread->rootMoves[0].pv[1], rootPos.is_chess960());
+ 
+     auto bestmove = UCIEngine::move(bestThread->rootMoves[0].pv[0], rootPos.is_chess960());
++    CMRA::report();
+     main_manager()->updates.onBestmove(bestmove, ponder);
+ }
+ 
+@@ -268,6 +270,7 @@
+ // depth until the allocated thinking time has been consumed, the user stops
+ // the search, or the maximum search depth is reached.
+ bool Search::Worker::iterative_deepening() {
++    CMRA::reset();
+ 
+     SearchManager* mainThread = (is_mainthread() ? main_manager() : nullptr);
+ 
+@@ -1114,6 +1117,7 @@
+     value = bestValue;
+ 
+     int moveCount = 0;
++    bool mirrorSpent = false;
+ 
+     // Step 14. Loop through all pseudo-legal moves until no moves remain
+     // or a beta cutoff occurs.
+@@ -1339,14 +1343,24 @@
+         else if (move == ttData.move)
+             r -= 2179;
+ 
++        int mirrorPressure = 0;
+         if (capture)
+             ss->statScore = 873 * int(PieceValue[pos.captured_piece()]) / 128
+                           + captureHistory[movedPiece][move.to_sq()][type_of(pos.captured_piece())];
+         else
+-            ss->statScore =
+-              (2252 * mainHistory[us][move.raw()] + 1126 * (*contHist[0])[movedPiece][move.to_sq()]
+-               + 1093 * (*contHist[1])[movedPiece][move.to_sq()])
+-              / 1024;
++        {
++            const int general = mainHistory[us][move.raw()];
++            const int h0 = (*contHist[0])[movedPiece][move.to_sq()];
++            const int h1 = (*contHist[1])[movedPiece][move.to_sq()];
++            ss->statScore = (2252 * general + 1126 * h0 + 1093 * h1) / 1024;
++            if (CMRA::enabled && !mirrorSpent && !PvNode && depth >= 4 && !ss->inCheck && !ss->ttPv && !givesCheck && !capture && move.type_of() == NORMAL && !excludedMove && !seekMate && !limits.mate && extension == 0 && !is_decisive(alpha) && !is_decisive(bestValue)
++                && moveCount > 1 && move != ttData.move)
++            {
++                if (general > 0 && h0+h1 <= -2048) CMRA::add(CMRA::eligible);
++                mirrorPressure = CMRA::mirror_pressure(general,h0+h1,ss->statScore);
++                if (mirrorPressure) CMRA::add(CMRA::evidence);
++            }
++        }
+ 
+         // Decrease/increase reduction for moves with a good/bad history
+         r -= ss->statScore * 439 / 4096;
+@@ -1367,10 +1381,23 @@
+             // To prevent problems when the max value is less than the min value,
+             // std::clamp has been replaced by a more robust implementation.
+             Depth d = std::max(1, std::min(newDepth - r / 1024, newDepth + 2)) + PvNode;
++            const bool mirrorApplied = CMRA::mirror_cross(r,mirrorPressure,d,newDepth);
++            if (mirrorApplied)
++            {
++                --d; mirrorSpent = true;
++                CMRA::add(CMRA::boundary); CMRA::add(CMRA::applied);
++            }
++            const u64 mirrorStart = mirrorApplied ? u64(nodes) : 0;
+ 
+             ss->reduction = newDepth - d;
+             value         = -search<NonPV>(pos, ss + 1, -(alpha + 1), -alpha, d, true);
+             ss->reduction = 0;
++            if (mirrorApplied && !threads.stop)
++            {
++                CMRA::add(CMRA::completed);
++                CMRA::add(CMRA::charged_nodes,u64(nodes)-mirrorStart);
++                if (value > alpha) CMRA::add(CMRA::reversed);
++            }
+ 
+             // Do a full-depth search when reduced LMR search fails high
+             // (*Scaler) Shallower searches here don't scale well
+@@ -1384,7 +1411,11 @@
+                 newDepth += doDeeperSearch - doShallowerSearch;
+ 
+                 if (newDepth > d)
++                {
++                    if (mirrorApplied) CMRA::add(CMRA::rechecks);
+                     value = -search<NonPV>(pos, ss + 1, -(alpha + 1), -alpha, newDepth, !cutNode);
++                }
++                if (mirrorApplied && !threads.stop && value >= beta) CMRA::add(CMRA::cutoff);
+ 
+                 // Post LMR continuation history updates
+                 update_continuation_histories(ss, movedPiece, move.to_sq(), 1334);
+diff --git a/Stockfish2LOBE/engine/src/lobe_cmra.h b/Stockfish2LOBE/engine/src/lobe_cmra.h
+new file mode 100644
+--- /dev/null
++++ b/Stockfish2LOBE/engine/src/lobe_cmra.h
+@@ -0,0 +1,51 @@
++#pragma once
++#include <algorithm>
++#include <array>
++#include <cstdint>
++#include <cstdio>
++namespace CMRA {
++using U=std::uint64_t;
++#ifdef LOBE_CMRA_OFF
++inline constexpr bool enabled=false;
++#else
++inline constexpr bool enabled=true;
++#endif
++enum Counter {eligible,evidence,applied,completed,reversed,cutoff,rejected,aborted,
++ charged_nodes,reward_native,reward_actual,nested,boundary,rechecks,reward_up,reward_down,count};
++inline constexpr const char* names[count]={"eligible","evidence","applied","completed","reversed","cutoff","rejected","aborted","charged_nodes","reward_native","reward_actual","nested","boundary","rechecks","reward_up","reward_down"};
++struct Ref {U mean=0; unsigned n=0;};
++struct State {std::array<U,count> c{}; std::array<Ref,84> refs{}; U spent=0,spent_ns=0; bool busy=false;};
++inline thread_local State state{};
++inline void reset(){if constexpr(enabled) state=State{};}
++inline void add(Counter c,U n=1){
++#ifdef LOBE_CMRA_DIAG
++ if constexpr(enabled) state.c[c]+=n;
++#else
++ (void)c;(void)n;
++#endif
++}
++inline void report(){
++#ifdef LOBE_CMRA_DIAG
++ if constexpr(enabled){std::fprintf(stderr,"CMRA");for(unsigned i=0;i<count;++i)
++ std::fprintf(stderr," %s=%llu",names[i],static_cast<unsigned long long>(state.c[i]));
++ std::fputc('\n',stderr);}
++#endif
++}
++constexpr int credit_multiplier(U cost,U mean){
++ cost=std::min<U>(cost,1000000000);mean=std::min<U>(mean,1000000000);
++ return !mean?256:2*cost<mean?288:4*cost<3*mean?272:2*cost<=3*mean?256:cost<=2*mean?240:224;
++}
++inline int learn(int depth,int ordinal,bool cut,bool retry,U cost){
++ auto& ref=state.refs[((depth-4)*3+(ordinal==1?0:ordinal<=4?1:2))*4+2*int(cut)+int(retry)];
++ cost=std::clamp<U>(cost,1,1000000000);
++ int f=ref.n>=8?credit_multiplier(cost,ref.mean):256;
++ if(ref.n>=8)add(evidence);
++ if(!ref.n)ref.mean=cost;else if(cost>=ref.mean)ref.mean+=(cost-ref.mean)/16;else ref.mean-=(ref.mean-cost)/16;
++ if(ref.n<8)++ref.n;return f;
++}
++constexpr int mirror_pressure(int g,int l,int w){return g>0&&l<=-2048&&w>=0?512+std::min(512,(-l-2048)/8):0;}
++constexpr bool mirror_cross(int r,int p,int d,int full){return p>0&&r>=1024&&d>=3&&d<full&&(r+p)/1024>r/1024;}
++constexpr bool marginal(int a,int v,int d,int f){return d>=2&&d<f&&v<=a&&a-v<=64;}
++constexpr bool affordable(U total,U used,U charged,U prior){return total>0&&used<total-total/100*15&&charged<total/50&&prior<=(total/50-charged)/2;}
++constexpr bool anchor_signal(int t,int d,int searched,int nominal,bool complete,bool fail){return complete&&fail&&t<d&&searched>=nominal-1;}
++}
