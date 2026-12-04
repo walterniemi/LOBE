@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Paired, serial SCP-QUARTET matches against the pinned S000 control."""
+"""Paired SCP-QUARTET matches against the pinned S000 control."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import hashlib
 import json
 import math
@@ -20,6 +21,22 @@ def write_json(path, obj):
     path.write_text(json.dumps(obj, indent=2), encoding="utf8")
 
 def read_openings(path):
+    if path.suffix.lower() == ".json":
+        data = json.loads(path.read_text(encoding="utf-8-sig"))
+        roots = data.get("openings")
+        if not isinstance(roots, list) or not roots:
+            raise ValueError("Opening cohort must contain a nonempty openings array")
+        rows = []
+        for root in roots:
+            if not isinstance(root, str) or len(root.split()) not in (4, 6):
+                raise ValueError("Expected four-field EPD or six-field FEN")
+            board = chess.Board(root if len(root.split()) == 6 else root + " 0 1")
+            if not board.is_valid() or board.is_game_over(claim_draw=True):
+                raise ValueError("Invalid or terminal cohort root: " + root)
+            rows.append({"fen": board.fen()})
+        if len({r["fen"] for r in rows}) != len(rows):
+            raise ValueError("Duplicate cohort roots")
+        return rows
     rows = []
     with path.open(encoding="utf-8-sig") as f:
         while (game := chess.pgn.read_game(f)) is not None:
@@ -39,12 +56,15 @@ def read_openings(path):
     return rows
 
 def play(white, black, engines, opening, game_id, mode, budget, max_plies, trace, pgn, meta):
-    board = chess.Board()
+    fen_root = isinstance(opening, dict)
+    board = chess.Board(opening["fen"]) if fen_root else chess.Board()
     game = chess.pgn.Game()
+    if fen_root:
+        game.setup(board)
     game.headers.update(Event="SCP-QUARTET", Round=str(game_id), White=white, Black=black)
     node = game
     last_capture = False
-    for uci in opening:
+    for uci in (() if fen_root else opening):
         move = chess.Move.from_uci(uci)
         last_capture = board.is_capture(move)
         board.push(move)
@@ -142,8 +162,9 @@ def main():
     p.add_argument("--max-plies", type=int, default=400)
     p.add_argument("--seed", type=int, default=20261203)
     p.add_argument("--timeout", type=float, default=60)
+    p.add_argument("--workers", type=int, default=1)
     a = p.parse_args()
-    if min(a.pairs,a.nodes,a.ms,a.hash,a.max_plies,a.timeout) <= 0 or a.out.exists():
+    if min(a.pairs,a.nodes,a.ms,a.hash,a.max_plies,a.timeout,a.workers) <= 0 or a.out.exists():
         p.error("Positive limits and a new output directory required")
     build, out = a.build.resolve(), a.out.resolve()
     manifest = json.loads((build/"build-manifest.json").read_text())
@@ -197,33 +218,59 @@ def main():
                   openings_sha256=sha(a.openings), openings=openings, schedule=schedule,
                   mode=a.mode, nodes=a.nodes if a.mode=="nodes" else None,
                   ms=a.ms if a.mode=="time" else None, hash_mib=a.hash, threads=1,
-                  max_plies=a.max_plies, seed=a.seed, planned_games=len(schedule), games=[])
+                  max_plies=a.max_plies, seed=a.seed, planned_games=len(schedule), workers=a.workers,
+                  opening_history="unavailable before FEN root" if isinstance(openings[0],dict) else "PGN move history",
+                  games=[])
     write_json(out/"manifest.json",config)
+    games_dir = out / "games"
+    games_dir.mkdir()
+
+    def run_game(game_id, task):
+        arm, opponent, i, arm_white = task
+        white, black = (arm,opponent) if arm_white else (opponent,arm)
+        engines = {}
+        work = games_dir / f"{game_id:04d}"
+        work.mkdir()
+        try:
+            for name in (white,black):
+                exe=paths[name]
+                engine=chess.engine.SimpleEngine.popen_uci(str(exe),cwd=str(exe.parent),timeout=a.timeout)
+                engines[name]=engine
+                engine.configure({"Threads":1,"Hash":a.hash,"EvalFile":str(exe.parent/NET)})
+                engine.ping()
+            with (work/"games.pgn").open("w",encoding="utf8") as pgn, (work/"moves.jsonl").open("w",encoding="utf8") as trace:
+                row=play(white,black,engines,openings[i],game_id,a.mode,budget,a.max_plies,
+                         trace,pgn,dict(pair=i,arm=arm,opponent=opponent))
+            write_json(work/"result.json",row)
+            return row, work
+        finally:
+            for engine in engines.values():
+                try:
+                    engine.quit()
+                except Exception:
+                    engine.close()
+
     try:
         with (out/"games.pgn").open("w",encoding="utf8") as pgn, (out/"moves.jsonl").open("w",encoding="utf8") as trace:
-            for game_id,(arm,opponent,i,arm_white) in enumerate(schedule,1):
-                white, black = (arm,opponent) if arm_white else (opponent,arm)
-                engines = {}
+            with ThreadPoolExecutor(max_workers=a.workers) as pool:
+                futures = [pool.submit(run_game, game_id, task) for game_id,task in enumerate(schedule,1)]
                 try:
-                    # Fresh processes per game avoid cross-game history leakage.
-                    for name in (white,black):
-                        exe=paths[name]
-                        engine=chess.engine.SimpleEngine.popen_uci(str(exe),cwd=str(exe.parent),timeout=a.timeout)
-                        engines[name]=engine
-                        engine.configure({"Threads":1,"Hash":a.hash,"EvalFile":str(exe.parent/NET)})
-                        engine.ping()
-                    row=play(white,black,engines,openings[i],game_id,a.mode,budget,a.max_plies,
-                             trace,pgn,dict(pair=i,arm=arm,opponent=opponent))
-                    config["games"].append(row)
-                    print(game_id,white,black,row["result"],flush=True)
-                finally:
-                    for engine in engines.values():
-                        try:
-                            engine.quit()
-                        except Exception:
-                            engine.close()
-                config["summary"]=summarize(config["games"])
-                write_json(out/"manifest.json",config)
+                    for future in as_completed(futures):
+                        row, work = future.result()
+                        for dest, filename in ((pgn,"games.pgn"),(trace,"moves.jsonl")):
+                            with (work/filename).open(encoding="utf8") as src:
+                                for line in src:
+                                    dest.write(line)
+                            dest.flush()
+                        config["games"].append(row)
+                        config["summary"]=summarize(config["games"])
+                        write_json(out/"manifest.json",config)
+                        write_json(out/"summary.json",config["summary"])
+                        print(f'{len(config["games"])}/{len(schedule)} | {row["white"]} vs {row["black"]} | {row["result"]}',flush=True)
+                except BaseException:
+                    for future in futures:
+                        future.cancel()
+                    raise
         config["status"]="completed"
     except Exception as exc:
         config["status"]="failed"

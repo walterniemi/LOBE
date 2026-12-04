@@ -69,3 +69,6 @@ Set --pairs 20 for 160 games per budget format against vanilla alone, or 320 wit
 games.pgn, moves.jsonl (selected and native move, reason, reply gaps, probe PV/depth/scores/bounds, nodes, wall time), manifest.json, summary.json and build logs. Archive output directories after each match. Independent referee and native activation diagnostics remain separate research stages. No claim of competitive strength until measured.
 
 GPL-3.0-or-later Stockfish notices and license remain in the archived source. The current Stockfish2LOBE engine and all RAE files are untouched.
+
+### Arena cohort and concurrency
+The match harness also accepts the frozen RAE JSON cohort directly via --openings, and --workers N (default 1). For EPD/FEN roots, PGN SetUp/FEN is recorded; pre-root move and repetition history are unknown, and the first searched ply cannot classify a preceding capture. A four-field EPD starts at halfmove 0, fullmove 1. Native and policy arms receive the same root. Each game has independent UCI processes and separate games/NNNN telemetry and result files, merged by the coordinator on completion. The pilot and full match require distinct new output directories; this harness is not a resumable fastchess runner. Matched and vanilla comparisons remain separate. Native Windows execution of the revised harness is pending.
