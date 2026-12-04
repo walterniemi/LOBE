@@ -201,7 +201,7 @@ def main():
     for arm in ARMS:
         asset=m["builds"][arm];exe=(build/asset["executable"]).resolve()
         if sha(exe)!=asset["sha256"] or sha(exe.parent/NET)!=m["network_sha256"]:raise RuntimeError("Asset changed "+arm)
-        if arm!="CONTROL" and audit["arms"][arm]["competitive_sha256"]!=asset["sha256"]:
+        if arm!="CONTROL" and (not audit["arms"][arm]["passed"] or audit["arms"][arm]["competitive_sha256"]!=asset["sha256"]):
             raise RuntimeError("Activation/competitive binary mismatch")
         paths[arm]=exe
     records=read_openings(a.openings)
