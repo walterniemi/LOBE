@@ -13,8 +13,9 @@ def digest(data):
 def isolated_git(work, args, log, timeout):
     # Inherited Git variables can override even an explicit working directory.
     env = {k: v for k, v in os.environ.items() if not k.upper().startswith('GIT_')}
-    cmd = ['git', '-C', str(work), '-c', 'core.autocrlf=false', *args]
-    r = subprocess.run(cmd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    # Use the OS working directory, not a Windows path argument to MSYS Git.
+    cmd = ['git', '-c', 'core.autocrlf=false', *args]
+    r = subprocess.run(cmd, cwd=work, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                        timeout=timeout, check=False)
     log.write_bytes(r.stdout)
     if r.returncode or b'skipped patch' in r.stdout.lower():
@@ -24,10 +25,22 @@ def isolated_git(work, args, log, timeout):
 
 def init_isolated(work, logs, arm, timeout):
     isolated_git(work, ['init', '-q'], logs / (arm + '-git-init.log'), timeout)
+    # MSYS Git can report /c/Users/... while Python uses C:\\Users\\...
+    # Record the absolute path for diagnosis, but validate using relative
+    # Git invariants that do not depend on the runtime's path syntax.
     top = isolated_git(work, ['rev-parse', '--show-toplevel'],
                        logs / (arm + '-git-root.log'), timeout)
-    if Path(os.fsdecode(top).strip()).resolve() != work.resolve():
-        raise RuntimeError('Git worktree root mismatch: ' + str(work))
+    gitdir = isolated_git(work, ['rev-parse', '--git-dir'],
+                          logs / (arm + '-git-dir.log'), timeout)
+    prefix = isolated_git(work, ['rev-parse', '--show-prefix'],
+                          logs / (arm + '-git-prefix.log'), timeout)
+    inside = isolated_git(work, ['rev-parse', '--is-inside-work-tree'],
+                          logs / (arm + '-git-inside.log'), timeout)
+    if (not (work / '.git').is_dir() or gitdir.strip() != b'.git'
+            or prefix.strip() or inside.strip() != b'true'):
+        raise RuntimeError(f'Git worktree root mismatch: {work}; '
+                           f'top={top!r}, gitdir={gitdir!r}, prefix={prefix!r}, inside={inside!r}')
+    print(f'GIT ROOT VERIFIED {arm}: {os.fsdecode(top).strip()}', flush=True)
 
 
 def tree_hashes(work, prefix):
@@ -44,7 +57,10 @@ def apply_verified(work, prefix, patch_copy, logs, arm, timeout):
         raise RuntimeError('Unexpected patch path set: ' + str(patch_copy))
     before = tree_hashes(work, prefix)
     def apply(label, *args):
-        isolated_git(work, ['apply', '--verbose', *args, str(patch_copy)],
+        if patch_copy.parent.resolve() != work.resolve():
+            raise RuntimeError('Patch must reside in the isolated worktree root')
+        isolated_git(work, ['--git-dir=.git', '--work-tree=.', 'apply', '--verbose',
+                            *args, patch_copy.name],
                      logs / (arm + '-patch-' + label + '.log'), timeout)
     apply('check', '--check')
     apply('apply')
