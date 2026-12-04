@@ -393,7 +393,7 @@ def main():
         config["summary"]=summarize(config["games"])
         write_json(out/"manifest.json",config)
         write_json(out/"summary.json",config["summary"])
-        print(f\'[{time.strftime("%H:%M:%S")}] ARCHIVED | {out} | {len(config["games"])}/{len(schedule)} games\',flush=True)
+        print(f'[{time.strftime("%H:%M:%S")}] ARCHIVED | {out} | {len(config["games"])}/{len(schedule)} games',flush=True)
 
 if __name__ == "__main__":
     main()
