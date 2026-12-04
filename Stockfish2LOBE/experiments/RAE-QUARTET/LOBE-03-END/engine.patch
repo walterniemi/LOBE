@@ -30,7 +30,7 @@ diff --git a/Stockfish2LOBE/engine/src/search.cpp b/Stockfish2LOBE/engine/src/se
 +                && type_of(pos.piece_on(move.to_sq())) == type_of(movedPiece))
 +            {
 +                const Square to = move.to_sq();
-+                Bitboard defended = attacks_bb(pos.piece_on(to), to, pos.pieces())
++                Bitboard defended = Attacks::attacks_bb(pos.piece_on(to), to, pos.pieces())
 +                    & pos.pieces(~us, KNIGHT, BISHOP, ROOK, QUEEN);
 +                // Cap overhead: examine at most two targets, in square order.
 +                for (int i = 0; defended && i < 2; ++i)
