@@ -139,7 +139,7 @@ def main():
             if arm.endswith("-DIAG"):
                 if signatures[arm] != signatures[policy]:
                     raise RuntimeError("Diagnostic instrumentation parity failure: "+arm)
-                rows = [dict(re.findall(r"(\\w+)=(\\d+)", line)) for line in
+                rows = [dict(re.findall(r"(\w+)=(\d+)", line)) for line in
                         log.read_text(errors="replace").splitlines() if line.startswith("CMRA ")]
                 if not rows or any("applied" not in row for row in rows):
                     raise RuntimeError("Missing intervention counters: "+arm)
