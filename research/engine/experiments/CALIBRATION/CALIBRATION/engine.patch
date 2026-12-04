@@ -1,0 +1,199 @@
+diff --git a/src/search.h b/src/search.h
+--- a/src/search.h
++++ b/src/search.h
+@@ -31,7 +31,10 @@
+ #include <vector>
+ #include <cstring>
+ 
+-#include "history.h"
++#include "history.h"
++#ifndef LOBE20_OFF
++#include "lobe_calibration.h"
++#endif
+ #include "misc.h"
+ #include "nnue/nnue_accumulator.h"
+ #include "numa.h"
+@@ -339,8 +342,14 @@
+     SharedHistories& sharedHistory;
+     ContinuationHistory (&continuationHistory)[2][2];
+ 
+-   private:
+-    bool iterative_deepening();
++   private:
++#ifndef LOBE20_OFF
++    LobeCalibration::Memory calResidual;
++#ifdef LOBE20_COUNT
++    LobeCalibration::Counters calCounters;
++#endif
++#endif
++    bool iterative_deepening();
+ 
+     void
+     do_move(Position& pos, const Move move, const bool givesCheck, const bool capture, Stack& ss);
+diff --git a/src/search.cpp b/src/search.cpp
+--- a/src/search.cpp
++++ b/src/search.cpp
+@@ -196,7 +196,10 @@
+     (void) (network[numaAccessToken]);
+ }
+ 
+-void Search::Worker::start_searching() {
++void Search::Worker::start_searching() {
++#if defined(LOBE20_COUNT) && !defined(LOBE20_OFF)
++    calCounters = {};
++#endif
+ 
+     accumulatorStack.reset();
+ 
+@@ -216,7 +219,10 @@
+     {
+         main_manager()->updates.onUpdateNoMoves(
+           {0, {rootPos.checkers() ? -VALUE_MATE : VALUE_DRAW, rootPos}});
+-        main_manager()->updates.onBestmove(UCIEngine::move(Move::none()), "");
++#if defined(LOBE20_COUNT) && !defined(LOBE20_OFF)
++        calCounters.emit();
++#endif
++        main_manager()->updates.onBestmove(UCIEngine::move(Move::none()), "");
+         return;
+     }
+ 
+@@ -269,7 +275,13 @@
+         ponder = UCIEngine::move(bestThread->rootMoves[0].pv[1], rootPos.is_chess960());
+ 
+     auto bestmove = UCIEngine::move(bestThread->rootMoves[0].pv[0], rootPos.is_chess960());
+-    main_manager()->updates.onBestmove(bestmove, ponder);
++#if defined(LOBE20_COUNT) && !defined(LOBE20_OFF)
++    LobeCalibration::Counters total;
++    for (auto&& th : threads)
++        total.add(th->worker->calCounters);
++    total.emit();
++#endif
++    main_manager()->updates.onBestmove(bestmove, ponder);
+ }
+ 
+ // Main iterative deepening loop. It calls search() repeatedly with increasing
+@@ -699,7 +711,10 @@
+ 
+ 
+ // Reset histories, usually before a new game
+-void Search::Worker::clear() {
++void Search::Worker::clear() {
++#ifndef LOBE20_OFF
++    calResidual.clear();
++#endif
+     mainHistory.fill(-5);
+     captureHistory.fill(-731);
+ 
+@@ -1002,8 +1017,23 @@
+ 
+     // Step 8. Razoring
+     // If eval is really low, skip search entirely and return the qsearch value
+-    if (allNode && eval < alpha - 339 * depth && !seekMate)
+-        return qsearch<NonPV>(pos, ss, alpha, beta);
++#ifdef LOBE20_OFF
++    if (allNode && eval < alpha - 339 * depth && !seekMate)
++        return qsearch<NonPV>(pos, ss, alpha, beta);
++#else
++    if (allNode && !seekMate)
++    {
++        const int u = calResidual.magnitude(pos.pawn_key());
++        const int margin = u / 2;
++#ifdef LOBE20_COUNT
++        calCounters.consume(0, u, margin,
++                            eval < alpha - 339 * depth
++                            && eval >= alpha - 339 * depth - margin);
++#endif
++        if (eval < alpha - 339 * depth - margin)
++            return qsearch<NonPV>(pos, ss, alpha, beta);
++    }
++#endif
+ 
+     // Step 9. Futility pruning: child node
+     // The depth condition is important for mate finding. It should NOT be tuned.
+@@ -1237,7 +1267,19 @@
+                 lmrDepth += history / lmr_divisor(depth);
+ 
+                 Value futilityValue =
+-                  ss->staticEval + 112 * lmrDepth + 86 * (ss->staticEval > alpha) + 152;
++                  ss->staticEval + 112 * lmrDepth + 86 * (ss->staticEval > alpha) + 152;
++#ifndef LOBE20_OFF
++                if (!ss->inCheck && lmrDepth < 12)
++                {
++                    const int u = calResidual.magnitude(pos.pawn_key());
++                    const int margin = u / 2;
++#ifdef LOBE20_COUNT
++                    calCounters.consume(1, u, margin,
++                                        futilityValue <= alpha && futilityValue + margin > alpha);
++#endif
++                    futilityValue += margin;
++                }
++#endif
+ 
+                 // Futility pruning: parent node
+                 // (*Scaler): Generally, more frequent futility pruning scales well
+@@ -1671,7 +1713,18 @@
+         auto bonus =
+           std::clamp(int(bestValue - ss->staticEval) * depth * (bestMove ? 12 : 19) / 128,
+                      -CORRECTION_HISTORY_LIMIT / 4, CORRECTION_HISTORY_LIMIT / 4);
+-        update_correction_history(pos, ss, *this, 1057 * bonus / 1024);
++        update_correction_history(pos, ss, *this, 1057 * bonus / 1024);
++#ifndef LOBE20_OFF
++        if (depth >= 2)
++        {
++            const auto key = pos.pawn_key();
++            const int err = LobeCalibration::error(bestValue, ss->staticEval);
++#ifdef LOBE20_COUNT
++            calCounters.observe(calResidual.magnitude(key), err);
++#endif
++            calResidual.update(key, err);
++        }
++#endif
+     }
+ 
+     // The search is now complete
+@@ -1707,7 +1760,13 @@
+ 
+     Key   posKey;
+     Move  move, bestMove;
+-    Value bestValue, value, futilityBase;
++    Value bestValue, value, futilityBase;
++#ifndef LOBE20_OFF
++    int calQMargin = 0;
++#ifdef LOBE20_COUNT
++    int calQU = 0;
++#endif
++#endif
+     bool  pvHit, givesCheck, capture;
+     int   moveCount;
+ 
+@@ -1792,7 +1851,15 @@
+         if (bestValue > alpha)
+             alpha = bestValue;
+ 
+-        futilityBase = ss->staticEval + 316;
++        futilityBase = ss->staticEval + 316;
++#ifndef LOBE20_OFF
++        const int u = calResidual.magnitude(pos.pawn_key());
++        calQMargin = u / 4;
++        futilityBase += calQMargin;
++#ifdef LOBE20_COUNT
++        calQU = u;
++#endif
++#endif
+     }
+ 
+     const PieceToHistory* contHist[] = {(ss - 1)->continuationHistory};
+@@ -1825,7 +1892,12 @@
+                 if (moveCount > 2)
+                     continue;
+ 
+-                Value futilityValue = futilityBase + PieceValue[pos.piece_on(move.to_sq())];
++                Value futilityValue = futilityBase + PieceValue[pos.piece_on(move.to_sq())];
++#if defined(LOBE20_COUNT) && !defined(LOBE20_OFF)
++                // Conditional material-futility boundary crossing only, not a causal rescue.
++                calCounters.consume(2, calQU, calQMargin,
++                                    futilityValue - calQMargin <= alpha && futilityValue > alpha);
++#endif
+ 
+                 // If static eval + value of piece we are going to capture is
+                 // much lower than alpha, we can prune this move.

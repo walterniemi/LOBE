@@ -1,0 +1,22 @@
+{
+  "schema": "lobe20-calibration-v1",
+  "source": "96b1f64ec4b4bf725e6e5443fe99d14bac003f81",
+  "network": "nn-cffaa7088d7d.nnue",
+  "bench": 1473344,
+  "arms": [
+    "CALIBRATION"
+  ],
+  "modes": [
+    "COMP",
+    "OFF",
+    "COUNT"
+  ],
+  "nodes": 100000,
+  "pairs": 700,
+  "opening_start_one_based": 14001,
+  "workers": 12,
+  "threads": 1,
+  "hash_mb": 32,
+  "design": "RD-003 DISCOVERY-8 v2, section 3.2",
+  "status": "source implementation; native gates pending"
+}
