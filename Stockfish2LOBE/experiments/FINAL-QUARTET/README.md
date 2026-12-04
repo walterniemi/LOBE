@@ -20,3 +20,13 @@ Build gate: exact committed patch contents, isolated Git apply/reverse/reapply h
 ## Experiment protocol
 
 Freeze existing DISSENT/CONTEXT Gen2 binaries for 1000-game validation; separate experiment from this quartet. Start this quartet with 40 color-reversed opening pairs per arm, then fresh 500 pairs per surviving arm, 100K nodes, 1 thread, 32 MiB hash; 500K/1M and equal movetime follow on predeclared matched cohorts. Record complete-pair pentanomial and bootstrap intervals. All factorial arms share exactly the same openings, compare main and interaction effects on paired scores; mask zero checks parity. Do not select winner and claim confirmatory significance on same data. New designs are experimental and uncompiled at commit time.
+
+## Arena
+
+`arena.py` is a self-contained native UCI match runner using python-chess (not fastchess; avoid pooling its timing measurements with the old runner). It uses the same fixed-node/one-thread/hash design and draws at 300 plies, with automatic claimable-draw adjudication via python-chess. Select --ms for equal movetime. Pass an EPD book to deterministically sample --pairs roots or a frozen JSON openings array containing exactly that many unique roots. Same roots and reversed colors for every arm. For example from repo root:
+
+```powershell
+py -3 -u .\\Stockfish2LOBE\\experiments\\FINAL-QUARTET\\arena.py --build "..\\LOBE-Arena\\final-quartet-build-v1" --openings "..\\LOBE-Arena\\UHO_Lichess_4852_v1.epd" --out "..\\LOBE-Arena\\final-quartet-100k-v1" --pairs 40 --nodes 100000 --workers 6
+```
+
+Use actual EPD location. Resume the same command with --retry-failed if needed; accepted per-game receipts verify telemetry and PGN hashes on resume. Ctrl+C drains active workers; a STOP file stops scheduling. Remove STOP before resuming. Use separate --out for larger cohorts and budgets. Reuse the generated cohort.json for equal-time comparison. --arms selects subsets; ablation uses TRINITY-MASK-0 through -6 plus LOBE-13-TRINITY. The arena implementation is new and must pass a two-pair pilot before use for statistical inference. Timing uses reported engine time (wall time fallback), not pure matched-position overhead.
