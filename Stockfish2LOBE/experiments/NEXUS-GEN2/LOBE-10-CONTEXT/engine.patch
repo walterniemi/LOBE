@@ -1,0 +1,22 @@
+diff --git a/Stockfish2LOBE/engine/src/movepick.cpp b/Stockfish2LOBE/engine/src/movepick.cpp
+--- a/Stockfish2LOBE/engine/src/movepick.cpp
++++ b/Stockfish2LOBE/engine/src/movepick.cpp
+@@ -228,9 +228,15 @@
+         else if constexpr (Type == QUIETS)
+         {
+             // histories
+-            m.value = 2 * (*mainHistory)[us][m.raw()];
++            // GEN2-10: retain native weighting unless recent histories agree
++            // against negative general history; transfer only 1/4 coefficient.
++            const int general = (*mainHistory)[us][m.raw()];
++            const int recent0 = (*continuationHistory[0])[pc][to];
++            const int recent1 = (*continuationHistory[1])[pc][to];
++            m.value = 2 * general;
+             m.value += 2 * sharedHistory->pawn_entry(pos)[pc][to];
+-            m.value += (*continuationHistory[0])[pc][to];
+-            m.value += (*continuationHistory[1])[pc][to];
++            m.value += recent0 + recent1;
++            if (general < 0 && recent0 > 0 && recent1 > 0)
++                m.value += (recent0 - general) / 4;
+             m.value += (*continuationHistory[2])[pc][to];
+             m.value += (*continuationHistory[3])[pc][to];

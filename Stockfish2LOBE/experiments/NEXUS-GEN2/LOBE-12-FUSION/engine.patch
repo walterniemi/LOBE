@@ -1,0 +1,279 @@
+diff --git a/Stockfish2LOBE/engine/src/nnue/nnue_accumulator.cpp b/Stockfish2LOBE/engine/src/nnue/nnue_accumulator.cpp
+--- a/Stockfish2LOBE/engine/src/nnue/nnue_accumulator.cpp
++++ b/Stockfish2LOBE/engine/src/nnue/nnue_accumulator.cpp
+@@ -31,12 +31,38 @@
+ #include "nnue_feature_transformer.h"  // IWYU pragma: keep
+ #include "simd.h"
+ 
++#ifdef LOBE_FLA_T
++    #include "lobe_fla_tile.h"
++    #include <cstdio>
++    #include <cstdlib>
++    #if LOBE_FLA_T < 1 || LOBE_FLA_T > 3
++        #error "FLA-T mode must be 1 (T2S), 2 (T2A), or 3 (T23)"
++    #endif
++    #if !defined(VECTOR) || defined(USE_RVV)
++        #error "Initial FLA-T requires fixed-width native SIMD"
++    #endif
++    #if defined(LOBE_FLA_PROFILE) || defined(LOBE_RFC_LIVE) || defined(LOBE_RFC_PROFILE)
++        #error "Run FLA-T alone"
++    #endif
++#elif defined(LOBE_FLA_VERIFY)
++    #error "FLA verification requires a tile candidate"
++#endif
++
+ namespace Stockfish::Eval::NNUE {
+ 
+ using namespace SIMD;
+ 
+ namespace {
++#ifdef LOBE_FLA_T
++constexpr bool fla_length(usize n) {
++    return n == 2 || (LOBE_FLA_T == 3 && n == 3);
++}
++template<unsigned N, bool Both>
++bool fla_fuse(Color p, Square ksq, Square blackKsq, const FeatureTransformer& ft,
++              AccumulatorState* states);
++#endif
+ 
++
+ template<bool Forward>
+ void update_accumulator_incremental(Color                     perspective,
+                                     const FeatureTransformer& featureTransformer,
+@@ -157,6 +183,37 @@
+     return 0;
+ }
+ 
++#ifdef LOBE_FLA_T
++template<bool Both>
++bool AccumulatorStack::fla_attempt(Color p, Square ksq, Square blackKsq,
++                                   const FeatureTransformer& ft, usize begin, usize end, [[maybe_unused]] unsigned kind) {
++    const auto n = end - begin;
++    assert(fla_length(n));
++#ifdef LOBE_FLA_VERIFY
++    ++flaTileAudit.attempted[kind][n-2];
++#endif
++    bool fused;
++    if constexpr (LOBE_FLA_T == 3)
++        fused = n == 3 ? fla_fuse<3,Both>(p,ksq,blackKsq,ft,accumulators.data()+begin)
++                       : fla_fuse<2,Both>(p,ksq,blackKsq,ft,accumulators.data()+begin);
++    else
++        fused = fla_fuse<2,Both>(p,ksq,blackKsq,ft,accumulators.data()+begin);
++#ifdef LOBE_FLA_VERIFY
++    flaTileAudit.fused[kind][n-2] += fused;
++#endif
++    return fused;
++}
++#ifdef LOBE_FLA_VERIFY
++AccumulatorStack::FlaTileAudit::~FlaTileAudit() {
++    for (unsigned k=0;k<3;++k)
++        for (unsigned i=0;i<2;++i)
++            if (attempted[k][i])
++                std::fprintf(stderr,"LOBE_FLA_TILE kind=%u length=%u attempted=%llu fused=%llu checkpoints=%llu\n",
++                    k,i+2,attempted[k][i],fused[k][i],fused[k][i]*(i+2)*(k==2?2:1));
++}
++#endif
++#endif
++
+ void AccumulatorStack::forward_update_incremental(Color                     perspective,
+                                                   const Position&           pos,
+                                                   const FeatureTransformer& featureTransformer,
+@@ -214,6 +271,15 @@
+         update_accumulator_incremental<true>(BLACK, featureTransformer, black_ksq,
+                                              accumulators[next], accumulators[next - 1]);
+ 
++#ifdef LOBE_FLA_T
++    // GEN2-12: try fusion only when raw dirty-threat workload is small.
++    // Large feature lists may benefit more from the native sequential locality.
++    if (size-1-shared_begin == 2
++        && accumulators[shared_begin+1].dirtyThreats.list.size()
++             + accumulators[shared_begin+2].dirtyThreats.list.size() <= 24
++        && fla_attempt<true>(WHITE,white_ksq,black_ksq,featureTransformer,shared_begin,size-1,2))
++        return;
++#endif
+     for (usize next = shared_begin + 1; next < size; ++next)
+         update_accumulator_incremental_both(featureTransformer, white_ksq, black_ksq,
+                                             accumulators[next], accumulators[next - 1]);
+@@ -614,6 +680,130 @@
+     target_state.computed[BLACK] = true;
+ }
+ 
++#ifdef LOBE_FLA_T
++struct FlaStep {
++    PSQFeatureSet::IndexList pr, pa;
++    ThreatFeatureSet::IndexList tr, ta;
++};
++
++template<unsigned N>
++void fla_apply(Color p, const FeatureTransformer& ft, AccumulatorState* states,
++               const FlaStep (&d)[N]) {
++    LobeFla::tile_major<N>(Dimensions,
++      [](IndexType& j) { increment_index(j); },
++      [&](IndexType j) { return load_tile(j,states[0].accumulation[p].data()); },
++      [&](IndexType j, Tile acc, unsigned i) {
++          acc = apply_psq_features<-1,true>(j,acc,d[i].pr,ft);
++          acc = apply_psq_features<+1,true>(j,acc,d[i].pa,ft);
++          acc = apply_threat_features<-1>(j,acc,d[i].tr,ft);
++          return apply_threat_features<+1>(j,acc,d[i].ta,ft);
++      },
++      [&](IndexType j, Tile acc, unsigned i) {
++          store_tile(j,states[i+1].accumulation[p].data(),acc);
++      });
++    LobeFla::tile_major<N>(IndexType(PSQTBuckets),
++      [](IndexType& j) { increment_psqt_index(j); },
++      [&](IndexType j) { return load_psqt(j,states[0].psqtAccumulation[p].data()); },
++      [&](IndexType j, PsqtTile acc, unsigned i) {
++          acc = apply_psqt<-1>(j,acc,d[i].pr,ft.psqtWeights.data());
++          acc = apply_psqt<+1>(j,acc,d[i].pa,ft.psqtWeights.data());
++          acc = apply_psqt<-1>(j,acc,d[i].tr,ft.threatAndPpPsqtWeights.data());
++          return apply_psqt<+1>(j,acc,d[i].ta,ft.threatAndPpPsqtWeights.data());
++      },
++      [&](IndexType j, PsqtTile acc, unsigned i) {
++          store_psqt(j,states[i+1].psqtAccumulation[p].data(),acc);
++      });
++    for (unsigned i=1;i<=N;++i) states[i].computed[p]=true;
++}
++
++template<unsigned N, bool Both>
++bool fla_fuse(Color p, Square ksq, Square blackKsq, const FeatureTransformer& ft,
++              AccumulatorState* states) {
++    constexpr unsigned perspectives = Both ? 2 : 1;
++    const std::array<Color,perspectives> colors = [&] {
++        if constexpr (Both) return std::array<Color,2>{WHITE,BLACK};
++        else return std::array<Color,1>{p};
++    }();
++    // Check all preconditions before touching any actual accumulator.
++    for (Color side : colors) {
++        if (!states[0].computed[side]) return false;
++        for (unsigned i=1;i<=N;++i) {
++            const auto& dirty=states[i].dirtyPiece;
++            if (states[i].computed[side] || PSQFeatureSet::requires_refresh(dirty,side)
++                || (type_of(dirty.pc)==KING && dirty.add_sq!=SQ_NONE))
++                return false;
++        }
++    }
++#ifdef LOBE_FLA_VERIFY
++    // Re-run the actual, unchanged native sequential operations first,
++    // then copy ONLY initialized perspective arrays (never dirty-list tails).
++    struct Expected {
++        std::array<i16,L1> acc;
++        std::array<i32,PSQTBuckets> psqt;
++    };
++    Expected expected[perspectives][N];
++    for (unsigned i=1;i<=N;++i) {
++        if constexpr (Both)
++            update_accumulator_incremental_both(ft,ksq,blackKsq,states[i],states[i-1]);
++        else
++            update_accumulator_incremental<true>(p,ft,ksq,states[i],states[i-1]);
++        for (unsigned s=0;s<perspectives;++s) {
++            Color side=colors[s];
++            if (!states[i].computed[side]) std::abort();
++            expected[s][i-1].acc=states[i].accumulation[side];
++            expected[s][i-1].psqt=states[i].psqtAccumulation[side];
++        }
++    }
++    for (unsigned i=1;i<=N;++i)
++        for (Color side:colors) states[i].computed[side]=false;
++#endif
++    // Per-ply native lists, not a merged or sorted delta. Shared extraction
++    // remains joint for the two perspectives, with original prefetch.
++    FlaStep d[perspectives][N];
++    const auto* base=ft.threatAndPpWeights.data();
++    const auto stride=FeatureTransformer::OutputDimensions;
++    for (unsigned i=0;i<N;++i) {
++        const auto& state=states[i+1];
++        auto& a=d[0][i];
++        if constexpr (Both) {
++            auto& b=d[1][i];
++            ThreatFeatureSet::append_changed_indices_both(ksq,blackKsq,state.dirtyThreats,
++                a.tr,a.ta,b.tr,b.ta,base,stride);
++            PairFeatureSet::append_changed_indices_both(ksq,blackKsq,state.dirtyPawnPairs,
++                a.tr,a.ta,b.tr,b.ta,base,stride);
++            PSQFeatureSet::append_changed_indices(WHITE,ksq,state.dirtyPiece,a.pr,a.pa);
++            PSQFeatureSet::append_changed_indices(BLACK,blackKsq,state.dirtyPiece,b.pr,b.pa);
++        } else {
++            ThreatFeatureSet::append_changed_indices(p,ksq,state.dirtyThreats,a.tr,a.ta,base,stride);
++            PairFeatureSet::append_changed_indices(p,ksq,state.dirtyPawnPairs,a.tr,a.ta,base,stride);
++            PSQFeatureSet::append_changed_indices(p,ksq,state.dirtyPiece,a.pr,a.pa);
++        }
++    }
++    for (unsigned s=0;s<perspectives;++s)
++        fla_apply<N>(colors[s],ft,states,d[s]);
++#ifdef LOBE_FLA_VERIFY
++    for (unsigned s=0;s<perspectives;++s)
++        for (unsigned i=0;i<N;++i) {
++            Color side=colors[s];
++            if (!states[i+1].computed[side]) std::abort();
++            for (unsigned j=0;j<L1;++j)
++                if (expected[s][i].acc[j]!=states[i+1].accumulation[side][j]) {
++                    std::fprintf(stderr,"LOBE_FLA_MISMATCH length=%u ply=%u perspective=%u lane=%u expected=%d actual=%d\n",
++                        N,i+1,unsigned(side),j,int(expected[s][i].acc[j]),int(states[i+1].accumulation[side][j]));
++                    std::abort();
++                }
++            for (unsigned j=0;j<PSQTBuckets;++j)
++                if (expected[s][i].psqt[j]!=states[i+1].psqtAccumulation[side][j]) {
++                    std::fprintf(stderr,"LOBE_FLA_MISMATCH length=%u ply=%u perspective=%u psqt=%u expected=%d actual=%d\n",
++                        N,i+1,unsigned(side),j,int(expected[s][i].psqt[j]),int(states[i+1].psqtAccumulation[side][j]));
++                    std::abort();
++                }
++        }
++#endif
++    return true;
++}
++#endif
++
+ Bitboard get_changed_pieces(const std::array<Piece, SQUARE_NB>& oldPieces,
+                             const std::array<Piece, SQUARE_NB>& newPieces) {
+ #if defined(USE_AVX2)
+diff --git a/Stockfish2LOBE/engine/src/nnue/nnue_accumulator.h b/Stockfish2LOBE/engine/src/nnue/nnue_accumulator.h
+--- a/Stockfish2LOBE/engine/src/nnue/nnue_accumulator.h
++++ b/Stockfish2LOBE/engine/src/nnue/nnue_accumulator.h
+@@ -133,6 +133,18 @@
+                                          usize                     white_begin,
+                                          usize                     black_begin) noexcept;
+ 
++#ifdef LOBE_FLA_T
++    template<bool Both>
++    bool fla_attempt(Color p, Square whiteOrSingleKsq, Square blackKsq,
++                     const FeatureTransformer& ft, usize begin, usize end, unsigned kind);
++#ifdef LOBE_FLA_VERIFY
++    struct FlaTileAudit {
++        // Kinds: 0 single, 1 catch-up, 2 shared. Length index n-2.
++        unsigned long long attempted[3][2]{}, fused[3][2]{};
++        ~FlaTileAudit();
++    } flaTileAudit;
++#endif
++#endif
+     std::array<AccumulatorState, MaxSize> accumulators;
+     usize                                 size = 1;
+ };
+diff --git a/Stockfish2LOBE/engine/src/nnue/lobe_fla_tile.h b/Stockfish2LOBE/engine/src/nnue/lobe_fla_tile.h
+new file mode 100644
+--- /dev/null
++++ b/Stockfish2LOBE/engine/src/nnue/lobe_fla_tile.h
+@@ -0,0 +1,25 @@
++// SPDX-License-Identifier: GPL-3.0-or-later
++#ifndef LOBE_FLA_TILE_H_INCLUDED
++#define LOBE_FLA_TILE_H_INCLUDED
++namespace Stockfish::Eval::NNUE::LobeFla {
++
++// Fixed-length tile-major schedule. Each checkpoint is written exactly once.
++// Advance and all tile operations are supplied by the native accumulator.
++template<unsigned N, typename Index, typename Advance, typename Load, typename Step, typename Store>
++inline void tile_major(Index limit, Advance advance, Load load, Step step, Store store) {
++    static_assert(N == 2 || N == 3);
++    for (Index j = 0; j < limit; advance(j)) {
++        auto acc = load(j);
++        acc = step(j, acc, 0U);
++        store(j, acc, 0U);
++        acc = step(j, acc, 1U);
++        store(j, acc, 1U);
++        if constexpr (N == 3) {
++            acc = step(j, acc, 2U);
++            store(j, acc, 2U);
++        }
++    }
++}
++
++} // namespace Stockfish::Eval::NNUE::LobeFla
++#endif

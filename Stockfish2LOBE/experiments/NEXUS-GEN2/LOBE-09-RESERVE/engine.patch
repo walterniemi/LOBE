@@ -1,0 +1,16 @@
+diff --git a/Stockfish2LOBE/engine/src/search.cpp b/Stockfish2LOBE/engine/src/search.cpp
+--- a/Stockfish2LOBE/engine/src/search.cpp
++++ b/Stockfish2LOBE/engine/src/search.cpp
+@@ -1166,7 +1166,11 @@
+         if (!rootNode && pos.non_pawn_material(us) && !is_loss(bestValue))
+         {
+             // Skip quiet moves if movecount exceeds our threshold
+-            if (moveCount >= (3 + depth * depth) / (2 - improving))
++            // GEN2-09: shift the reserve toward non-improving nodes (1/3 vs 2).
++            const int quietLimit = (3 + depth * depth) / (2 - improving);
++            const int reserve = (ttCapture && depth >= 4 && !ss->inCheck)
++                                  ? (improving ? 1 : 3) : 0;
++            if (moveCount >= quietLimit + reserve)
+                 mp.skip_quiet_moves();
+ 
+             // Reduced depth of the next LMR search
