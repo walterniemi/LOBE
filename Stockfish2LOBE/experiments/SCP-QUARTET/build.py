@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 import zipfile
 
 BASE = "99cbdc174bba11581872255d325dc29d6fdb663b"
@@ -18,6 +19,8 @@ NET_SHA = "1a298aa575a085434d29027978dc36867fe9c5bcea9376654b7a8eba1e52dfc2"
 ARMS = ("CONTROL", "LOBE-05-CONVERGE", "LOBE-06-EXPLORE")
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
+sys.path.insert(0, str(HERE.parent))
+from verified_patch import init_isolated, apply_verified, verify_after_build, search_gate
 
 def sha(path):
     h = hashlib.sha256()
@@ -52,7 +55,7 @@ def main():
         p.error("jobs and timeout must be positive")
     # Refuse uncommitted changes to this runner or the patches.
     head = git("rev-parse", "HEAD").decode().strip()
-    for path in [Path(__file__), *[HERE / x / "engine.patch" for x in ARMS[1:]]]:
+    for path in [Path(__file__), HERE.parent / "verified_patch.py", *[HERE / x / "engine.patch" for x in ARMS[1:]]]:
         rel = path.resolve().relative_to(REPO).as_posix()
         if path.read_bytes().replace(b"\r\n", b"\n") != git("show", head + ":" + rel):
             raise RuntimeError("Uncommitted experiment file: " + rel)
@@ -62,7 +65,7 @@ def main():
     logs.mkdir()
     manifest = dict(schema="scp-quartet-build-v1", status="building", source=BASE,
                     experiment_commit=head, network_sha256=NET_SHA, architecture=a.arch,
-                    builds={})
+                    builds={}, patch_verification="isolated-content-roundtrip-v1")
     def save():
         (out / "build-manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf8")
     save()
@@ -75,19 +78,19 @@ def main():
             with zipfile.ZipFile(io.BytesIO(archive)) as z:
                 z.extractall(work)
             src = work / PREFIX / "src"
+            init_isolated(work, logs, arm, a.timeout)
             patch_hash = None
+            source_verification = {"roundtrip_verified": True, "targets": {}}
             if arm != "CONTROL":
                 patch = HERE / arm / "engine.patch"
                 patch_hash = sha(patch)
-                # git apply outside the working repository; no source checkout is modified.
                 patch_copy = work / "engine.patch"
                 patch_copy.write_bytes(patch.read_bytes().replace(b"\r\n", b"\n"))
-                for op in (["--check"], [], ["--reverse", "--check"]):
-                    run(["git", "apply", *op, str(patch_copy)], work,
-                        logs / (arm + "-patch-" + ("-".join(op) or "apply") + ".log"), a.timeout)
+                source_verification = apply_verified(work, PREFIX, patch_copy, logs, arm, a.timeout)
             shutil.copy2(net, src / NET)
             cmd = [a.make, "-j" + str(a.jobs), "build", "ARCH=" + a.arch]
             run(cmd, src, logs / (arm + "-build.log"), a.timeout)
+            verify_after_build(work, source_verification)
             exe = src / ("stockfish.exe" if os.name == "nt" else "stockfish")
             if sha(src / NET) != NET_SHA:
                 raise RuntimeError("Network changed: " + arm)
@@ -102,7 +105,8 @@ def main():
             elif split != perft:
                 raise RuntimeError("Perft4 split differs: " + arm)
             manifest["builds"][arm] = dict(executable=str(exe.relative_to(out)),
-                sha256=sha(exe), patch_sha256=patch_hash, perft4=197281, command=cmd)
+                sha256=sha(exe), patch_sha256=patch_hash, perft4=197281, command=cmd,
+                source_verification=source_verification)
             save()
         manifest["status"] = "verified_builds"
     except Exception as exc:

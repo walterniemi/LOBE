@@ -1,4 +1,7 @@
 # NEXUS-QUARTET — four isolated experiments
+
+> **Build integrity correction (2026-12-03):** the original RAE 278-game run used pristine source in all arms. Exit-code-only patch checking could silently skip changes. This branch now initializes each build as a separate Git root, verifies every intended source target changed, reverses and reapplies byte-for-byte, and records source hashes after compilation. Use a new output directory; do not reuse the old build or tournament receipts. The separate FUSION parity/activation gates remain mandatory; direct bench differentiation is recorded for the other arms.
+
 Baseline: pristine S000 99cbdc174bba11581872255d325dc29d6fdb663b; same pinned NNUE as RAE-QUARTET. No inherited RAE or SCP interventions. All arms use single-thread native MultiPV1 in competition. Experimental thresholds frozen for this generation; no strength claim.
 
 | Arm | Single intervention |

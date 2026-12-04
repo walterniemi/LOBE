@@ -1,5 +1,8 @@
 # RAE-QUARTET — Four independent native Stockfish experiments
 
+> **Build integrity correction (2026-12-03):** the original RAE 278-game run used pristine source in all arms. Exit-code-only patch checking could silently skip changes. This branch now initializes each build as a separate Git root, verifies every intended source target changed, reverses and reapplies byte-for-byte, and records source hashes after compilation. Use a new output directory; do not reuse the old build or tournament receipts. Direct absolute-path 100K bench comparisons are recorded for all four arms. A zero-difference trace is an unresolved activation question, not proof of equivalent strength.
+
+
 Status: **source patches committed; full native compilation, search activation and playing strength not yet verified.** No Elo claim.
 
 ## Frozen baseline and isolation

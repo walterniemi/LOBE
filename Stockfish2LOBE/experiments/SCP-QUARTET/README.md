@@ -1,5 +1,8 @@
 # SCP-QUARTET — Selective Complexity Preservation
 
+> **Build integrity correction (2026-12-03):** the original RAE 278-game run used pristine source in all arms. Exit-code-only patch checking could silently skip changes. This branch now initializes each build as a separate Git root, verifies every intended source target changed, reverses and reapplies byte-for-byte, and records source hashes after compilation. Use a new output directory; do not reuse the old build or tournament receipts. Native policy activation must be tested with MultiPV2 using the SCP harness; ordinary MultiPV1 bench is not an activation test.
+
+
 Four independent experiments from pristine Stockfish S000. No RAE-QUARTET mechanism is inherited. **Experimental code committed; native compilation, policy tests and match execution remain pending.** No Elo claim.
 
 ## Baseline and implementation
