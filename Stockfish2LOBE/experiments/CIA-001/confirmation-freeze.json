@@ -1,0 +1,79 @@
+{
+ "schema": "confirmation-freeze-v1",
+ "source": "99cbdc174bba11581872255d325dc29d6fdb663b",
+ "network_sha256": "1a298aa575a085434d29027978dc36867fe9c5bcea9376654b7a8eba1e52dfc2",
+ "candidates": {
+  "S000": {
+   "build_directory": "LOBE/cmra-quartet-build-v1",
+   "build_key": "CONTROL",
+   "sha256": "dd1cad9cf8ec66766763283d529f40a6c8f60924418137dccc06a474a234b5b8",
+   "patch_sha256": null,
+   "experiment_commit": "a475d335351782323eb9200552ad7c229e0f7304",
+   "build_manifest_sha256": "aceaa0682d3bb065288b1464a34cda162ba7a38709a196574a5f2afa7e3c1e24",
+   "frozen_executable": "S000/stockfish.exe"
+  },
+  "DISSENT-GEN2": {
+   "build_directory": "LOBE/cmra-quartet-build-v1/nexus-gen2-build-v1",
+   "build_key": "LOBE-11-DISSENT",
+   "sha256": "aea730648456675f9744f5e6a81071c5377d7088750380c33a72b3d729196457",
+   "patch_sha256": "4385c369e638108e4d0a1f08039e8d7386bcc88e36e8e191304bca7f70e82f29",
+   "experiment_commit": "d3cf05ef91c7f894d491b7513099f3e5e6dd7ae9",
+   "build_manifest_sha256": "56e378c37abdb1425981674a87c615652dde8b608c621bba64a4528aa906039f",
+   "frozen_executable": "DISSENT-GEN2/stockfish.exe"
+  },
+  "DISSENT-GEN1": {
+   "build_directory": "LOBE/cmra-quartet-build-v1/nexus-quartet-build-v2",
+   "build_key": "LOBE-11-DISSENT",
+   "sha256": "228bc8e6df2f05c32523737e87fa64b26f170b88f36ee844b7283bb765c8bb35",
+   "patch_sha256": "8c1a28c570025e6095105b370c27c54d6fa99a494fe935bdbd34e5e691268da1",
+   "experiment_commit": "4cd06a77ba42eecc2d67c5aeb856271fdad66ee1",
+   "build_manifest_sha256": "83b40dcd353b7a799322e90ac2b182677a62f30798bc7ede4673f5bb0f706877",
+   "frozen_executable": "DISSENT-GEN1/stockfish.exe"
+  },
+  "CONTEXT-GEN2": {
+   "build_directory": "LOBE/cmra-quartet-build-v1/nexus-gen2-build-v1",
+   "build_key": "LOBE-10-CONTEXT",
+   "sha256": "7021a64bdbb92e0cf7231905e581a67817d0346ac7bb7ae3b051b80c3962b09e",
+   "patch_sha256": "d65ab8dbf7d521ffb10eea285980b4f83b5e379023921f1041238cfe0cd16c81",
+   "experiment_commit": "d3cf05ef91c7f894d491b7513099f3e5e6dd7ae9",
+   "build_manifest_sha256": "56e378c37abdb1425981674a87c615652dde8b608c621bba64a4528aa906039f",
+   "frozen_executable": "CONTEXT-GEN2/stockfish.exe"
+  },
+  "ANCHOR": {
+   "build_directory": "LOBE/cmra-quartet-build-v1",
+   "build_key": "LOBE-16-ANCHOR",
+   "sha256": "aa4c87f4f1aea21189f4e1445b0d5dcfb7db42685f24da163590b93aef2b5ae6",
+   "patch_sha256": "68f699a3fee1c59d4953e5e117473e25697ebf96362b22ad4ca3b5bbf58e7b44",
+   "experiment_commit": "a475d335351782323eb9200552ad7c229e0f7304",
+   "build_manifest_sha256": "aceaa0682d3bb065288b1464a34cda162ba7a38709a196574a5f2afa7e3c1e24",
+   "frozen_executable": "ANCHOR/stockfish.exe"
+  },
+  "DEFER": {
+   "build_directory": "LOBE-Arena/rae-quartet-build-v4",
+   "build_key": "LOBE-02-DEFER",
+   "sha256": "39b0260b8788500ca48bfa7393a8e18025abd2d0828fa13094a10871e87489df",
+   "patch_sha256": "bce8d82772f491cabfd120d1e5df7648cd2573aae7780e829bb26b0f37846010",
+   "experiment_commit": "aaa73792a121314fee741b9fd808fe7398bf4f55",
+   "build_manifest_sha256": "6df193220e23f168297c19a4bf041f041b56db6cf1d20b38a6707ff2c19e5beb",
+   "frozen_executable": "DEFER/stockfish.exe"
+  },
+  "SENTINEL": {
+   "build_directory": "LOBE/cmra-quartet-build-v1/final-quartet-build-v1",
+   "build_key": "LOBE-15-SENTINEL",
+   "sha256": "37b62abdee72fdd915d45a672389ada62a3932a1dd7ec49718a3b6880c9e8252",
+   "patch_sha256": "0040cf23aa9f39088f748fb82715f96a780ba7ffca63afe59885feec121884ff",
+   "experiment_commit": "5301c9557bd1fa56e2b9f175cd8e97366b58175d",
+   "build_manifest_sha256": "06eab3622df9862cb914b577b934d50cf3effb6210d52abdfa71fa299d70535d",
+   "frozen_executable": "SENTINEL/stockfish.exe"
+  },
+  "PRISM": {
+   "build_directory": "LOBE/cmra-quartet-build-v1/final-quartet-build-v1",
+   "build_key": "LOBE-16-PRISM",
+   "sha256": "59872bc3dd889136346277cccac5f7f3ab477bdfc8d225f181e1bc6787aa1d3c",
+   "patch_sha256": "92ed7f0cae47eb2d67e58d685bfbb37dd7236164685f61254999c1879a5ca699",
+   "experiment_commit": "5301c9557bd1fa56e2b9f175cd8e97366b58175d",
+   "build_manifest_sha256": "06eab3622df9862cb914b577b934d50cf3effb6210d52abdfa71fa299d70535d",
+   "frozen_executable": "PRISM/stockfish.exe"
+  }
+ }
+}

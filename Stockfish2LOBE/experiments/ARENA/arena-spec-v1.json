@@ -1,0 +1,88 @@
+{
+ "schema": "lobe-arena-spec-v1",
+ "date": "2026-12-04",
+ "decision_record": "Stockfish2LOBE/evidence/RD-002-enhancement-plan.md \u00a710 (2026-12-04 scope decision)",
+ "reference": "S000",
+ "queue": [
+  "DISSENT-G1",
+  "DISSENT-G3P",
+  "DISSENT-G3X",
+  "DEFER-G2I",
+  "ANCHOR-G2P"
+ ],
+ "engines": {
+  "S000": {
+   "exe": "C:\\Users\\walte\\chessprogram\\LOBE-Arena\\frozen-confirmation-v1\\S000\\stockfish.exe",
+   "sha256": "dd1cad9cf8ec66766763283d529f40a6c8f60924418137dccc06a474a234b5b8",
+   "patch_sha256": null,
+   "source": "confirmation-freeze.json:S000"
+  },
+  "DISSENT-G1": {
+   "exe": "C:\\Users\\walte\\chessprogram\\LOBE-Arena\\frozen-confirmation-v1\\DISSENT-GEN1\\stockfish.exe",
+   "sha256": "228bc8e6df2f05c32523737e87fa64b26f170b88f36ee844b7283bb765c8bb35",
+   "patch_sha256": "8c1a28c570025e6095105b370c27c54d6fa99a494fe935bdbd34e5e691268da1",
+   "source": "confirmation-freeze.json:DISSENT-GEN1"
+  },
+  "DISSENT-G3P": {
+   "exe": "C:\\Users\\walte\\chessprogram\\LOBE-Arena\\frozen-rd002-v1\\DISSENT-G3P\\stockfish.exe",
+   "sha256": "3dd019369962b48f0539752c75d87d94904f33dba4e9e684fe02739848bd5339",
+   "patch_sha256": "77a3cbd28de1d0d7e9914b3bc0e8caf6a760c50d03ed8c68bffa8148603faad5",
+   "source": "rd002-build-v1:DISSENT-G3P-COMP"
+  },
+  "DISSENT-G3X": {
+   "exe": "C:\\Users\\walte\\chessprogram\\LOBE-Arena\\frozen-rd002-v1\\DISSENT-G3X\\stockfish.exe",
+   "sha256": "f5242be4e413d8f8a6bb5ca36dc22e46fc6c24542506eab9ea978e8ea7e205bc",
+   "patch_sha256": "370bcd2d59761fb9c208e12c2cbad9b8f74c3c8aec51ef871c0c36cbb77f044e",
+   "source": "rd002-build-v1:DISSENT-G3X-COMP"
+  },
+  "DEFER-G2I": {
+   "exe": "C:\\Users\\walte\\chessprogram\\LOBE-Arena\\frozen-rd002-v1\\DEFER-G2I\\stockfish.exe",
+   "sha256": "97e2258fc6771ecfddfae904b5ecae531304faf12fa1a3bf00a1a3a8d530919b",
+   "patch_sha256": "61678cac87aaed99175df4f12396e92345a3c14b653b9890a8126f246a8daaa8",
+   "source": "rd002-build-v1:DEFER-G2I-COMP"
+  },
+  "ANCHOR-G2P": {
+   "exe": "C:\\Users\\walte\\chessprogram\\LOBE-Arena\\frozen-rd002-v1\\ANCHOR-G2P\\stockfish.exe",
+   "sha256": "b4138e2b086dbbddd287317dc076a83b77313b73b9985612c6b7cb86fb22af9c",
+   "patch_sha256": "42bf72700c3544fd2c0e670fcb89cc86b3a0997a7075ceccd5b00f784755a04d",
+   "source": "rd002-build-v1:ANCHOR-G2P-COMP"
+  }
+ },
+ "network_sha256": "1a298aa575a085434d29027978dc36867fe9c5bcea9376654b7a8eba1e52dfc2",
+ "openings": {
+  "file": "C:\\Users\\walte\\chessprogram\\LOBE-Arena\\arena-openings-v1.epd",
+  "sha256": "90e795e23c4b98605dc8c28c54384b343936ea1e20ba12c72590244b35563cc7",
+  "count": 25000,
+  "seed": 20261204,
+  "source": "C:\\Users\\walte\\chessprogram\\LOBE-Arena\\UHO_Lichess_4852_v1.epd",
+  "source_sha256": "7a7f6470615a69c6cf23d565417701d38732876f480af90d67b42abade35644a",
+  "excluded_roots": 2029,
+  "order": "sequential; each opening played twice with colours reversed"
+ },
+ "conditions": {
+  "nodes": 100000,
+  "safety_tc": "300+5",
+  "threads": 1,
+  "hash_mb": 32,
+  "maxmoves": 150,
+  "adjudication": "none except the 150-move draw cap",
+  "tablebases": "none"
+ },
+ "sprt": {
+  "elo0": 0,
+  "elo1": 5,
+  "alpha": 0.01,
+  "beta": 0.05,
+  "model": "logistic",
+  "statistic": "pentanomial (fastchess default)",
+  "multiplicity": "Bonferroni over the 5 queued hypotheses (0.05 / 5)",
+  "cap_rounds": 20000,
+  "cap_meaning": "40,000 games without a decision = inconclusive"
+ },
+ "rules": [
+  "fastchess's SPRT decision is the result of record; ARENA/summarize.py recomputes it independently",
+  "no parameter, binary or opening change after the first game of a candidate",
+  "a failed or inconclusive candidate is archived as tested, not re-run",
+  "SPRT passers proceed to equal-time and higher-budget tests (separate approval)"
+ ]
+}

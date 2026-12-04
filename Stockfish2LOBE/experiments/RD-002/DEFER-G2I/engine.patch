@@ -1,0 +1,647 @@
+diff --git a/Stockfish2LOBE/engine/src/lobe_rd2.h b/Stockfish2LOBE/engine/src/lobe_rd2.h
+new file mode 100644
+index 0000000..3587302
+--- /dev/null
++++ b/Stockfish2LOBE/engine/src/lobe_rd2.h
+@@ -0,0 +1,308 @@
++#pragma once
++// RD-002 shared instrumentation and admission control
++// (Stockfish2LOBE/evidence/RD-002-enhancement-plan.md §3.1).
++//
++// Compile modes (at most one, except PARENT may combine with DIAG):
++//   (none)              competitive build of the enhanced model
++//   LOBE_RD2_OFF        mechanism compiled out; must be bench-identical to pristine S000
++//   LOBE_RD2_PARENT     reproduces the frozen parent exactly (the enhancement disabled)
++//   LOBE_RD2_DIAG       counters only; search identical to the build without DIAG
++//   LOBE_RD2_ADMIT      randomized admission among predicate events (p from LOBE_RD2_P, default 1/2)
++//   LOBE_RD2_PLACEBO    laboratory placebo: events drawn at random from the guard population at rate
++//                       LOBE_RD2_RATE (required), then randomized admission with LOBE_RD2_P
++//
++// Counters never influence search. The coin is a pure function of (position key, move, ply, seed): no RNG
++// state and no dependence on node counts or time. Probabilities are in units of 1/65536.
++#include <algorithm>
++#include <array>
++#include <cstdint>
++#include <cstdio>
++#include <cstdlib>
++
++namespace RD2 {
++using U = std::uint64_t;
++
++#ifdef LOBE_RD2_OFF
++inline constexpr bool enabled = false;
++#else
++inline constexpr bool enabled = true;
++#endif
++#ifdef LOBE_RD2_PARENT
++inline constexpr bool parent = true;
++#else
++inline constexpr bool parent = false;
++#endif
++#ifdef LOBE_RD2_ADMIT
++inline constexpr bool admit_mode = true;
++#else
++inline constexpr bool admit_mode = false;
++#endif
++#ifdef LOBE_RD2_PLACEBO
++inline constexpr bool placebo_mode = true;
++#else
++inline constexpr bool placebo_mode = false;
++#endif
++#if defined(LOBE_RD2_DIAG) || defined(LOBE_RD2_ADMIT) || defined(LOBE_RD2_PLACEBO)
++inline constexpr bool diag = true;
++#else
++inline constexpr bool diag = false;
++#endif
++inline constexpr bool randomized = admit_mode || placebo_mode;
++
++static_assert(!(admit_mode && placebo_mode), "ADMIT and PLACEBO are exclusive");
++static_assert(!(parent && randomized), "PARENT reproduces the frozen parent only");
++static_assert(enabled || !(parent || diag), "OFF excludes every other mode");
++
++inline constexpr const char* mode_name = !enabled     ? "off"
++                                       : placebo_mode ? "placebo"
++                                       : admit_mode   ? "admit"
++                                       : parent       ? (diag ? "parent-diag" : "parent")
++                                       : diag         ? "diag"
++                                                      : "comp";
++
++// ---------------------------------------------------------------- probabilities (randomized modes only)
++inline unsigned env_probability(const char* name, long fallback) {
++    const char* s = std::getenv(name);
++    long        v = fallback;
++    if (s && *s)
++    {
++        char* end = nullptr;
++        v         = std::strtol(s, &end, 10);
++        if (*end)
++            v = -1;
++    }
++    if (v < 0 || v > 65536)
++    {
++        std::fprintf(stderr, "RD2 invalid or missing %s (0..65536 required)\n", name);
++        std::abort();
++    }
++    return unsigned(v);
++}
++inline unsigned p_admit() {
++    static const unsigned v = env_probability("LOBE_RD2_P", 32768);
++    return v;
++}
++inline unsigned p_rate() {
++    static const unsigned v = env_probability("LOBE_RD2_RATE", -1);
++    return v;
++}
++// Placebo relief magnitude in reduction units (G3X laboratory placebo only), calibrated on D2-cal so the
++// placebo's mean dose matches the predicate events' mean relief. Required in that mode.
++inline int placebo_relief() {
++    static const int v = int(env_probability("LOBE_RD2_RELIEF", -1));
++    return v;
++}
++
++// ---------------------------------------------------------------- deterministic coin
++constexpr U mix64(U x) {  // splitmix64 finalizer
++    x ^= x >> 30;
++    x *= 0xbf58476d1ce4e5b9ULL;
++    x ^= x >> 27;
++    x *= 0x94d049bb133111ebULL;
++    x ^= x >> 31;
++    return x;
++}
++inline constexpr U SEED_ADMIT   = 0x52443030322d4131ULL;  // "RD002-A1"
++inline constexpr U SEED_PLACEBO = 0x52443030322d5031ULL;  // "RD002-P1"
++constexpr unsigned coin(U key, unsigned move, int ply, U seed) {
++    return unsigned(mix64(key ^ (U(move) * 0x9e3779b97f4a7c15ULL) ^ (U(unsigned(ply)) << 56) ^ seed)
++                    & 0xffffU);
++}
++
++// Event class for one candidate event: 0 none, 1 treated, 2 withheld.
++// guard: the population on which the mechanism could act; pred: the mechanism's predicate.
++inline int decide(bool guard, bool pred, U key, unsigned move, int ply) {
++    if constexpr (!enabled)
++        return 0;
++    else if constexpr (placebo_mode)
++    {
++        if (!guard || coin(key, move, ply, SEED_PLACEBO) >= p_rate())
++            return 0;
++        return coin(key, move, ply, SEED_ADMIT) < p_admit() ? 1 : 2;
++    }
++    else if constexpr (admit_mode)
++    {
++        if (!guard || !pred)
++            return 0;
++        return coin(key, move, ply, SEED_ADMIT) < p_admit() ? 1 : 2;
++    }
++    else
++        return guard && pred ? 1 : 0;
++}
++
++// ---------------------------------------------------------------- native arithmetic helpers (unit-tested)
++// Child depth after S000's hindsight adjustment (search.cpp:867-870).
++constexpr int hindsight(int d, int priorReduction, bool opponentWorsening, bool evalSumAbove166) {
++    if (priorReduction >= 3 && !opponentWorsening)
++        ++d;
++    if (priorReduction >= 2 && d >= 2 && evalSumAbove166)
++        --d;
++    return d;
++}
++// Delivered dose of a +1 relief: child depth with relief and reported reduction `seenR`, minus native.
++constexpr int dose(int dNative, int nativeR, int seenR, bool ow, bool e) {
++    return hindsight(dNative + 1, seenR, ow, e) - hindsight(dNative, nativeR, ow, e);
++}
++// NEXUS-GEN2 DISSENT relief and boundary rule.
++constexpr int  g2_relief(int recentSum) { return 512 + std::min(512, (recentSum - 2048) / 8); }
++constexpr bool g2_cross(int r, int relief) { return (r - relief) / 1024 < r / 1024; }
++
++// ---------------------------------------------------------------- counters
++enum Counter {
++    guard, eligible, applied, withheld,
++    raise_t, raise_w, cut_t, cut_w, best_t, best_w, nodes_t, nodes_w,
++    dose0, dose1, dose2, doseother, pdose0, pdose1, pdose2, pdoseother,
++    g2cross, rescue_t, rescue_w,
++    node_t, node_w, node_nodes_t, node_nodes_w, node_cut_t, node_cut_w, node_cutidx_t, node_cutidx_w,
++    detected, deferred, deferred_emitted, ord_errors, list_overflow,
++    relief_sum, native_d1,
++    count
++};
++inline constexpr const char* names[count] = {
++    "guard", "eligible", "applied", "withheld",
++    "raise_t", "raise_w", "cut_t", "cut_w", "best_t", "best_w", "nodes_t", "nodes_w",
++    "dose0", "dose1", "dose2", "doseother", "pdose0", "pdose1", "pdose2", "pdoseother",
++    "g2cross", "rescue_t", "rescue_w",
++    "node_t", "node_w", "node_nodes_t", "node_nodes_w", "node_cut_t", "node_cut_w", "node_cutidx_t",
++    "node_cutidx_w",
++    "detected", "deferred", "deferred_emitted", "ord_errors", "list_overflow",
++    "relief_sum", "native_d1"};
++
++struct State {
++    std::array<U, count>             c{};
++    std::array<std::int16_t, 256>    relief{};  // native reduction of a treated LMR event, by parent ply
++};
++inline thread_local State state{};
++
++inline void reset() {
++    if constexpr (diag)
++        state = State{};
++}
++inline void add(Counter k, U n = 1) {
++    if constexpr (diag)
++        state.c[k] += n;
++    else
++    {
++        (void) k;
++        (void) n;
++    }
++}
++inline void report() {
++    if constexpr (diag)
++    {
++        std::fprintf(stderr, "RD2 mode=%s", mode_name);
++        if constexpr (randomized)
++            std::fprintf(stderr, " p=%u", p_admit());
++        if constexpr (placebo_mode)
++            std::fprintf(stderr, " rate=%u", p_rate());
++        if (std::getenv("LOBE_RD2_RELIEF"))
++            std::fprintf(stderr, " relief=%d", placebo_relief());
++        for (unsigned i = 0; i < count; ++i)
++            std::fprintf(stderr, " %s=%llu", names[i], static_cast<unsigned long long>(state.c[i]));
++        std::fputc('\n', stderr);
++    }
++}
++
++// Event outcome after the move's complete search (re-searches included).
++inline void outcome(int cls, bool raised, bool cut, U nodes) {
++    if constexpr (diag)
++    {
++        if (cls == 1)
++        {
++            state.c[raise_t] += raised;
++            state.c[cut_t] += cut;
++            state.c[nodes_t] += nodes;
++        }
++        else if (cls == 2)
++        {
++            state.c[raise_w] += raised;
++            state.c[cut_w] += cut;
++            state.c[nodes_w] += nodes;
++        }
++    }
++    else
++    {
++        (void) cls;
++        (void) raised;
++        (void) cut;
++        (void) nodes;
++    }
++}
++
++// Dose classification: the parent marks a treated LMR search; the child classifies at its hindsight step.
++inline void mark(int ply, int nativeR) {
++    if constexpr (diag)
++    {
++        if (ply >= 0 && ply < 256)
++            state.relief[ply] = std::int16_t(nativeR);
++    }
++    else
++    {
++        (void) ply;
++        (void) nativeR;
++    }
++}
++inline void unmark(int ply) {
++    if constexpr (diag)
++    {
++        if (ply >= 0 && ply < 256)
++            state.relief[ply] = 0;
++    }
++    else
++        (void) ply;
++}
++// depthIn is the child's input depth (native depth + 1). parentRule: the reported reduction is newDepth - d.
++inline void classify(int parentPly, int depthIn, bool ow, bool e) {
++    if constexpr (diag)
++    {
++        if (parentPly < 0 || parentPly >= 256 || !state.relief[parentPly])
++            return;
++        const int R           = state.relief[parentPly];
++        state.relief[parentPly] = 0;
++        const int dn          = depthIn - 1;
++        const int active      = dose(dn, R, parent ? R - 1 : R, ow, e);
++        const int parentRule  = dose(dn, R, R - 1, ow, e);
++        add(active == 0 ? dose0 : active == 1 ? dose1 : active == 2 ? dose2 : doseother);
++        add(parentRule == 0 ? pdose0 : parentRule == 1 ? pdose1 : parentRule == 2 ? pdose2 : pdoseother);
++    }
++    else
++    {
++        (void) parentPly;
++        (void) depthIn;
++        (void) ow;
++        (void) e;
++    }
++}
++
++// Per-node attribution of the final best move to treated or withheld events. Empty in non-DIAG builds.
++template<bool D>
++struct NodeLogT {
++    std::array<std::uint16_t, 32> t{}, w{};
++    int                           nt = 0, nw = 0;
++    void                          note(int cls, std::uint16_t move) {
++        auto& list = cls == 1 ? t : w;
++        int&  n    = cls == 1 ? nt : nw;
++        if (cls != 1 && cls != 2)
++            return;
++        if (n < int(list.size()))
++            list[n++] = move;
++        else
++            add(list_overflow);
++    }
++    void finish(std::uint16_t best) {
++        if (!best)
++            return;
++        if (std::find(t.begin(), t.begin() + nt, best) != t.begin() + nt)
++            add(best_t);
++        else if (std::find(w.begin(), w.begin() + nw, best) != w.begin() + nw)
++            add(best_w);
++    }
++};
++template<>
++struct NodeLogT<false> {
++    void note(int, std::uint16_t) {}
++    void finish(std::uint16_t) {}
++};
++using NodeLog = NodeLogT<diag>;
++
++}  // namespace RD2
+diff --git a/Stockfish2LOBE/engine/src/movepick.cpp b/Stockfish2LOBE/engine/src/movepick.cpp
+index b97508a..4411dcc 100644
+--- a/Stockfish2LOBE/engine/src/movepick.cpp
++++ b/Stockfish2LOBE/engine/src/movepick.cpp
+@@ -18,6 +18,8 @@
+ 
+ #include "movepick.h"
+ 
++#include "lobe_rd2.h"
++
+ #include <cassert>
+ #include <limits>
+ #include <utility>
+@@ -37,6 +39,7 @@ enum Stages {
+     GOOD_CAPTURE,
+     QUIET_INIT,
+     GOOD_QUIET,
++    DEFERRED_CAPTURE,
+     BAD_CAPTURE,
+     BAD_QUIET,
+ 
+@@ -275,9 +278,40 @@ Move MovePicker::select(Pred filter) {
+ // This is the most important method of the MovePicker class. We emit one
+ // new pseudo-legal move on every call until there are no more moves left,
+ // picking the move with the highest score from a list of generated moves.
++// Pre-move geometric screen. It does not prove that a recapture is forced.
++bool MovePicker::routine_exchange(Move m) const {
++    const Color us = pos.side_to_move();
++    const Square to = m.to_sq(), from = m.from_sq();
++    const PieceType pt = type_of(pos.moved_piece(m));
++    if (m.type_of() != NORMAL || (pt != KNIGHT && pt != BISHOP && pt != ROOK)
++        || type_of(pos.piece_on(to)) != pt || !pos.legal(m) || pos.gives_check(m))
++        return false;
++    const Bitboard occupied = pos.pieces() ^ from;
++    const Bitboard attackers = pos.attackers_to(to, occupied) & occupied;
++    const Bitboard replies = attackers & pos.pieces(~us);
++    if (!replies || more_than_one(replies) || (attackers & pos.pieces(us)))
++        return false;
++    const Square replyFrom = lsb(replies);
++    const PieceType replyType = type_of(pos.piece_on(replyFrom));
++    return replyType != KING && !(replyType == PAWN && relative_rank(~us, to) == RANK_8)
++        && !(pos.blockers_for_king(~us) & replyFrom)
++        && relative_rank(~us, to) > relative_rank(~us, replyFrom);
++}
++
++// RD-002: the deferral population. Competitive, DIAG and ADMIT builds defer routine exchanges (DEFER's
++// predicate); the laboratory placebo defers non-routine SEE-passing captures drawn at LOBE_RD2_RATE.
++bool MovePicker::deferrable(Move m) const {
++    if constexpr (RD2::placebo_mode)
++        return !routine_exchange(m)
++            && RD2::coin(pos.key(), m.raw(), ply, RD2::SEED_PLACEBO) < RD2::p_rate();
++    else
++        return routine_exchange(m);
++}
++
+ Move MovePicker::next_move() {
+ 
+     constexpr int goodQuietThreshold = -14000;
++    lastDeferred = false;  // RD-002
+ top:
+     switch (stage)
+     {
+@@ -305,7 +339,18 @@ top:
+     case GOOD_CAPTURE :
+         if (select([&]() {
+                 if (pos.see_ge(*cur, -cur->value / 18))
+-                    return true;
++                {
++                    if ((!deferExchanges && !detectExchanges) || !deferrable(*cur))
++                        return true;
++                    if (!deferExchanges)  // RD-002: withheld node, detect only
++                    {
++                        ++detectCount;
++                        return true;
++                    }
++                    // Mark only after the native SEE test; reuse native capture buffer.
++                    cur->value = std::numeric_limits<int>::min();
++                    ++deferCount;  // RD-002
++                }
+                 std::swap(*endBadCaptures++, *cur);
+                 return false;
+             }))
+@@ -338,8 +383,20 @@ top:
+         ++stage;
+         [[fallthrough]];
+ 
++    case DEFERRED_CAPTURE :
++        if (deferExchanges && select([&]() { return cur->value == std::numeric_limits<int>::min(); }))
++        {
++            ++emitCount;  // RD-002
++            lastDeferred = true;
++            return *(cur - 1);
++        }
++        cur = moves;
++        endCur = endBadCaptures;
++        ++stage;
++        [[fallthrough]];
++
+     case BAD_CAPTURE :
+-        if (select([]() { return true; }))
++        if (select([&]() { return !deferExchanges || cur->value != std::numeric_limits<int>::min(); }))
+             return *(cur - 1);
+ 
+         // Prepare the pointers to loop over quiets again
+diff --git a/Stockfish2LOBE/engine/src/movepick.h b/Stockfish2LOBE/engine/src/movepick.h
+index 34c9fb3..c072e07 100644
+--- a/Stockfish2LOBE/engine/src/movepick.h
++++ b/Stockfish2LOBE/engine/src/movepick.h
+@@ -50,6 +50,14 @@ class MovePicker {
+     MovePicker(const Position&, Move, int, const CapturePieceToHistory*);
+     Move next_move();
+     void skip_quiet_moves();
++    void enable_exchange_deferral() { deferExchanges = true; }
++    // RD-002 G2I: withheld nodes detect deferrable captures without deferring them; the search maps
++    // emissions to native-order ordinals from these totals.
++    void enable_exchange_detection() { detectExchanges = true; }
++    int  deferred_total() const { return deferCount; }
++    int  deferred_emitted_total() const { return emitCount; }
++    int  detected_total() const { return detectCount; }
++    bool last_was_deferred() const { return lastDeferred; }
+ 
+    private:
+     template<typename Pred>
+@@ -70,6 +78,12 @@ class MovePicker {
+     Depth                        depth;
+     int                          ply;
+     bool                         skipQuiets = false;
++    bool                         deferExchanges = false;
++    bool                         routine_exchange(Move m) const;
++    bool                         deferrable(Move m) const;  // RD-002: routine exchange, or placebo draw
++    bool                         detectExchanges = false;
++    bool                         lastDeferred    = false;
++    int                          deferCount = 0, emitCount = 0, detectCount = 0;
+     ExtMove                      moves[MAX_MOVES];
+ };
+ 
+diff --git a/Stockfish2LOBE/engine/src/search.cpp b/Stockfish2LOBE/engine/src/search.cpp
+index b7e6329..a1ca3f9 100644
+--- a/Stockfish2LOBE/engine/src/search.cpp
++++ b/Stockfish2LOBE/engine/src/search.cpp
+@@ -33,6 +33,7 @@
+ #include <string>
+ #include <utility>
+ 
++#include "lobe_rd2.h"
+ #include "bitboard.h"
+ #include "evaluate.h"
+ #include "history.h"
+@@ -261,6 +262,7 @@ void Search::Worker::start_searching() {
+         ponder = UCIEngine::move(bestThread->rootMoves[0].pv[1], rootPos.is_chess960());
+ 
+     auto bestmove = UCIEngine::move(bestThread->rootMoves[0].pv[0], rootPos.is_chess960());
++    RD2::report();
+     main_manager()->updates.onBestmove(bestmove, ponder);
+ }
+ 
+@@ -268,6 +270,7 @@ void Search::Worker::start_searching() {
+ // depth until the allocated thinking time has been consumed, the user stops
+ // the search, or the maximum search depth is reached.
+ bool Search::Worker::iterative_deepening() {
++    RD2::reset();
+ 
+     SearchManager* mainThread = (is_mainthread() ? main_manager() : nullptr);
+ 
+@@ -1110,10 +1113,37 @@ moves_loop:  // When in check, search starts here
+ 
+     MovePicker mp(pos, ttData.move, depth, &mainHistory, &lowPlyHistory, &captureHistory, contHist,
+                   &sharedHistory, ss->ply);
++    // RD-002 G2I: node-level treatment (randomized in ADMIT/PLACEBO builds; withheld nodes only detect)
++    int rd2NodeEvent = 0;  // 1 treated (deferral on), 2 withheld (detection only)
++    if constexpr (!PvNode)
++        if (RD2::enabled && depth >= 4 && !ss->inCheck && !priorCapture && !ss->ttPv && !ss->followPV
++            && !excludedMove && !seekMate && !limits.mate && is_valid(ss->staticEval)
++            && ss->staticEval >= VALUE_ZERO && !is_decisive(ss->staticEval)
++            && is_valid(eval) && eval >= VALUE_ZERO && !is_decisive(eval)
++            && !pos.blockers_for_king(us)
++            && pos.non_pawn_material(us) == pos.non_pawn_material(~us)
++            && pos.count<PAWN>(us) == pos.count<PAWN>(~us))
++        {
++            if constexpr (RD2::randomized)
++                rd2NodeEvent =
++                  RD2::coin(pos.key(), 0, ss->ply, RD2::SEED_ADMIT) < RD2::p_admit() ? 1 : 2;
++            else
++                rd2NodeEvent = 1;
++            if (rd2NodeEvent == 1)
++                mp.enable_exchange_deferral();
++            else
++                mp.enable_exchange_detection();
++        }
++    [[maybe_unused]] const u64 rd2NodeStart = RD2::diag ? u64(nodes) : 0;
++    // RD-002 G2I: native-order ordinals of deferred captures, in deferral order (RD-002 §4.3)
++    std::array<int, 32> rd2Fifo{};
++    int rd2FifoHead = 0, rd2FifoTail = 0, rd2SeenDefer = 0, rd2SeenEmit = 0;
++    [[maybe_unused]] std::array<std::uint64_t, 4> rd2Used{};  // DIAG: ordinals assigned (1..255)
+ 
+     value = bestValue;
+ 
+     int moveCount = 0;
++    [[maybe_unused]] RD2::NodeLog rd2Log;  // RD-002: empty in non-DIAG builds
+ 
+     // Step 14. Loop through all pseudo-legal moves until no moves remain
+     // or a beta cutoff occurs.
+@@ -1121,6 +1151,33 @@ moves_loop:  // When in check, search starts here
+     {
+         assert(move.is_ok());
+ 
++        // RD-002 G2I: a non-deferred move's native ordinal is its actual ordinal plus the deferred captures
++        // still pending (natively searched before it); a deferred capture keeps the ordinal it held when
++        // deferred. Deferred captures are legal, never excluded and never at root (DEFER's node gate).
++        int rd2Native = 0;
++        if constexpr (!RD2::parent)
++            if (rd2NodeEvent == 1)
++            {
++                const int newDefers     = mp.deferred_total() - rd2SeenDefer;
++                const int pendingBefore = rd2SeenDefer - rd2SeenEmit;
++                for (int k = 1; k <= newDefers; ++k)
++                {
++                    if (rd2FifoTail - rd2FifoHead < int(rd2Fifo.size()))
++                        rd2Fifo[rd2FifoTail++ % int(rd2Fifo.size())] = moveCount + pendingBefore + k;
++                    else
++                        RD2::add(RD2::ord_errors);
++                }
++                rd2SeenDefer = mp.deferred_total();
++                if (mp.last_was_deferred())
++                {
++                    if (rd2FifoHead < rd2FifoTail)
++                        rd2Native = rd2Fifo[rd2FifoHead++ % int(rd2Fifo.size())];
++                    ++rd2SeenEmit;
++                }
++                else
++                    rd2Native = moveCount + 1 + (rd2SeenDefer - rd2SeenEmit);
++            }
++
+         if (move == excludedMove)
+             continue;
+ 
+@@ -1134,7 +1191,18 @@ moves_loop:  // When in check, search starts here
+         if (rootNode && !std::count(rootMoves.begin() + pvIdx, rootMoves.begin() + pvLast, move))
+             continue;
+ 
+-        ss->moveCount = ++moveCount;
++        ++moveCount;
++        // RD-002 G2I: every per-move consumer of moveCount uses the native-order ordinal
++        const int rd2Ordinal = rd2Native ? rd2Native : moveCount;
++        ss->moveCount        = rd2Ordinal;
++        if constexpr (RD2::diag)
++            if (rd2NodeEvent == 1)
++            {
++                if (rd2Ordinal < 1 || rd2Ordinal > 255 || ((rd2Used[rd2Ordinal / 64] >> (rd2Ordinal % 64)) & 1))
++                    RD2::add(RD2::ord_errors);
++                else
++                    rd2Used[rd2Ordinal / 64] |= 1ULL << (rd2Ordinal % 64);
++            }
+ 
+         if (rootNode && is_mainthread() && nodes > NODES_LIMIT_OUTPUT)
+         {
+@@ -1154,7 +1222,7 @@ moves_loop:  // When in check, search starts here
+ 
+         int delta = beta - alpha;
+ 
+-        int r = reduction(improving, depth, moveCount, delta);
++        int r = reduction(improving, depth, rd2Ordinal, delta);
+ 
+         // Increase reduction for ttPv nodes
+         // (*Scaler) Larger values scale well.
+@@ -1166,7 +1234,7 @@ moves_loop:  // When in check, search starts here
+         if (!rootNode && pos.non_pawn_material(us) && !is_loss(bestValue))
+         {
+             // Skip quiet moves if movecount exceeds our threshold
+-            if (moveCount >= (3 + depth * depth) / (2 - improving))
++            if (rd2Ordinal >= (3 + depth * depth) / (2 - improving))
+                 mp.skip_quiet_moves();
+ 
+             // Reduced depth of the next LMR search
+@@ -1303,6 +1371,7 @@ moves_loop:  // When in check, search starts here
+         }
+ 
+         u64 nodeCount = rootNode ? u64(nodes) : 0;
++        [[maybe_unused]] const u64 rd2MoveStart = RD2::diag ? u64(nodes) : 0;  // RD-002
+ 
+         // Step 17. Make the move
+         do_move(pos, move, st, givesCheck, ss);
+@@ -1320,7 +1389,7 @@ moves_loop:  // When in check, search starts here
+         // Base reduction offset to compensate for other tweaks
+         r += 697;
+ 
+-        r -= moveCount * 65;
++        r -= rd2Ordinal * 65;
+         r -= std::abs(correctionValue) / 26310;
+ 
+         // Increase reduction for cut nodes
+@@ -1359,7 +1428,7 @@ moves_loop:  // When in check, search starts here
+             r += r * 276 / (256 * depth + 268);
+ 
+         // Apply the computed LMR
+-        if (depth >= 2 && moveCount > 1)
++        if (depth >= 2 && rd2Ordinal > 1)
+         {
+             // In general we want to cap the LMR depth search at newDepth, but when
+             // reduction is negative, we allow this move a limited search extension
+@@ -1542,7 +1611,9 @@ moves_loop:  // When in check, search starts here
+ 
+         // If the move is worse than some previously searched move,
+         // remember it, to update its stats later.
+-        if (move != bestMove && moveCount <= SEARCHEDLIST_CAPACITY)
++        // RD-002 G2I: native ordinal; the size guard is neutral while ordinals are unique
++        if (move != bestMove && rd2Ordinal <= SEARCHEDLIST_CAPACITY
++            && capturesSearched.size() + quietsSearched.size() < usize(SEARCHEDLIST_CAPACITY))
+         {
+             if (capture)
+                 capturesSearched.push_back(move);
+@@ -1552,6 +1623,21 @@ moves_loop:  // When in check, search starts here
+     }
+ 
+     // Step 23. Check for mate and stalemate, otherwise update bestmove/countermove stats
++    if constexpr (RD2::diag)
++        rd2Log.finish(bestMove.raw());  // RD-002: was the final best move a treated or withheld event?
++    if constexpr (RD2::diag)  // RD-002 G2I: node-level outcome among nodes with a deferrable capture
++        if (rd2NodeEvent && mp.deferred_total() + mp.detected_total() > 0)
++        {
++            const bool t = rd2NodeEvent == 1;
++            RD2::add(t ? RD2::node_t : RD2::node_w);
++            RD2::add(t ? RD2::node_nodes_t : RD2::node_nodes_w, u64(nodes) - rd2NodeStart);
++            RD2::add(t ? RD2::node_cut_t : RD2::node_cut_w, bestValue >= beta);
++            if (bestValue >= beta)
++                RD2::add(t ? RD2::node_cutidx_t : RD2::node_cutidx_w, RD2::U(moveCount));
++            RD2::add(RD2::deferred, RD2::U(mp.deferred_total()));
++            RD2::add(RD2::deferred_emitted, RD2::U(mp.deferred_emitted_total()));
++            RD2::add(RD2::detected, RD2::U(mp.detected_total()));
++        }
+ 
+     assert(moveCount || !ss->inCheck || excludedMove || !MoveList<LEGAL>(pos).size());
+ 

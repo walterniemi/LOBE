@@ -1,0 +1,54 @@
+{'search': {'ran': 1240, 'seconds': 254.42, 'missing': 0}, 'referee': {'ran': 626, 'seconds': 558.47, 'missing': 0}} 1866 0 992
+ref 1000000 313 bounded 209 mate 0
+ref 5000000 313 bounded 200 mate 0
+nodes 2560445014
+
+== search 100000 referee 1000000
+CONTROL          diff 0 | strict q5 2.2 | common q124 mean 8.1 med 3 >=50:1 | delta_vs_S000 +0.00 ci (0.0, 0.0) better 0 worse 0 | strictdiff q0 +0.0
+LOBE-13-CREDIT   diff 33 | strict q7 1.6 | common q124 mean 7.0 med 3 >=50:0 | delta_vs_S000 +1.13 ci (-0.6, 2.9) better 18 worse 15 | strictdiff q0 +0.0
+LOBE-14-MIRROR   diff 41 | strict q6 1.0 | common q124 mean 6.7 med 2 >=50:1 | delta_vs_S000 +1.35 ci (-0.3, 3.0) better 25 worse 14 | strictdiff q1 +5.0
+LOBE-15-REBOUND  diff 44 | strict q5 2.2 | common q124 mean 9.2 med 4 >=50:2 | delta_vs_S000 -1.11 ci (-4.1, 1.4) better 20 worse 24 | strictdiff q0 +0.0
+LOBE-16-ANCHOR   diff 43 | strict q6 1.0 | common q124 mean 7.6 med 3 >=50:1 | delta_vs_S000 +0.46 ci (-1.4, 2.3) better 23 worse 20 | strictdiff q2 +8.0
+
+== search 1000000 referee 1000000
+CONTROL          diff 0 | strict q8 1.4 | common q124 mean 5.3 med 1 >=50:0 | delta_vs_S000 +0.00 ci (0.0, 0.0) better 0 worse 0 | strictdiff q0 +0.0
+LOBE-13-CREDIT   diff 46 | strict q8 1.4 | common q124 mean 6.5 med 3 >=50:0 | delta_vs_S000 -1.24 ci (-2.8, 0.0) better 21 worse 24 | strictdiff q0 +0.0
+LOBE-14-MIRROR   diff 61 | strict q12 0.5 | common q124 mean 5.3 med 0 >=50:0 | delta_vs_S000 -0.06 ci (-1.6, 1.5) better 32 worse 27 | strictdiff q2 +12.5
+LOBE-15-REBOUND  diff 64 | strict q11 2.0 | common q124 mean 5.1 med 0 >=50:0 | delta_vs_S000 +0.18 ci (-1.5, 2.0) better 32 worse 31 | strictdiff q1 +3.0
+LOBE-16-ANCHOR   diff 68 | strict q10 0.9 | common q124 mean 4.2 med 0 >=50:0 | delta_vs_S000 +1.03 ci (-1.0, 3.0) better 38 worse 28 | strictdiff q3 +7.3
+
+== search 100000 referee 5000000
+CONTROL          diff 0 | strict q12 3.6 | common q124 mean 8.5 med 0 >=50:0 | delta_vs_S000 +0.00 ci (0.0, 0.0) better 0 worse 0 | strictdiff q0 +0.0
+LOBE-13-CREDIT   diff 33 | strict q13 3.3 | common q124 mean 7.8 med 0 >=50:0 | delta_vs_S000 +0.69 ci (-0.9, 2.4) better 14 worse 18 | strictdiff q0 +0.0
+LOBE-14-MIRROR   diff 41 | strict q12 2.2 | common q124 mean 7.4 med 0 >=50:0 | delta_vs_S000 +1.06 ci (-1.0, 3.1) better 20 worse 21 | strictdiff q3 +6.0
+LOBE-15-REBOUND  diff 44 | strict q12 3.6 | common q124 mean 9.0 med 0 >=50:3 | delta_vs_S000 -0.50 ci (-4.1, 2.6) better 18 worse 24 | strictdiff q0 +0.0
+LOBE-16-ANCHOR   diff 43 | strict q11 8.9 | common q124 mean 8.3 med 0 >=50:0 | delta_vs_S000 +0.21 ci (-2.2, 2.6) better 19 worse 24 | strictdiff q1 +6.0
+  persistent_disagreement CONTROL 9.8 CREDIT 9.4 MIRROR 8.9 REBOUND 11.3 ANCHOR 10.2
+  emerging_disagreement CONTROL 5.1 CREDIT 3.5 MIRROR 3.5 REBOUND 3.5 ANCHOR 3.5
+  unanimous_reversal CONTROL 12.9 CREDIT 12.9 MIRROR 12.9 REBOUND 12.9 ANCHOR 12.9
+
+== search 1000000 referee 5000000
+CONTROL          diff 0 | strict q13 2.5 | common q124 mean 5.8 med 0 >=50:1 | delta_vs_S000 +0.00 ci (0.0, 0.0) better 0 worse 0 | strictdiff q0 +0.0
+LOBE-13-CREDIT   diff 46 | strict q12 2.8 | common q124 mean 7.2 med 0 >=50:0 | delta_vs_S000 -1.32 ci (-3.7, 1.0) better 20 worse 26 | strictdiff q1 +12.0
+LOBE-14-MIRROR   diff 61 | strict q12 1.2 | common q124 mean 4.8 med 0 >=50:1 | delta_vs_S000 +1.08 ci (-0.9, 3.1) better 34 worse 26 | strictdiff q2 +9.0
+LOBE-15-REBOUND  diff 64 | strict q8 3.4 | common q124 mean 5.5 med 0 >=50:0 | delta_vs_S000 +0.34 ci (-1.9, 2.6) better 29 worse 32 | strictdiff q4 -3.8
+LOBE-16-ANCHOR   diff 68 | strict q11 0.9 | common q124 mean 5.9 med 0 >=50:0 | delta_vs_S000 -0.02 ci (-2.3, 2.3) better 33 worse 34 | strictdiff q3 +8.3
+  persistent_disagreement CONTROL 6.7 CREDIT 7.7 MIRROR 5.4 REBOUND 6.3 ANCHOR 6.1
+  emerging_disagreement CONTROL 4.8 CREDIT 7.0 MIRROR 4.0 REBOUND 4.6 ANCHOR 6.1
+  unanimous_reversal CONTROL 1.7 CREDIT 1.6 MIRROR 1.6 REBOUND 1.6 ANCHOR 1.6
+CONTROL 100000 100063 15.45
+CONTROL 1000000 1000318 21.19
+LOBE-13-CREDIT 100000 100063 15.34
+LOBE-13-CREDIT 1000000 1000338 21.25
+LOBE-14-MIRROR 100000 100062 15.29
+LOBE-14-MIRROR 1000000 1000340 21.22
+LOBE-15-REBOUND 100000 100060 15.3
+LOBE-15-REBOUND 1000000 1000316 21.25
+LOBE-16-ANCHOR 100000 100064 15.31
+LOBE-16-ANCHOR 1000000 1000339 21.2
+referee top move agreement 1M vs 5M 75 124
+CONTROL changed 100k->1M 54
+LOBE-13-CREDIT changed 100k->1M 63
+LOBE-14-MIRROR changed 100k->1M 63
+LOBE-15-REBOUND changed 100k->1M 66
+LOBE-16-ANCHOR changed 100k->1M 60
