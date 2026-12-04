@@ -61,6 +61,7 @@ def main():
             label=arm if mode=="COMP" else arm+"-"+mode
             dest=out/label
             call(["git","clone","--no-hardlinks","--no-checkout",source,dest])
+            call(["git","config","core.autocrlf","false"],dest)
             call(["git","checkout","--detach",BASE],dest)
             before=tree(dest);patch=None
             if arm!="CONTROL":
