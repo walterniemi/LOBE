@@ -1,0 +1,80 @@
+{
+  "schema": "lobe20-nextgen-v1",
+  "source": "96b1f64ec4b4bf725e6e5443fe99d14bac003f81",
+  "network": "nn-cffaa7088d7d.nnue",
+  "bench": 1473344,
+  "lineage_commit": "8b80016666c2f44415629123addb4a5b59aa81eb",
+  "arms": [
+    "CONSENSUS",
+    "ECONOMY",
+    "SALVAGE",
+    "OPTIONALITY",
+    "SURPRISE"
+  ],
+  "lineage": {
+    "CONSENSUS": {
+      "parent": "DISSENT-G1",
+      "parent_blob": "02b22dcb2d58a22bc315b1fe0235ea1b9c405809",
+      "change": "require C0>0 and C1>0 for an otherwise applicable parent LMR intervention",
+      "activation": "successor_changed",
+      "parameters": {
+        "minimum_each": 1
+      }
+    },
+    "ECONOMY": {
+      "parent": "DISSENT-G3P",
+      "parent_blob": "2c98b65c352715998da8eced9d4cbaafdd1818df",
+      "change": "require native reduction >=2 before otherwise applicable pure LMR relief",
+      "activation": "successor_changed",
+      "parameters": {
+        "minimum_native_reduction": 2
+      }
+    },
+    "SALVAGE": {
+      "parent": "DISSENT-G3X",
+      "parent_blob": "b85271f3252ff8464a3b88865145da5520941b3b",
+      "change": "retain graded boundary gate and G2 LMR; bypass only near-boundary native futility with native SEE unchanged",
+      "activation": "successor_changed",
+      "parameters": {
+        "deficit_min": 0,
+        "deficit_max_exclusive": 112,
+        "native_pruning_depth_max_exclusive": 12
+      }
+    },
+    "OPTIONALITY": {
+      "parent": "DEFER-G2I",
+      "parent_blob": "e713edbd3b6d421812ca800633b13cf563f5e179",
+      "change": "release pending FIFO after at most two emitted good quiets; preserve iterator and ordinal accounting",
+      "activation": "successor_changed",
+      "parameters": {
+        "good_quiet_window": 2,
+        "fifo_capacity": 16
+      }
+    },
+    "SURPRISE": {
+      "parent": "ANCHOR-G2P",
+      "parent_blob": "94f7a91e0771f16148c4de1d09ce96777ab9dd12",
+      "change": "require prior valid TT lower-bound bit and stored value >= current beta before parent signal accepted",
+      "activation": "successor_changed",
+      "parameters": {
+        "minimum_cutoff_margin": 0
+      }
+    }
+  },
+  "modes": [
+    "COMP",
+    "OFF",
+    "COUNT"
+  ],
+  "optional_modes": [
+    "REF",
+    "PARENT"
+  ],
+  "nodes": 100000,
+  "threads": 1,
+  "hash_mb": 32,
+  "screen_pairs_proposed": 700,
+  "opening_start_one_based": null,
+  "status": "source_only",
+  "continuum": "offline_only"
+}
