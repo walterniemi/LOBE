@@ -114,6 +114,8 @@ def main():
         # Require actual successor-specific action, not inherited mechanism counters alone.
         if arm in ("CONSENSUS","ECONOMY","SURPRISE"):
             passed=passed and all(any(r["budget"]==n and r["counters"]["applied"]>0 for r in rows) for n in active)
+        if arm=="SALVAGE":
+            passed=passed and all(any(r["budget"]==n and r["counters"]["rescued_search"]>0 for r in rows) for n in active)
         parent_diff=sum(r["different_parent"] is True for r in rows)
         if m.get("parent_controls"):passed=passed and parent_diff>0
         report["arms"][arm]={"passed":passed,"competitive_sha256":m["builds"][arm]["sha256"],"active":active,"applied":applied,"different":diff,"different_parent":parent_diff if m.get("parent_controls") else None,"results":rows}
