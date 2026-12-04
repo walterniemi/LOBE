@@ -149,9 +149,20 @@ def main():
     manifest = json.loads((build/"build-manifest.json").read_text())
     if manifest.get("schema") != "scp-quartet-build-v1" or manifest["status"] != "verified_builds" or manifest["source"] != BASE or manifest["network_sha256"] != NET_SHA:
         raise RuntimeError("Build gate not satisfied")
+    if manifest.get("patch_verification") != "isolated-content-roundtrip-v1":
+        raise RuntimeError("Obsolete build: rebuild using corrected patch verifier")
     paths = {}
     for arm in NATIVE_ARMS:
-        exe = build / manifest["builds"][arm]["executable"]
+        row = manifest["builds"][arm]
+        evidence = row.get("source_verification", {})
+        targets = evidence.get("targets", {})
+        if evidence.get("roundtrip_verified") is not True or (arm == "CONTROL") != (not targets):
+            raise RuntimeError("Missing source verification: " + arm)
+        for rel, proof in targets.items():
+            source = (build / arm / rel).resolve(strict=True)
+            if (build / arm).resolve() not in source.parents or proof.get("before") == proof.get("after") or sha(source) != proof.get("after"):
+                raise RuntimeError("Source identity mismatch: " + arm + " " + rel)
+        exe = (build / row["executable"]).resolve(strict=True)
         if sha(exe) != manifest["builds"][arm]["sha256"] or sha(exe.parent/NET) != NET_SHA:
             raise RuntimeError("Asset identity changed: " + arm)
         paths[arm] = exe
