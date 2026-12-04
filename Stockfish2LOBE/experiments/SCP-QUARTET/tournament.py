@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Paired SCP-QUARTET matches against the pinned S000 control."""
 import argparse
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ThreadPoolExecutor, wait, FIRST_COMPLETED
 import hashlib
 import json
 import math
@@ -86,6 +86,11 @@ def play(white, black, engines, opening, game_id, mode, budget, max_plies, trace
         row = dict(game_id=game_id, pair=meta["pair"], arm=meta["arm"], opponent=meta["opponent"],
                    engine=name, color="white" if board.turn else "black", ply=board.ply()+1,
                    fen=board.fen(), uci=move.uci(), san=board.san(move),
+                   quiet_complex_proxy=(not board.is_capture(move) and not move.promotion
+                       and not board.is_check() and not board.gives_check(move)
+                       and sum(len(board.pieces(pt, color)) for pt in (chess.KNIGHT,chess.BISHOP,chess.ROOK,chess.QUEEN)
+                               for color in (chess.WHITE,chess.BLACK)) >= 8
+                       and board.legal_moves.count() >= 25),
                    capture=board.is_capture(move), recapture=bool(last_capture and board.move_stack
                        and board.is_capture(move) and move.to_square == board.peek().to_square),
                    depth=info.get("depth"), seldepth=info.get("seldepth"),
@@ -147,6 +152,81 @@ def summarize(rows):
                         wins=w, draws=d, losses=l, score=score, elo=elo,
                         paired_score_ci95=ci, pentanomial=pair_scores)
     return out
+
+def metric_bucket():
+    return dict(moves=0, nodes=0, seconds=0.0, depth_sum=0, depth_count=0,
+                quiet_moves=0, quiet_nodes=0, quiet_seconds=0.0,
+                quiet_depth_sum=0, quiet_depth_count=0)
+
+def add_metrics(bucket, row):
+    nodes = row["nodes"]
+    seconds = row["wall_seconds"]
+    depth = row["depth"]
+    bucket["moves"] += 1
+    bucket["nodes"] += nodes
+    bucket["seconds"] += seconds
+    if depth is not None:
+        bucket["depth_sum"] += depth
+        bucket["depth_count"] += 1
+    if row["quiet_complex_proxy"]:
+        bucket["quiet_moves"] += 1
+        bucket["quiet_nodes"] += nodes
+        bucket["quiet_seconds"] += seconds
+        if depth is not None:
+            bucket["quiet_depth_sum"] += depth
+            bucket["quiet_depth_count"] += 1
+
+def show_arena(config, metrics, active, started):
+    def ratio(n,d):
+        return n/d if d else None
+    def fmt(x, places=1):
+        return f"{x:.{places}f}" if x is not None else "--"
+    def dual(x,y,places=0):
+        return fmt(x,places)+"/"+fmt(y,places)
+    def points(row, arm):
+        if row["result"] == "*":
+            return None
+        if row["result"] == "1/2-1/2":
+            return 0.5
+        return float((row["result"] == "1-0") == (row["white"] == arm))
+    print(f'[{time.strftime("%H:%M:%S")}] ARENA | {len(config["games"])}/{config["planned_games"]} recorded | active {active} | censored {sum(r["result"]=="*" for r in config["games"])} | session {time.monotonic()-started:.0f}s',flush=True)
+    for label in ("vanilla","matched"):
+        if config["opponents"] not in (label,"both"):
+            continue
+        print(f" {label.upper()} CONTROL | kNPS = total reported probe nodes / decision wall seconds")
+        print(" ENGINE             W/D/L       SCORE     Elo   PAIRS   kNPS / CTRL    DEPTH / CTRL    N/MOVE / CTRL")
+        ordered = []
+        for arm in ARMS[1:]:
+            opp = "CONTROL" if label=="vanilla" else MATCH[arm]
+            key = arm+" vs "+opp
+            games = [points(r,arm) for r in config["games"] if r["arm"]==arm and r["opponent"]==opp]
+            valid = [p for p in games if p is not None]
+            score = ratio(sum(valid),len(valid))
+            elo = 400*math.log10(score/(1-score)) if score is not None and 0<score<1 else None
+            wdl = f"{valid.count(1)}/{valid.count(0.5)}/{valid.count(0)}"
+            a,b = (metrics.get((key,n),metric_bucket()) for n in (arm,opp))
+            k = dual(ratio(a["nodes"],1000*a["seconds"]),ratio(b["nodes"],1000*b["seconds"]))
+            depth = dual(ratio(a["depth_sum"],a["depth_count"]),ratio(b["depth_sum"],b["depth_count"]),1)
+            nmove = dual(ratio(a["nodes"],a["moves"]),ratio(b["nodes"],b["moves"]))
+            score_text = fmt(100*score,1)+"%" if score is not None else "--"
+            elo_text = f"{elo:+.0f}" if elo is not None else "--"
+            pairs = config["summary"][key]["complete_pairs"]
+            ordered.append((score if score is not None else -1,
+                f" {arm:<18} {wdl:<11} {score_text:>7} {elo_text:>7} {pairs:>5} {k:>14} {depth:>15} {nmove:>16}"))
+        for _,line in sorted(ordered,reverse=True):
+            print(line)
+        print(" QUIET COMPLEX PROXY | played move class only, not candidate allocation")
+        print(" ENGINE             MOVES / CTRL    kNPS / CTRL    DEPTH / CTRL    NODE SHARE / CTRL")
+        for arm in ARMS[1:]:
+            opp = "CONTROL" if label=="vanilla" else MATCH[arm]
+            key = arm+" vs "+opp
+            a,b = (metrics.get((key,n),metric_bucket()) for n in (arm,opp))
+            k = dual(ratio(a["quiet_nodes"],1000*a["quiet_seconds"]),ratio(b["quiet_nodes"],1000*b["quiet_seconds"]))
+            depth = dual(ratio(a["quiet_depth_sum"],a["quiet_depth_count"]),ratio(b["quiet_depth_sum"],b["quiet_depth_count"]),1)
+            share = dual(ratio(100*a["quiet_nodes"],a["nodes"]),ratio(100*b["quiet_nodes"],b["nodes"]),1)
+            counts = f'{a["quiet_moves"]}/{b["quiet_moves"]}'
+            print(f" {arm:<18} {counts:>13} {k:>15} {depth:>15} {share:>17}%")
+    print(flush=True)
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
@@ -220,10 +300,13 @@ def main():
                   ms=a.ms if a.mode=="time" else None, hash_mib=a.hash, threads=1,
                   max_plies=a.max_plies, seed=a.seed, planned_games=len(schedule), workers=a.workers,
                   opening_history="unavailable before FEN root" if isinstance(openings[0],dict) else "PGN move history",
-                  games=[])
+                  games=[], dashboard_kNPS="total probe nodes / decision wall seconds",
+                  live_score="all noncensored completed games; final summary uses completed pairs")
     write_json(out/"manifest.json",config)
     games_dir = out / "games"
     games_dir.mkdir()
+    started = time.monotonic()
+    metrics = {}
 
     def run_game(game_id, task):
         arm, opponent, i, arm_white = task
@@ -253,33 +336,64 @@ def main():
     try:
         with (out/"games.pgn").open("w",encoding="utf8") as pgn, (out/"moves.jsonl").open("w",encoding="utf8") as trace:
             with ThreadPoolExecutor(max_workers=a.workers) as pool:
-                futures = [pool.submit(run_game, game_id, task) for game_id,task in enumerate(schedule,1)]
+                pending = {}
+                tasks = iter(enumerate(schedule,1))
+                def fill():
+                    while len(pending)<a.workers and not (out/"STOP").exists():
+                        item = next(tasks,None)
+                        if item is None:
+                            break
+                        game_id,task = item
+                        pending[pool.submit(run_game,game_id,task)] = game_id
+                        print(f'[{time.strftime("%H:%M:%S")}] START {game_id:04d} | {task[0]} vs {task[1]} | pair {task[2]+1} | {"white" if task[3] else "black"}',flush=True)
+                fill()
+                config["summary"] = summarize(config["games"])
+                show_arena(config,metrics,len(pending),started)
                 try:
-                    for future in as_completed(futures):
-                        row, work = future.result()
-                        for dest, filename in ((pgn,"games.pgn"),(trace,"moves.jsonl")):
-                            with (work/filename).open(encoding="utf8") as src:
-                                for line in src:
-                                    dest.write(line)
-                            dest.flush()
-                        config["games"].append(row)
-                        config["summary"]=summarize(config["games"])
-                        write_json(out/"manifest.json",config)
-                        write_json(out/"summary.json",config["summary"])
-                        print(f'{len(config["games"])}/{len(schedule)} | {row["white"]} vs {row["black"]} | {row["result"]}',flush=True)
+                    while pending:
+                        done,_ = wait(pending,return_when=FIRST_COMPLETED,timeout=15)
+                        if not done:
+                            show_arena(config,metrics,len(pending),started)
+                            continue
+                        for future in done:
+                            game_id = pending.pop(future)
+                            row,work = future.result()
+                            key = row["arm"]+" vs "+row["opponent"]
+                            for dest, filename in ((pgn,"games.pgn"),(trace,"moves.jsonl")):
+                                with (work/filename).open(encoding="utf8") as src:
+                                    for line in src:
+                                        dest.write(line)
+                                        if filename=="moves.jsonl":
+                                            move = json.loads(line)
+                                            bucket = metrics.setdefault((key,move["engine"]),metric_bucket())
+                                            add_metrics(bucket,move)
+                                dest.flush()
+                            config["games"].append(row)
+                            config["summary"]=summarize(config["games"])
+                            config["telemetry"]={key:{name:bucket for (k,name),bucket in metrics.items() if k==key} for key in config["summary"]}
+                            write_json(out/"manifest.json",config)
+                            write_json(out/"summary.json",config["summary"])
+                            write_json(out/"telemetry.json",config["telemetry"])
+                            print(f'[{time.strftime("%H:%M:%S")}] FINISH {game_id:04d} | {row["white"]} vs {row["black"]} | {row["result"]} | {row["searched_plies"]} plies',flush=True)
+                        fill()
+                        show_arena(config,metrics,len(pending),started)
                 except BaseException:
-                    for future in futures:
+                    for future in pending:
                         future.cancel()
                     raise
-        config["status"]="completed"
+        config["status"]="completed" if len(config["games"])==len(schedule) else "stopped"
     except Exception as exc:
         config["status"]="failed"
         config["error"]=str(exc)
+        raise
+    except KeyboardInterrupt:
+        config["status"]="interrupted"
         raise
     finally:
         config["summary"]=summarize(config["games"])
         write_json(out/"manifest.json",config)
         write_json(out/"summary.json",config["summary"])
+        print(f\'[{time.strftime("%H:%M:%S")}] ARCHIVED | {out} | {len(config["games"])}/{len(schedule)} games\',flush=True)
 
 if __name__ == "__main__":
     main()
