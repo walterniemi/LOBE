@@ -1,0 +1,100 @@
+diff --git a/Stockfish2LOBE/engine/src/search.cpp b/Stockfish2LOBE/engine/src/search.cpp
+--- a/Stockfish2LOBE/engine/src/search.cpp
++++ b/Stockfish2LOBE/engine/src/search.cpp
+@@ -52,6 +52,26 @@
+ 
+ namespace Stockfish {
+ 
++// Optional diagnostic build only. No counters or output in competitive binaries.
++#ifdef LOBE_FINAL_AUDIT
++namespace {
++struct GRADIENTAudit {
++    unsigned long long eligible = 0;
++    unsigned long long restored = 0;
++    unsigned long long reduced_fail_high = 0;
++    unsigned long long reduced_beta = 0;
++    unsigned long long protected_nodes = 0;
++    ~GRADIENTAudit() {
++        std::cerr << "LOBE_FINAL_AUDIT GRADIENT" << " eligible=" << eligible << " restored=" << restored << " reduced_fail_high=" << reduced_fail_high << " reduced_beta=" << reduced_beta << " protected_nodes=" << protected_nodes << '\n';
++    }
++};
++thread_local GRADIENTAudit finalAudit;
++}
++#define LOBE_AUDIT(expr) (finalAudit.expr)
++#else
++#define LOBE_AUDIT(expr) ((void)0)
++#endif
++
+ static constexpr std::array<int, 16> lmrDivisor = {3637, 2787, 2761, 2939, 3171, 3347, 3147, 2762,
+                                                    2772, 3106, 3107, 3060, 3112, 2991, 3090, 3542};
+ 
+@@ -1339,14 +1359,35 @@
+         else if (move == ttData.move)
+             r -= 2179;
+ 
++        int contextualRelief = 0;
+         if (capture)
+             ss->statScore = 873 * int(PieceValue[pos.captured_piece()]) / 128
+                           + captureHistory[movedPiece][move.to_sq()][type_of(pos.captured_piece())];
+         else
+-            ss->statScore =
+-              (2252 * mainHistory[us][move.raw()] + 1126 * (*contHist[0])[movedPiece][move.to_sq()]
+-               + 1093 * (*contHist[1])[movedPiece][move.to_sq()])
+-              / 1024;
++        {
++            const int general = mainHistory[us][move.raw()];
++            const int recent0 = (*contHist[0])[movedPiece][move.to_sq()];
++            const int recent1 = (*contHist[1])[movedPiece][move.to_sq()];
++            ss->statScore = (2252 * general + 1126 * recent0 + 1093 * recent1) / 1024;
++            // NEXUS-11: reuse existing history reads, not an extra evaluation.
++            if constexpr (!PvNode)
++                if (general < 0 && recent0 + recent1 >= 2048 && ss->statScore <= 0
++                    && depth >= 4 && moveCount > 1 && !ss->inCheck && !givesCheck
++                    && !ss->ttPv && move != ttData.move && !excludedMove && !seekMate
++                    && !limits.mate && extension == 0 && move.type_of() == NORMAL
++                    && !is_decisive(alpha) && !is_decisive(bestValue))
++                {
++                    // Q10 normalization: general and continuation have different limits.
++                    const int g = general * 1024 / 7183;
++                    const int c0 = recent0 * 1024 / 30000;
++                    const int c1 = recent1 * 1024 / 30000;
++                    const int agreement = 1024 - std::abs(c0 - c1) / 2;
++                    const int disagreement = std::max(0, (c0 + c1) / 2 - g);
++                    const int omega = agreement * disagreement / (512 + disagreement);
++                    contextualRelief = 256 + 768 * omega / 1024;
++                    LOBE_AUDIT(++eligible);
++                }
++        }
+ 
+         // Decrease/increase reduction for moves with a good/bad history
+         r -= ss->statScore * 439 / 4096;
+@@ -1368,9 +1409,29 @@
+             // std::clamp has been replaced by a more robust implementation.
+             Depth d = std::max(1, std::min(newDepth - r / 1024, newDepth + 2)) + PvNode;
+ 
++            // GEN2-11: 512..1024 internal reduction units, applied only to
++            // this LMR decision; restore at most one ply at an integer boundary.
++            const bool restored = contextualRelief && d >= 2 && d < newDepth
++                && (r - contextualRelief) / 1024 < r / 1024;
++            if (restored)
++            {
++                ++d;
++                LOBE_AUDIT(++restored);
++            }
++#ifdef LOBE_FINAL_AUDIT
++            const u64 auditStartNodes = nodes;
++#endif
+             ss->reduction = newDepth - d;
+             value         = -search<NonPV>(pos, ss + 1, -(alpha + 1), -alpha, d, true);
+             ss->reduction = 0;
++#ifdef LOBE_FINAL_AUDIT
++            if (restored)
++            {
++                LOBE_AUDIT(protected_nodes += u64(nodes) - auditStartNodes);
++                LOBE_AUDIT(reduced_fail_high += value > alpha);
++                LOBE_AUDIT(reduced_beta += value >= beta);
++            }
++#endif
+ 
+             // Do a full-depth search when reduced LMR search fails high
+             // (*Scaler) Shallower searches here don't scale well

@@ -1,0 +1,69 @@
+diff --git a/Stockfish2LOBE/engine/src/search.cpp b/Stockfish2LOBE/engine/src/search.cpp
+--- a/Stockfish2LOBE/engine/src/search.cpp
++++ b/Stockfish2LOBE/engine/src/search.cpp
+@@ -52,6 +52,24 @@
+ 
+ namespace Stockfish {
+ 
++// Optional diagnostic build only. No counters or output in competitive binaries.
++#ifdef LOBE_FINAL_AUDIT
++namespace {
++struct SENTINELAudit {
++    unsigned long long threshold = 0;
++    unsigned long long reserve_open = 0;
++    unsigned long long extra_candidates = 0;
++    ~SENTINELAudit() {
++        std::cerr << "LOBE_FINAL_AUDIT SENTINEL" << " threshold=" << threshold << " reserve_open=" << reserve_open << " extra_candidates=" << extra_candidates << '\n';
++    }
++};
++thread_local SENTINELAudit finalAudit;
++}
++#define LOBE_AUDIT(expr) (finalAudit.expr)
++#else
++#define LOBE_AUDIT(expr) ((void)0)
++#endif
++
+ static constexpr std::array<int, 16> lmrDivisor = {3637, 2787, 2761, 2939, 3171, 3347, 3147, 2762,
+                                                    2772, 3106, 3107, 3060, 3112, 2991, 3090, 3542};
+ 
+@@ -1114,6 +1132,7 @@
+     value = bestValue;
+ 
+     int moveCount = 0;
++    int quietReserve = 0;
+ 
+     // Step 14. Loop through all pseudo-legal moves until no moves remain
+     // or a beta cutoff occurs.
+@@ -1166,7 +1185,31 @@
+         if (!rootNode && pos.non_pawn_material(us) && !is_loss(bestValue))
+         {
+             // Skip quiet moves if movecount exceeds our threshold
+-            if (moveCount >= (3 + depth * depth) / (2 - improving))
++            const int quietLimit = (3 + depth * depth) / (2 - improving);
++            if (moveCount == quietLimit)
++            {
++                LOBE_AUDIT(++threshold);
++                if constexpr (!PvNode)
++                    if (ttCapture && depth >= 4 && !ss->inCheck && !ss->ttPv
++                        && !excludedMove && !seekMate && !limits.mate && !capture && !givesCheck
++                        && move.type_of() == NORMAL && is_valid(ss->staticEval)
++                        && !is_decisive(ss->staticEval) && !is_decisive(alpha)
++                        && std::abs(int(ss->staticEval - alpha)) <= 128)
++                    {
++                        const int general = mainHistory[us][move.raw()];
++                        const int recent0 = (*contHist[0])[movedPiece][move.to_sq()];
++                        const int recent1 = (*contHist[1])[movedPiece][move.to_sq()];
++                        if (general < 0 && recent0 > 0 && recent1 > 0
++                            && recent0 + recent1 >= 2048)
++                        {
++                            quietReserve = 1 + (!improving && recent0 + recent1 >= 4096);
++                            LOBE_AUDIT(++reserve_open);
++                        }
++                    }
++            }
++            if (quietReserve && moveCount > quietLimit && !capture && !givesCheck)
++                LOBE_AUDIT(++extra_candidates);
++            if (moveCount >= quietLimit + quietReserve)
+                 mp.skip_quiet_moves();
+ 
+             // Reduced depth of the next LMR search

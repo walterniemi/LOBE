@@ -1,0 +1,291 @@
+diff --git a/Stockfish2LOBE/engine/src/search.cpp b/Stockfish2LOBE/engine/src/search.cpp
+--- a/Stockfish2LOBE/engine/src/search.cpp
++++ b/Stockfish2LOBE/engine/src/search.cpp
+@@ -52,6 +52,53 @@
+ 
+ namespace Stockfish {
+ 
++// Optional diagnostic build only. No counters or output in competitive binaries.
++#ifdef LOBE_FINAL_AUDIT
++namespace {
++struct TRINITYAudit {
++    unsigned long long eligible = 0;
++    unsigned long long restored = 0;
++    unsigned long long reduced_fail_high = 0;
++    unsigned long long reduced_beta = 0;
++    unsigned long long protected_nodes = 0;
++    ~TRINITYAudit() {
++        std::cerr << "LOBE_FINAL_AUDIT TRINITY" << " eligible=" << eligible << " restored=" << restored << " reduced_fail_high=" << reduced_fail_high << " reduced_beta=" << reduced_beta << " protected_nodes=" << protected_nodes << '\n';
++    }
++};
++thread_local TRINITYAudit finalAudit;
++}
++#define LOBE_AUDIT(expr) (finalAudit.expr)
++#else
++#define LOBE_AUDIT(expr) ((void)0)
++#endif
++#ifndef LOBE_TRINITY_MASK
++#define LOBE_TRINITY_MASK 7
++#endif
++static_assert(LOBE_TRINITY_MASK >= 0 && LOBE_TRINITY_MASK <= 7);
++
++// Optional diagnostic build only. No counters or output in competitive binaries.
++#ifdef LOBE_FINAL_AUDIT
++namespace {
++struct TRINITYAudit {
++    unsigned long long eligible = 0;
++    unsigned long long restored = 0;
++    unsigned long long reduced_fail_high = 0;
++    unsigned long long reduced_beta = 0;
++    unsigned long long protected_nodes = 0;
++    unsigned long long defer_nodes = 0;
++    unsigned long long reserve_open = 0;
++    unsigned long long extra_candidates = 0;
++    ~TRINITYAudit() {
++        std::cerr << "LOBE_FINAL_AUDIT TRINITY" << " eligible=" << eligible << " restored=" << restored << " reduced_fail_high=" << reduced_fail_high << " reduced_beta=" << reduced_beta << " protected_nodes=" << protected_nodes << " defer_nodes=" << defer_nodes << " reserve_open=" << reserve_open << " extra_candidates=" << extra_candidates << '\n';
++    }
++};
++thread_local TRINITYAudit finalAudit;
++}
++#define LOBE_AUDIT(expr) (finalAudit.expr)
++#else
++#define LOBE_AUDIT(expr) ((void)0)
++#endif
++
+ static constexpr std::array<int, 16> lmrDivisor = {3637, 2787, 2761, 2939, 3171, 3347, 3147, 2762,
+                                                    2772, 3106, 3107, 3060, 3112, 2991, 3090, 3542};
+ 
+@@ -1110,10 +1157,26 @@
+ 
+     MovePicker mp(pos, ttData.move, depth, &mainHistory, &lowPlyHistory, &captureHistory, contHist,
+                   &sharedHistory, ss->ply);
++    bool deferEligible = false;
++    if constexpr (!PvNode)
++        if (depth >= 4 && !ss->inCheck && !priorCapture && !ss->ttPv && !ss->followPV
++            && !excludedMove && !seekMate && !limits.mate && is_valid(ss->staticEval)
++            && ss->staticEval >= VALUE_ZERO && !is_decisive(ss->staticEval)
++            && is_valid(eval) && eval >= VALUE_ZERO && !is_decisive(eval)
++            && !pos.blockers_for_king(us)
++            && pos.non_pawn_material(us) == pos.non_pawn_material(~us)
++            && pos.count<PAWN>(us) == pos.count<PAWN>(~us))
++            deferEligible = true;
++    if (deferEligible && (LOBE_TRINITY_MASK & 1))
++    {
++        mp.enable_exchange_deferral();
++        LOBE_AUDIT(++defer_nodes);
++    }
+ 
+     value = bestValue;
+ 
+     int moveCount = 0;
++    int quietReserve = 0;
+ 
+     // Step 14. Loop through all pseudo-legal moves until no moves remain
+     // or a beta cutoff occurs.
+@@ -1166,7 +1229,17 @@
+         if (!rootNode && pos.non_pawn_material(us) && !is_loss(bestValue))
+         {
+             // Skip quiet moves if movecount exceeds our threshold
+-            if (moveCount >= (3 + depth * depth) / (2 - improving))
++            const int quietLimit = (3 + depth * depth) / (2 - improving);
++            if ((LOBE_TRINITY_MASK & 2) && moveCount == quietLimit && deferEligible
++                && ttCapture && !improving && !capture && !givesCheck
++                && !is_decisive(alpha) && std::abs(int(ss->staticEval - alpha)) <= 128)
++            {
++                quietReserve = 1;
++                LOBE_AUDIT(++reserve_open);
++            }
++            if (quietReserve && moveCount > quietLimit && !capture && !givesCheck)
++                LOBE_AUDIT(++extra_candidates);
++            if (moveCount >= quietLimit + quietReserve)
+                 mp.skip_quiet_moves();
+ 
+             // Reduced depth of the next LMR search
+@@ -1339,14 +1412,30 @@
+         else if (move == ttData.move)
+             r -= 2179;
+ 
++        int contextualRelief = 0;
+         if (capture)
+             ss->statScore = 873 * int(PieceValue[pos.captured_piece()]) / 128
+                           + captureHistory[movedPiece][move.to_sq()][type_of(pos.captured_piece())];
+         else
+-            ss->statScore =
+-              (2252 * mainHistory[us][move.raw()] + 1126 * (*contHist[0])[movedPiece][move.to_sq()]
+-               + 1093 * (*contHist[1])[movedPiece][move.to_sq()])
+-              / 1024;
++        {
++            const int general = mainHistory[us][move.raw()];
++            const int recent0 = (*contHist[0])[movedPiece][move.to_sq()];
++            const int recent1 = (*contHist[1])[movedPiece][move.to_sq()];
++            ss->statScore = (2252 * general + 1126 * recent0 + 1093 * recent1) / 1024;
++            // NEXUS-11: reuse existing history reads, not an extra evaluation.
++            if constexpr (!PvNode)
++                if ((LOBE_TRINITY_MASK & 4) && general < 0
++                    && !(quietReserve && moveCount > (3 + depth * depth) / (2 - improving))
++                    && recent0 + recent1 >= 2048 && ss->statScore <= 0
++                    && depth >= 4 && moveCount > 1 && !ss->inCheck && !givesCheck
++                    && !ss->ttPv && move != ttData.move && !excludedMove && !seekMate
++                    && !limits.mate && extension == 0 && move.type_of() == NORMAL
++                    && !is_decisive(alpha) && !is_decisive(bestValue))
++                {
++                    contextualRelief = 512 + std::min(512, (recent0 + recent1 - 2048) / 8);
++                    LOBE_AUDIT(++eligible);
++                }
++        }
+ 
+         // Decrease/increase reduction for moves with a good/bad history
+         r -= ss->statScore * 439 / 4096;
+@@ -1368,9 +1457,29 @@
+             // std::clamp has been replaced by a more robust implementation.
+             Depth d = std::max(1, std::min(newDepth - r / 1024, newDepth + 2)) + PvNode;
+ 
++            // GEN2-11: 512..1024 internal reduction units, applied only to
++            // this LMR decision; restore at most one ply at an integer boundary.
++            const bool restored = contextualRelief && d >= 2 && d < newDepth
++                && (r - contextualRelief) / 1024 < r / 1024;
++            if (restored)
++            {
++                ++d;
++                LOBE_AUDIT(++restored);
++            }
++#ifdef LOBE_FINAL_AUDIT
++            const u64 auditStartNodes = nodes;
++#endif
+             ss->reduction = newDepth - d;
+             value         = -search<NonPV>(pos, ss + 1, -(alpha + 1), -alpha, d, true);
+             ss->reduction = 0;
++#ifdef LOBE_FINAL_AUDIT
++            if (restored)
++            {
++                LOBE_AUDIT(protected_nodes += u64(nodes) - auditStartNodes);
++                LOBE_AUDIT(reduced_fail_high += value > alpha);
++                LOBE_AUDIT(reduced_beta += value >= beta);
++            }
++#endif
+ 
+             // Do a full-depth search when reduced LMR search fails high
+             // (*Scaler) Shallower searches here don't scale well
+diff --git a/Stockfish2LOBE/engine/src/movepick.cpp b/Stockfish2LOBE/engine/src/movepick.cpp
+--- a/Stockfish2LOBE/engine/src/movepick.cpp
++++ b/Stockfish2LOBE/engine/src/movepick.cpp
+@@ -19,6 +19,7 @@
+ #include "movepick.h"
+ 
+ #include <cassert>
++#include <iostream>
+ #include <limits>
+ #include <utility>
+ 
+@@ -28,6 +29,22 @@
+ 
+ namespace Stockfish {
+ 
++// Optional diagnostic build only. No counters or output in competitive binaries.
++#ifdef LOBE_FINAL_AUDIT
++namespace {
++struct TRINITY_ORDERAudit {
++    unsigned long long deferred = 0;
++    ~TRINITY_ORDERAudit() {
++        std::cerr << "LOBE_FINAL_AUDIT TRINITY_ORDER" << " deferred=" << deferred << '\n';
++    }
++};
++thread_local TRINITY_ORDERAudit finalAudit;
++}
++#define LOBE_AUDIT(expr) (finalAudit.expr)
++#else
++#define LOBE_AUDIT(expr) ((void)0)
++#endif
++
+ namespace {
+ 
+ enum Stages {
+@@ -37,6 +54,7 @@
+     GOOD_CAPTURE,
+     QUIET_INIT,
+     GOOD_QUIET,
++    DEFERRED_CAPTURE,
+     BAD_CAPTURE,
+     BAD_QUIET,
+ 
+@@ -275,6 +293,26 @@
+ // This is the most important method of the MovePicker class. We emit one
+ // new pseudo-legal move on every call until there are no more moves left,
+ // picking the move with the highest score from a list of generated moves.
++// Pre-move geometric screen. It does not prove that a recapture is forced.
++bool MovePicker::routine_exchange(Move m) const {
++    const Color us = pos.side_to_move();
++    const Square to = m.to_sq(), from = m.from_sq();
++    const PieceType pt = type_of(pos.moved_piece(m));
++    if (m.type_of() != NORMAL || (pt != KNIGHT && pt != BISHOP && pt != ROOK)
++        || type_of(pos.piece_on(to)) != pt || !pos.legal(m) || pos.gives_check(m))
++        return false;
++    const Bitboard occupied = pos.pieces() ^ from;
++    const Bitboard attackers = pos.attackers_to(to, occupied) & occupied;
++    const Bitboard replies = attackers & pos.pieces(~us);
++    if (!replies || more_than_one(replies) || (attackers & pos.pieces(us)))
++        return false;
++    const Square replyFrom = lsb(replies);
++    const PieceType replyType = type_of(pos.piece_on(replyFrom));
++    return replyType != KING && !(replyType == PAWN && relative_rank(~us, to) == RANK_8)
++        && !(pos.blockers_for_king(~us) & replyFrom)
++        && relative_rank(~us, to) > relative_rank(~us, replyFrom);
++}
++
+ Move MovePicker::next_move() {
+ 
+     constexpr int goodQuietThreshold = -14000;
+@@ -305,7 +343,13 @@
+     case GOOD_CAPTURE :
+         if (select([&]() {
+                 if (pos.see_ge(*cur, -cur->value / 18))
+-                    return true;
++                {
++                    if (!deferExchanges || !routine_exchange(*cur))
++                        return true;
++                    // Mark only after the native SEE test; reuse native capture buffer.
++                    cur->value = std::numeric_limits<int>::min();
++                    LOBE_AUDIT(++deferred);
++                }
+                 std::swap(*endBadCaptures++, *cur);
+                 return false;
+             }))
+@@ -338,8 +382,16 @@
+         ++stage;
+         [[fallthrough]];
+ 
+-    case BAD_CAPTURE :
+-        if (select([]() { return true; }))
++    case DEFERRED_CAPTURE :
++        if (deferExchanges && select([&]() { return cur->value == std::numeric_limits<int>::min(); }))
++            return *(cur - 1);
++        cur = moves;
++        endCur = endBadCaptures;
++        ++stage;
++        [[fallthrough]];
++
++    case BAD_CAPTURE :
++        if (select([&]() { return !deferExchanges || cur->value != std::numeric_limits<int>::min(); }))
+             return *(cur - 1);
+ 
+         // Prepare the pointers to loop over quiets again
+diff --git a/Stockfish2LOBE/engine/src/movepick.h b/Stockfish2LOBE/engine/src/movepick.h
+--- a/Stockfish2LOBE/engine/src/movepick.h
++++ b/Stockfish2LOBE/engine/src/movepick.h
+@@ -50,6 +50,7 @@
+     MovePicker(const Position&, Move, int, const CapturePieceToHistory*);
+     Move next_move();
+     void skip_quiet_moves();
++    void enable_exchange_deferral() { deferExchanges = true; }
+ 
+    private:
+     template<typename Pred>
+@@ -70,6 +71,8 @@
+     Depth                        depth;
+     int                          ply;
+     bool                         skipQuiets = false;
++    bool                         deferExchanges = false;
++    bool                         routine_exchange(Move m) const;
+     ExtMove                      moves[MAX_MOVES];
+ };
+ 
