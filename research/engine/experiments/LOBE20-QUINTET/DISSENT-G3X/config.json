@@ -1,0 +1,12 @@
+{
+  "native": "SF20",
+  "parent": "RD-002 G3X specification",
+  "experimental_threshold": 2048,
+  "depth_floor": 2,
+  "relief_units": [
+    512,
+    1024
+  ],
+  "action": "temporary Step 15 pruning-depth relief plus G2 integer-boundary LMR relief",
+  "incremental_off": "retain G2 LMR; compile -DLOBE20_INCREMENTAL_OFF"
+}
