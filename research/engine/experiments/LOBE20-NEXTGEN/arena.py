@@ -25,8 +25,9 @@ def key(fen):
 def read_openings(path):
     # Ordinals refer to the frozen file's records, before deduplication.
     text=path.read_text(encoding="utf-8-sig")
-    if text.lstrip().startswith("["):
+    if text.lstrip().startswith(("[","{")):
         data=json.loads(text)
+        if isinstance(data,dict):data=data["openings"]
         return [r if isinstance(r,str) else r["fen"] for r in data]
     return [line.strip() for line in text.splitlines() if line.strip() and not line.lstrip().startswith("#")]
 
