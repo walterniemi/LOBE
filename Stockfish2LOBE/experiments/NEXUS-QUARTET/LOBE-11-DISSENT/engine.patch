@@ -21,7 +21,7 @@ diff --git a/Stockfish2LOBE/engine/src/search.cpp b/Stockfish2LOBE/engine/src/se
 +            ss->statScore = (2252 * general + 1126 * recent0 + 1093 * recent1) / 1024;
 +            // NEXUS-11: reuse existing history reads, not an extra evaluation.
 +            if constexpr (!PvNode)
-+                contextualDissent = general <= 0 && recent0 + recent1 >= 2048
++                contextualDissent = general < 0 && recent0 + recent1 >= 2048 && ss->statScore <= 0
 +                    && depth >= 4 && moveCount > 1 && !ss->inCheck && !givesCheck
 +                    && !ss->ttPv && move != ttData.move && !excludedMove && !seekMate
 +                    && !limits.mate && extension == 0 && move.type_of() == NORMAL
