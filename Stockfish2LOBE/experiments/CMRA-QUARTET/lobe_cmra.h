@@ -41,7 +41,7 @@ inline int learn(int depth,int ordinal,bool cut,bool retry,U cost){
  int f=ref.n>=8?credit_multiplier(cost,ref.mean):256;
  if(ref.n>=8)add(evidence);
  if(!ref.n)ref.mean=cost;else if(cost>=ref.mean)ref.mean+=(cost-ref.mean)/16;else ref.mean-=(ref.mean-cost)/16;
- if(ref.n<8)++ref.n;return f;
+ if(ref.n<8) { ++ref.n; } return f;
 }
 constexpr int mirror_pressure(int g,int l,int w){return g>0&&l<=-2048&&w>=0?512+std::min(512,(-l-2048)/8):0;}
 constexpr bool mirror_cross(int r,int p,int d,int full){return p>0&&r>=1024&&d>=3&&d<full&&(r+p)/1024>r/1024;}
