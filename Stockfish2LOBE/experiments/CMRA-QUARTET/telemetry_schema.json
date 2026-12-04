@@ -1,0 +1,23 @@
+{
+  "schema": "cmra-diagnostic-v1",
+  "record": "CMRA key=value ... on stderr once before bestmove per nonterminal root search; single-thread diagnostic only",
+  "common": {
+    "eligible": "arm-specific qualifying opportunity before final evidence/admission",
+    "evidence": "reference ready, weighted masking, verification admitted, or eligible alternative",
+    "applied": "actual positive main-history bonus changed or actual LMR/verification intervention",
+    "completed": "completed affected search where logged; not used by CREDIT",
+    "reversed": "affected search exceeds alpha; REBOUND fail-low overturned",
+    "cutoff": "affected search ultimately reaches beta; REBOUND requires completed verification",
+    "charged_nodes": "CREDIT sampled subtree cost; MIRROR initial affected search; REBOUND explicit verification; ANCHOR affected candidate including native re-search; NOT generally marginal cost",
+    "rejected": "REBOUND budget refusal",
+    "aborted": "REBOUND verification interrupted",
+    "nested": "REBOUND nested verification refused",
+    "boundary": "MIRROR real reduction crossing; REBOUND reversal confirmed by additional native deeper search; ANCHOR qualifying first-TT failure",
+    "rechecks": "native re-search following MIRROR or REBOUND",
+    "reward_native": "CREDIT native requested bonus on non-neutral factor",
+    "reward_actual": "CREDIT adjusted requested bonus",
+    "reward_up": "actual increased requested bonus",
+    "reward_down": "actual decreased requested bonus"
+  },
+  "limitations": "Counters not all used by every arm. No complete candidate-to-root-PV attribution. No measured counterfactual savings. Main-history reward refers to input bonus, not saturation-adjusted stored entry."
+}
