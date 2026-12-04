@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Live scoreboard for a LOBE-20 QUINTET arena folder.
+"""Live scoreboard for a LOBE-20 CALIBRATION arena folder.
 
 Reads only accepted game receipts (the games the official summary counts), never the runner's state, and
 refreshes whenever --every-games new games have been accepted. It writes <out>/scoreboard.md and prints the
@@ -126,7 +126,7 @@ def render(out, plan, games, status):
     per_arm = sum(1 for t in plan["tasks"] if t["arm"] == arms[0])
     total = len(plan["tasks"])
     budget = f"{plan['nodes']:,} nodes per move" if plan.get("mode") == "nodes" else f"{plan.get('ms')} ms per move"
-    lines = [f"# LOBE-20 QUINTET scoreboard - {datetime.now():%Y-%m-%d %H:%M:%S}", "",
+    lines = [f"# LOBE-20 CALIBRATION scoreboard - {datetime.now():%Y-%m-%d %H:%M:%S}", "",
              f"Status **{status}** · {len(games):,} of {total:,} games accepted · each arm versus S020, {budget}, "
              f"{plan['workers']} workers · screen of {per_arm // 2} opening pairs per arm.", "",
              "| Arm | Games | W/D/L | Score | Elo ± 95% | LOS | Pairs | Pentanomial [LL,LD,DD/WL,WD,WW] "
