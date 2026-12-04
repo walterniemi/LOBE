@@ -75,6 +75,7 @@ def play(task, cfg, paths, out, timeout):
                 info=res.info;v=info.get("score");v=v.white() if v is not None else None
                 row={"ply":ply,"engine":name,"fen":b.fen(),"uci":res.move.uci(),"san":b.san(res.move),
                      "capture":b.is_capture(res.move),"gives_check":b.gives_check(res.move),
+                     "quiet_complex_proxy":not b.is_capture(res.move) and not res.move.promotion and not b.gives_check(res.move) and not b.is_check() and sum(len(b.pieces(t,c)) for t in (chess.KNIGHT,chess.BISHOP,chess.ROOK,chess.QUEEN) for c in (chess.WHITE,chess.BLACK))>=8 and b.legal_moves.count()>=25,
                      "in_check":b.is_check(),"depth":info.get("depth"),"nodes":info.get("nodes"),
                      "engine_seconds":info.get("time"),"wall_seconds":wall,
                      "score_cp_white":v.score() if v is not None else None,
@@ -112,6 +113,19 @@ def play(task, cfg, paths, out, timeout):
 def elo(p):
     return 400*math.log10(p/(1-p)) if 0<p<1 else None
 
+def metrics(rows):
+    def group(xs):
+        timed=[r for r in xs if r["engine_seconds"] is not None and r["engine_seconds"]>0]
+        seconds=sum(r["engine_seconds"] for r in timed)
+        return {"moves":len(xs),"nps":sum(r["nodes"] for r in timed)/seconds if seconds else None,
+                "nodes_per_move":sum(r["nodes"] for r in xs)/len(xs) if xs else None,
+                "depth":sum(r["depth"] for r in xs)/len(xs) if xs else None,
+                "total_reported_nodes":sum(r["nodes"] for r in xs),
+                "reported_seconds":seconds,"nps_coverage":len(timed)/len(xs) if xs else None}
+    all_=group(rows);quiet=group([r for r in rows if r["quiet_complex_proxy"]])
+    quiet["reported_node_share"]=quiet["total_reported_nodes"]/all_["total_reported_nodes"] if all_["total_reported_nodes"] else None
+    return {"all":all_,"quiet_complex_proxy":quiet}
+
 def summary(receipts,cfg,out):
     leaders=[]
     for arm in ARMS[1:]:
@@ -128,16 +142,22 @@ def summary(receipts,cfg,out):
             rng=random.Random(781)
             means=sorted(sum(rng.choices(pair,k=len(pair)))/len(pair) for _ in range(4000))
             ci=[means[99],means[3899]]
+        rows=[json.loads(line) for r in rs for line in (out/"games"/r["id"]/r["attempt"]/"moves.jsonl").read_text().splitlines()]
         leaders.append({"engine":arm,"games":len(rs),"wins":pts.count(1),"draws":pts.count(.5),"losses":pts.count(0),
             "score":p,"elo":elo(p) if p is not None else None,"complete_pairs":len(complete),"paired_score":pp,
             "paired_elo":elo(pp) if pp is not None else None,"paired_score_ci95":ci,
             "paired_elo_ci95":[elo(x) for x in ci] if ci else None,
-            "pentanomial":[pair.count(k/4) for k in range(5)],"cap_draws":sum(r["cap_draw"] for r in rs)})
+            "pentanomial":[pair.count(k/4) for k in range(5)],"cap_draws":sum(r["cap_draw"] for r in rs),
+            "engine_metrics":metrics([r for r in rows if r["engine"]==arm]),
+            "control_metrics":metrics([r for r in rows if r["engine"]=="CONTROL"])})
     atomic(out/"summary.json",{"schema":"cmra-arena-v1","mode":cfg["mode"],"accepted":len(receipts),
         "scheduled":len(cfg["tasks"]),"leaderboard":leaders})
     print("ARENA",len(receipts),"/",len(cfg["tasks"]),flush=True)
     for x in sorted(leaders,key=lambda x:x["score"] if x["score"] is not None else -1,reverse=True):
-        print(x["engine"],f'{x["wins"]}/{x["draws"]}/{x["losses"]}',"Elo",x["elo"],"pairs",x["complete_pairs"],flush=True)
+        a=x["engine_metrics"]["all"];b=x["control_metrics"]["all"]
+        print(x["engine"],f'{x["wins"]}/{x["draws"]}/{x["losses"]}',"Elo",x["elo"],"pairs",x["complete_pairs"],
+              "kNPS",round(a["nps"]/1000) if a["nps"] else "-", "/",round(b["nps"]/1000) if b["nps"] else "-",
+              "depth",round(a["depth"],2) if a["depth"] else "-", "/",round(b["depth"],2) if b["depth"] else "-",flush=True)
 
 def collect(out,cfg):
     result=[]
