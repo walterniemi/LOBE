@@ -1,0 +1,19 @@
+{
+  "schema": "cmra-frozen-policy-v1",
+  "arm": "LOBE-13-CREDIT",
+  "documentation_only": true,
+  "reference_min": 8,
+  "ema_divisor": 16,
+  "child_depth": [
+    4,
+    10
+  ],
+  "multipliers_q8": [
+    224,
+    240,
+    256,
+    272,
+    288
+  ],
+  "main_history_only": true
+}
