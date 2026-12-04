@@ -1,0 +1,2496 @@
+{
+  "schema": "scp-quartet-match-v1",
+  "status": "running",
+  "build": {
+    "schema": "scp-quartet-build-v1",
+    "status": "verified_builds",
+    "source": "99cbdc174bba11581872255d325dc29d6fdb663b",
+    "experiment_commit": "3a1de5189ef388332df033d8f493306021efbe5a",
+    "network_sha256": "1a298aa575a085434d29027978dc36867fe9c5bcea9376654b7a8eba1e52dfc2",
+    "architecture": "native",
+    "builds": {
+      "CONTROL": {
+        "executable": "CONTROL\\Stockfish2LOBE\\engine\\src\\stockfish.exe",
+        "sha256": "9eb99314288a850473b62929875e15e6d6ff5bcb011542ae5470067af9fc3a83",
+        "patch_sha256": null,
+        "perft4": 197281,
+        "command": [
+          "C:\\msys64\\usr\\bin\\make.exe",
+          "-j8",
+          "build",
+          "ARCH=native"
+        ],
+        "source_verification": {
+          "roundtrip_verified": true,
+          "targets": {}
+        }
+      },
+      "LOBE-05-CONVERGE": {
+        "executable": "LOBE-05-CONVERGE\\Stockfish2LOBE\\engine\\src\\stockfish.exe",
+        "sha256": "a5e8925978827971e71d896474d88db7c9eacf264e93314c32cb943bb87c1dfd",
+        "patch_sha256": "2b3176b76cee9dc72c0e7a29f499e5b5fb25333042b4f8b5c37b8b40d255eed1",
+        "perft4": 197281,
+        "command": [
+          "C:\\msys64\\usr\\bin\\make.exe",
+          "-j8",
+          "build",
+          "ARCH=native"
+        ],
+        "source_verification": {
+          "roundtrip_verified": true,
+          "targets": {
+            "Stockfish2LOBE/engine/src/search.cpp": {
+              "before": "a934524dd2f386ec38cdf95b7b2e41cecdc85c9b17e12c0668621e6ae16be28a",
+              "after": "0325942ddf2fb038bb13c3cb070e68d8697ac536d109ae00e62b31264a3deeeb"
+            },
+            "Stockfish2LOBE/engine/src/search.h": {
+              "before": "06a9339666e75c43a92185c33a111307bca143cf57c85e64f368ca34a87c8071",
+              "after": "94a8b9e28849ca27b3eac765e3d4a4206533e522984166a3845daeead5710157"
+            }
+          }
+        }
+      },
+      "LOBE-06-EXPLORE": {
+        "executable": "LOBE-06-EXPLORE\\Stockfish2LOBE\\engine\\src\\stockfish.exe",
+        "sha256": "046c81844bec14dd5da4ba0dcf42b444f4ba1d27eaa39185561d1defa669377f",
+        "patch_sha256": "dd42cecafc245eb4e5fe590fdee290f8d1a1f106b4cb7d47b098ddb17b4ea409",
+        "perft4": 197281,
+        "command": [
+          "C:\\msys64\\usr\\bin\\make.exe",
+          "-j8",
+          "build",
+          "ARCH=native"
+        ],
+        "source_verification": {
+          "roundtrip_verified": true,
+          "targets": {
+            "Stockfish2LOBE/engine/src/search.cpp": {
+              "before": "a934524dd2f386ec38cdf95b7b2e41cecdc85c9b17e12c0668621e6ae16be28a",
+              "after": "0f2ea386cecd2b2ace6600b8ba390de152bac96f7fb4c9db65b4d98f4181fc4d"
+            },
+            "Stockfish2LOBE/engine/src/search.h": {
+              "before": "06a9339666e75c43a92185c33a111307bca143cf57c85e64f368ca34a87c8071",
+              "after": "94a8b9e28849ca27b3eac765e3d4a4206533e522984166a3845daeead5710157"
+            }
+          }
+        }
+      }
+    },
+    "patch_verification": "isolated-content-roundtrip-v1"
+  },
+  "experiment_commit": "c6b331036f99adf2407db88b73e34d051545f815",
+  "policy_hashes": {
+    "Stockfish2LOBE/experiments/SCP-QUARTET/tournament.py": "bb6a5bef2f1cc137a206b52c82b06d5fd7bec05f0722815cd8deea59c9d18870",
+    "Stockfish2LOBE/experiments/SCP-QUARTET/protocol.py": "c7241ddc2be16fe84634b1c19f51b4ee3228434ed25c1e9ccc9f0e94e6f2c417",
+    "Stockfish2LOBE/experiments/SCP-QUARTET/LOBE-07-PRESERVE/policy.py": "2effe02f67c283703382adc9137264212143034c061dc85ec3515aa010d96950",
+    "Stockfish2LOBE/experiments/SCP-QUARTET/LOBE-08-PRESSURE/policy.py": "e9bb33ae6610f6e71ac9a60d05bea0f3875e86b9c1c1dd6920d2c1171833114c"
+  },
+  "opponents": "both",
+  "openings_sha256": "66f79243fd2015ddf040c08edb78a6ad6a0188a9883ff00c921229523b38ddc4",
+  "openings": [
+    {
+      "fen": "r2qk2r/pp1nbppp/2pp1n2/4p3/2BPP3/2P1BQ2/PP1N1PPP/R3K2R w KQkq - 0 1"
+    },
+    {
+      "fen": "rnb1kb1r/ppp2pp1/4pq1p/3p4/3P4/8/PPP1PPPP/RN1QKBNR b KQkq - 0 1"
+    },
+    {
+      "fen": "r1bqr1k1/ppppnpbp/2n1p1p1/8/2BPP3/2P1BN2/PP1N1PPP/R2Q1RK1 b - - 0 1"
+    },
+    {
+      "fen": "rnbqk2r/ppp3pp/3b1n2/3P4/4pP2/2N5/PPP1B1PP/R1BQK1NR w KQkq - 0 1"
+    },
+    {
+      "fen": "rn1qkb1r/pppbpppp/3p1n2/8/3P4/2N2N1P/PPPBQPP1/R3KB1R b KQkq - 0 1"
+    },
+    {
+      "fen": "rnb1k1nr/pp3pbp/4p1p1/q1Pp4/4P3/3B1N2/PPP2PPP/RNBQK2R w KQkq - 0 1"
+    },
+    {
+      "fen": "r2qk1nr/pp1n1ppp/2pb4/8/4P1b1/2NB1N2/PPP2PPP/R1BQK2R b KQkq - 0 1"
+    },
+    {
+      "fen": "r1bqkb1r/pp1ppp2/2n2np1/2p5/2P3QP/2N1P3/PP1P1P2/R1B1KBNR w KQkq - 0 1"
+    },
+    {
+      "fen": "rnbqkb1r/p4ppp/2pp3B/1p2p3/2BPP3/2P2N2/PP3PPP/RN1QK2R b KQkq - 0 1"
+    },
+    {
+      "fen": "rn2kb1r/ppp2ppp/4pn2/7q/6b1/P1N2N2/1PPPBPPP/R1BQR1K1 b kq - 0 1"
+    },
+    {
+      "fen": "r1bqk2r/pp2ppbp/2np1np1/6B1/3PP3/2NB3P/PP3PP1/R2QK1NR b KQkq - 0 1"
+    },
+    {
+      "fen": "rn1qk2r/pppbbpp1/3pp1np/8/2PP4/2NBPNB1/PP3PPP/R2QK2R b KQkq - 0 1"
+    },
+    {
+      "fen": "rn2k1nr/ppq1ppb1/2pp3p/6p1/3P2b1/3BPN2/PPPNQPPP/R1B2RK1 w kq - 0 1"
+    },
+    {
+      "fen": "r2qkb1r/pp2pppp/2n2n2/8/2B3b1/2NP1N2/PPP2PPP/R1BQ1RK1 b kq - 0 1"
+    },
+    {
+      "fen": "r1bqkbnr/1p1n2pp/p1p1p3/3pNp2/2PP1B2/2N5/PP2PPPP/R2QKB1R w KQkq - 0 1"
+    },
+    {
+      "fen": "rnbq1rk1/pp2bpp1/3p1n1p/2p5/2B1P3/2N5/PPP1NPPP/R1BQ1RK1 w - - 0 1"
+    },
+    {
+      "fen": "1rbqkbr1/2pp2pp/p1n2p2/1p2p3/4P3/2NPBN2/PPP2PPP/R2QK2R w KQ - 0 1"
+    },
+    {
+      "fen": "r1bqkbnr/pp3ppp/4p3/3Pn3/2B5/1Q6/PP3PPP/RNB1K1NR b KQkq - 0 1"
+    },
+    {
+      "fen": "r2qkbnr/pp1B1ppp/3pp3/n7/3PP3/5N2/PP3PPP/RNBQK2R b KQkq - 0 1"
+    },
+    {
+      "fen": "r1bqk2r/pp2ppbp/n2p2pn/2pP4/2P1P3/P1N5/1P3PPP/R1BQKBNR w KQkq - 0 1"
+    }
+  ],
+  "schedule": [
+    [
+      "LOBE-06-EXPLORE",
+      "CONTROL",
+      10,
+      true
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "MATCH-06",
+      8,
+      false
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "CONTROL",
+      11,
+      false
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "CONTROL",
+      15,
+      false
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "CONTROL",
+      17,
+      true
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "CONTROL",
+      15,
+      false
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "MATCH-08",
+      1,
+      true
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "MATCH-08",
+      3,
+      false
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "MATCH-05",
+      5,
+      true
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "MATCH-06",
+      18,
+      true
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "CONTROL",
+      13,
+      false
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "CONTROL",
+      2,
+      true
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "MATCH-05",
+      12,
+      true
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "CONTROL",
+      8,
+      true
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "CONTROL",
+      11,
+      true
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "MATCH-08",
+      13,
+      true
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "MATCH-08",
+      13,
+      false
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "CONTROL",
+      9,
+      false
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "MATCH-05",
+      14,
+      true
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "MATCH-06",
+      17,
+      true
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "CONTROL",
+      1,
+      true
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "CONTROL",
+      2,
+      false
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "CONTROL",
+      0,
+      false
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "MATCH-05",
+      17,
+      true
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "MATCH-08",
+      0,
+      true
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "CONTROL",
+      9,
+      true
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "CONTROL",
+      7,
+      false
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "CONTROL",
+      18,
+      false
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "MATCH-06",
+      17,
+      false
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "MATCH-07",
+      2,
+      false
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "MATCH-07",
+      9,
+      true
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "CONTROL",
+      12,
+      false
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "CONTROL",
+      18,
+      true
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "CONTROL",
+      1,
+      true
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "MATCH-05",
+      18,
+      false
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "CONTROL",
+      4,
+      false
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "CONTROL",
+      19,
+      false
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "CONTROL",
+      11,
+      false
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "CONTROL",
+      9,
+      true
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "CONTROL",
+      16,
+      false
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "CONTROL",
+      16,
+      true
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "MATCH-07",
+      4,
+      false
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "CONTROL",
+      16,
+      false
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "CONTROL",
+      10,
+      true
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "CONTROL",
+      1,
+      false
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "MATCH-08",
+      2,
+      true
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "MATCH-08",
+      6,
+      false
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "CONTROL",
+      14,
+      false
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "MATCH-08",
+      5,
+      true
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "MATCH-06",
+      11,
+      true
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "MATCH-05",
+      8,
+      false
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "CONTROL",
+      6,
+      false
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "CONTROL",
+      13,
+      false
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "CONTROL",
+      19,
+      true
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "MATCH-08",
+      18,
+      false
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "MATCH-08",
+      4,
+      true
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "MATCH-06",
+      18,
+      false
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "CONTROL",
+      8,
+      false
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "CONTROL",
+      13,
+      false
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "MATCH-05",
+      11,
+      false
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "MATCH-07",
+      8,
+      false
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "CONTROL",
+      1,
+      false
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "CONTROL",
+      9,
+      true
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "CONTROL",
+      18,
+      true
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "MATCH-07",
+      13,
+      true
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "CONTROL",
+      7,
+      true
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "MATCH-07",
+      9,
+      false
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "CONTROL",
+      2,
+      true
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "CONTROL",
+      9,
+      false
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "CONTROL",
+      14,
+      false
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "CONTROL",
+      19,
+      false
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "CONTROL",
+      18,
+      true
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "MATCH-06",
+      7,
+      true
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "CONTROL",
+      16,
+      true
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "CONTROL",
+      9,
+      false
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "MATCH-05",
+      12,
+      false
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "CONTROL",
+      5,
+      true
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "CONTROL",
+      4,
+      false
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "CONTROL",
+      3,
+      true
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "CONTROL",
+      18,
+      false
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "CONTROL",
+      14,
+      false
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "MATCH-07",
+      3,
+      false
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "CONTROL",
+      5,
+      false
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "CONTROL",
+      4,
+      true
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "MATCH-08",
+      16,
+      false
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "CONTROL",
+      13,
+      false
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "MATCH-07",
+      16,
+      true
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "MATCH-06",
+      16,
+      false
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "MATCH-06",
+      2,
+      false
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "MATCH-06",
+      9,
+      true
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "MATCH-05",
+      9,
+      true
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "MATCH-06",
+      16,
+      true
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "MATCH-05",
+      18,
+      true
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "CONTROL",
+      15,
+      true
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "MATCH-07",
+      4,
+      true
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "MATCH-08",
+      18,
+      true
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "MATCH-07",
+      11,
+      false
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "CONTROL",
+      12,
+      true
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "CONTROL",
+      3,
+      false
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "MATCH-08",
+      15,
+      true
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "MATCH-06",
+      13,
+      true
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "CONTROL",
+      2,
+      true
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "MATCH-07",
+      14,
+      false
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "CONTROL",
+      8,
+      true
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "MATCH-05",
+      16,
+      false
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "CONTROL",
+      3,
+      true
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "MATCH-08",
+      11,
+      false
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "CONTROL",
+      10,
+      false
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "CONTROL",
+      5,
+      false
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "CONTROL",
+      9,
+      false
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "MATCH-06",
+      5,
+      true
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "CONTROL",
+      14,
+      true
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "CONTROL",
+      4,
+      true
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "MATCH-05",
+      17,
+      false
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "MATCH-06",
+      1,
+      true
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "MATCH-05",
+      11,
+      true
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "CONTROL",
+      8,
+      false
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "CONTROL",
+      2,
+      false
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "CONTROL",
+      10,
+      false
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "MATCH-06",
+      19,
+      false
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "CONTROL",
+      15,
+      false
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "MATCH-07",
+      19,
+      true
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "CONTROL",
+      13,
+      true
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "CONTROL",
+      2,
+      false
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "MATCH-07",
+      15,
+      true
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "MATCH-07",
+      0,
+      false
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "MATCH-07",
+      14,
+      true
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "MATCH-07",
+      1,
+      true
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "CONTROL",
+      8,
+      true
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "MATCH-06",
+      15,
+      false
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "MATCH-07",
+      18,
+      false
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "MATCH-07",
+      8,
+      true
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "CONTROL",
+      7,
+      true
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "CONTROL",
+      17,
+      true
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "MATCH-05",
+      7,
+      false
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "CONTROL",
+      13,
+      true
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "MATCH-05",
+      4,
+      true
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "CONTROL",
+      17,
+      true
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "CONTROL",
+      4,
+      true
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "CONTROL",
+      3,
+      false
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "MATCH-08",
+      1,
+      false
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "MATCH-08",
+      0,
+      false
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "MATCH-08",
+      12,
+      false
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "MATCH-08",
+      17,
+      false
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "MATCH-07",
+      17,
+      false
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "CONTROL",
+      17,
+      true
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "MATCH-05",
+      15,
+      true
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "CONTROL",
+      5,
+      false
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "CONTROL",
+      6,
+      false
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "MATCH-06",
+      14,
+      false
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "CONTROL",
+      19,
+      false
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "CONTROL",
+      1,
+      false
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "CONTROL",
+      8,
+      true
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "CONTROL",
+      17,
+      false
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "CONTROL",
+      3,
+      false
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "CONTROL",
+      16,
+      false
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "MATCH-05",
+      6,
+      false
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "MATCH-05",
+      0,
+      false
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "CONTROL",
+      13,
+      true
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "CONTROL",
+      17,
+      false
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "MATCH-07",
+      11,
+      true
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "MATCH-06",
+      3,
+      false
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "CONTROL",
+      19,
+      true
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "MATCH-06",
+      12,
+      false
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "MATCH-08",
+      7,
+      false
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "MATCH-06",
+      3,
+      true
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "CONTROL",
+      8,
+      false
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "CONTROL",
+      0,
+      false
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "MATCH-05",
+      7,
+      true
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "CONTROL",
+      13,
+      true
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "MATCH-05",
+      10,
+      true
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "MATCH-07",
+      18,
+      true
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "CONTROL",
+      3,
+      true
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "MATCH-05",
+      19,
+      true
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "MATCH-05",
+      13,
+      false
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "MATCH-06",
+      10,
+      false
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "CONTROL",
+      2,
+      false
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "CONTROL",
+      1,
+      true
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "MATCH-07",
+      16,
+      false
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "MATCH-05",
+      0,
+      true
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "MATCH-05",
+      10,
+      false
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "CONTROL",
+      11,
+      true
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "MATCH-08",
+      12,
+      true
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "CONTROL",
+      18,
+      true
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "MATCH-08",
+      9,
+      true
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "MATCH-08",
+      7,
+      true
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "MATCH-07",
+      12,
+      false
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "CONTROL",
+      5,
+      false
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "CONTROL",
+      12,
+      true
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "CONTROL",
+      6,
+      true
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "MATCH-07",
+      12,
+      true
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "CONTROL",
+      7,
+      true
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "MATCH-07",
+      6,
+      false
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "CONTROL",
+      4,
+      true
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "MATCH-08",
+      6,
+      true
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "MATCH-07",
+      5,
+      false
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "CONTROL",
+      11,
+      false
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "CONTROL",
+      6,
+      false
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "CONTROL",
+      14,
+      true
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "CONTROL",
+      16,
+      false
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "CONTROL",
+      1,
+      false
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "CONTROL",
+      15,
+      true
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "MATCH-08",
+      10,
+      false
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "MATCH-05",
+      1,
+      false
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "MATCH-08",
+      19,
+      false
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "CONTROL",
+      12,
+      false
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "CONTROL",
+      12,
+      true
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "MATCH-06",
+      10,
+      true
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "MATCH-05",
+      15,
+      false
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "CONTROL",
+      7,
+      true
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "CONTROL",
+      4,
+      false
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "CONTROL",
+      15,
+      true
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "MATCH-06",
+      5,
+      false
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "MATCH-05",
+      6,
+      true
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "CONTROL",
+      14,
+      true
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "CONTROL",
+      1,
+      true
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "MATCH-07",
+      6,
+      true
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "CONTROL",
+      0,
+      true
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "MATCH-08",
+      2,
+      false
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "CONTROL",
+      12,
+      false
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "CONTROL",
+      19,
+      true
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "CONTROL",
+      14,
+      true
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "MATCH-06",
+      4,
+      false
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "MATCH-06",
+      19,
+      true
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "MATCH-05",
+      16,
+      true
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "MATCH-05",
+      9,
+      false
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "MATCH-08",
+      14,
+      true
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "CONTROL",
+      4,
+      false
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "CONTROL",
+      6,
+      false
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "CONTROL",
+      3,
+      false
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "MATCH-05",
+      14,
+      false
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "MATCH-07",
+      3,
+      true
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "MATCH-05",
+      13,
+      true
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "MATCH-06",
+      4,
+      true
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "MATCH-06",
+      0,
+      true
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "CONTROL",
+      3,
+      true
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "MATCH-05",
+      8,
+      true
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "CONTROL",
+      15,
+      true
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "MATCH-08",
+      8,
+      true
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "CONTROL",
+      10,
+      false
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "CONTROL",
+      9,
+      true
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "MATCH-06",
+      13,
+      false
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "CONTROL",
+      11,
+      true
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "MATCH-07",
+      13,
+      false
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "MATCH-08",
+      4,
+      false
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "CONTROL",
+      7,
+      false
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "CONTROL",
+      0,
+      false
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "CONTROL",
+      10,
+      true
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "MATCH-05",
+      2,
+      false
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "MATCH-08",
+      10,
+      true
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "CONTROL",
+      14,
+      false
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "MATCH-08",
+      9,
+      false
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "CONTROL",
+      10,
+      false
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "MATCH-07",
+      10,
+      true
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "CONTROL",
+      17,
+      false
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "MATCH-06",
+      11,
+      false
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "MATCH-05",
+      3,
+      true
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "MATCH-05",
+      1,
+      true
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "MATCH-08",
+      3,
+      true
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "MATCH-07",
+      7,
+      true
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "MATCH-08",
+      5,
+      false
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "CONTROL",
+      10,
+      true
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "CONTROL",
+      16,
+      true
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "CONTROL",
+      18,
+      false
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "CONTROL",
+      11,
+      false
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "MATCH-06",
+      7,
+      false
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "CONTROL",
+      0,
+      true
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "CONTROL",
+      5,
+      true
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "CONTROL",
+      15,
+      false
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "MATCH-08",
+      8,
+      false
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "MATCH-06",
+      15,
+      true
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "CONTROL",
+      7,
+      false
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "MATCH-07",
+      7,
+      false
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "MATCH-06",
+      14,
+      true
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "MATCH-07",
+      1,
+      false
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "MATCH-05",
+      2,
+      true
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "MATCH-06",
+      0,
+      false
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "MATCH-05",
+      4,
+      false
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "CONTROL",
+      7,
+      false
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "CONTROL",
+      17,
+      false
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "MATCH-06",
+      6,
+      false
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "MATCH-06",
+      12,
+      true
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "CONTROL",
+      6,
+      true
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "MATCH-06",
+      8,
+      true
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "CONTROL",
+      0,
+      true
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "CONTROL",
+      2,
+      true
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "MATCH-06",
+      6,
+      true
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "MATCH-06",
+      1,
+      false
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "MATCH-08",
+      15,
+      false
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "MATCH-05",
+      5,
+      false
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "CONTROL",
+      8,
+      false
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "MATCH-06",
+      9,
+      false
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "CONTROL",
+      18,
+      false
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "CONTROL",
+      0,
+      false
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "CONTROL",
+      6,
+      true
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "CONTROL",
+      12,
+      true
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "MATCH-05",
+      19,
+      false
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "CONTROL",
+      16,
+      true
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "MATCH-08",
+      14,
+      false
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "MATCH-08",
+      19,
+      true
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "CONTROL",
+      12,
+      false
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "CONTROL",
+      5,
+      true
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "CONTROL",
+      19,
+      true
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "MATCH-06",
+      2,
+      true
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "CONTROL",
+      19,
+      false
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "MATCH-07",
+      0,
+      true
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "MATCH-07",
+      10,
+      false
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "MATCH-07",
+      17,
+      true
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "MATCH-07",
+      5,
+      true
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "MATCH-08",
+      11,
+      true
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "MATCH-07",
+      19,
+      false
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "MATCH-08",
+      17,
+      true
+    ],
+    [
+      "LOBE-08-PRESSURE",
+      "MATCH-08",
+      16,
+      true
+    ],
+    [
+      "LOBE-05-CONVERGE",
+      "MATCH-05",
+      3,
+      false
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "CONTROL",
+      5,
+      true
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "CONTROL",
+      6,
+      true
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "MATCH-07",
+      2,
+      true
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "CONTROL",
+      11,
+      true
+    ],
+    [
+      "LOBE-06-EXPLORE",
+      "CONTROL",
+      0,
+      true
+    ],
+    [
+      "LOBE-07-PRESERVE",
+      "MATCH-07",
+      15,
+      false
+    ]
+  ],
+  "mode": "nodes",
+  "nodes": 100000,
+  "ms": null,
+  "hash_mib": 32,
+  "threads": 1,
+  "max_plies": 300,
+  "seed": 20261203,
+  "planned_games": 320,
+  "workers": 6,
+  "opening_history": "unavailable before FEN root",
+  "games": [
+    {
+      "game_id": 1,
+      "pair": 10,
+      "arm": "LOBE-06-EXPLORE",
+      "opponent": "CONTROL",
+      "white": "LOBE-06-EXPLORE",
+      "black": "CONTROL",
+      "result": "1/2-1/2",
+      "termination": "THREEFOLD_REPETITION",
+      "searched_plies": 56
+    },
+    {
+      "game_id": 6,
+      "pair": 15,
+      "arm": "LOBE-08-PRESSURE",
+      "opponent": "CONTROL",
+      "white": "CONTROL",
+      "black": "LOBE-08-PRESSURE",
+      "result": "1/2-1/2",
+      "termination": "THREEFOLD_REPETITION",
+      "searched_plies": 84
+    },
+    {
+      "game_id": 2,
+      "pair": 8,
+      "arm": "LOBE-06-EXPLORE",
+      "opponent": "MATCH-06",
+      "white": "MATCH-06",
+      "black": "LOBE-06-EXPLORE",
+      "result": "1/2-1/2",
+      "termination": "STALEMATE",
+      "searched_plies": 125
+    },
+    {
+      "game_id": 5,
+      "pair": 17,
+      "arm": "LOBE-07-PRESERVE",
+      "opponent": "CONTROL",
+      "white": "LOBE-07-PRESERVE",
+      "black": "CONTROL",
+      "result": "0-1",
+      "termination": "CHECKMATE",
+      "searched_plies": 165
+    },
+    {
+      "game_id": 4,
+      "pair": 15,
+      "arm": "LOBE-06-EXPLORE",
+      "opponent": "CONTROL",
+      "white": "CONTROL",
+      "black": "LOBE-06-EXPLORE",
+      "result": "1-0",
+      "termination": "CHECKMATE",
+      "searched_plies": 143
+    },
+    {
+      "game_id": 8,
+      "pair": 3,
+      "arm": "LOBE-08-PRESSURE",
+      "opponent": "MATCH-08",
+      "white": "MATCH-08",
+      "black": "LOBE-08-PRESSURE",
+      "result": "1/2-1/2",
+      "termination": "THREEFOLD_REPETITION",
+      "searched_plies": 85
+    },
+    {
+      "game_id": 3,
+      "pair": 11,
+      "arm": "LOBE-08-PRESSURE",
+      "opponent": "CONTROL",
+      "white": "CONTROL",
+      "black": "LOBE-08-PRESSURE",
+      "result": "1-0",
+      "termination": "CHECKMATE",
+      "searched_plies": 200
+    },
+    {
+      "game_id": 9,
+      "pair": 5,
+      "arm": "LOBE-05-CONVERGE",
+      "opponent": "MATCH-05",
+      "white": "LOBE-05-CONVERGE",
+      "black": "MATCH-05",
+      "result": "1/2-1/2",
+      "termination": "THREEFOLD_REPETITION",
+      "searched_plies": 121
+    },
+    {
+      "game_id": 7,
+      "pair": 1,
+      "arm": "LOBE-08-PRESSURE",
+      "opponent": "MATCH-08",
+      "white": "LOBE-08-PRESSURE",
+      "black": "MATCH-08",
+      "result": "0-1",
+      "termination": "CHECKMATE",
+      "searched_plies": 159
+    },
+    {
+      "game_id": 10,
+      "pair": 18,
+      "arm": "LOBE-06-EXPLORE",
+      "opponent": "MATCH-06",
+      "white": "LOBE-06-EXPLORE",
+      "black": "MATCH-06",
+      "result": "1-0",
+      "termination": "CHECKMATE",
+      "searched_plies": 114
+    },
+    {
+      "game_id": 11,
+      "pair": 13,
+      "arm": "LOBE-06-EXPLORE",
+      "opponent": "CONTROL",
+      "white": "CONTROL",
+      "black": "LOBE-06-EXPLORE",
+      "result": "1/2-1/2",
+      "termination": "THREEFOLD_REPETITION",
+      "searched_plies": 157
+    },
+    {
+      "game_id": 12,
+      "pair": 2,
+      "arm": "LOBE-06-EXPLORE",
+      "opponent": "CONTROL",
+      "white": "LOBE-06-EXPLORE",
+      "black": "CONTROL",
+      "result": "1-0",
+      "termination": "CHECKMATE",
+      "searched_plies": 144
+    },
+    {
+      "game_id": 15,
+      "pair": 11,
+      "arm": "LOBE-05-CONVERGE",
+      "opponent": "CONTROL",
+      "white": "LOBE-05-CONVERGE",
+      "black": "CONTROL",
+      "result": "1/2-1/2",
+      "termination": "THREEFOLD_REPETITION",
+      "searched_plies": 120
+    },
+    {
+      "game_id": 13,
+      "pair": 12,
+      "arm": "LOBE-05-CONVERGE",
+      "opponent": "MATCH-05",
+      "white": "LOBE-05-CONVERGE",
+      "black": "MATCH-05",
+      "result": "1-0",
+      "termination": "CHECKMATE",
+      "searched_plies": 131
+    },
+    {
+      "game_id": 14,
+      "pair": 8,
+      "arm": "LOBE-06-EXPLORE",
+      "opponent": "CONTROL",
+      "white": "LOBE-06-EXPLORE",
+      "black": "CONTROL",
+      "result": "1/2-1/2",
+      "termination": "THREEFOLD_REPETITION",
+      "searched_plies": 157
+    },
+    {
+      "game_id": 16,
+      "pair": 13,
+      "arm": "LOBE-08-PRESSURE",
+      "opponent": "MATCH-08",
+      "white": "LOBE-08-PRESSURE",
+      "black": "MATCH-08",
+      "result": "1-0",
+      "termination": "CHECKMATE",
+      "searched_plies": 100
+    },
+    {
+      "game_id": 17,
+      "pair": 13,
+      "arm": "LOBE-08-PRESSURE",
+      "opponent": "MATCH-08",
+      "white": "MATCH-08",
+      "black": "LOBE-08-PRESSURE",
+      "result": "1-0",
+      "termination": "CHECKMATE",
+      "searched_plies": 100
+    },
+    {
+      "game_id": 18,
+      "pair": 9,
+      "arm": "LOBE-06-EXPLORE",
+      "opponent": "CONTROL",
+      "white": "CONTROL",
+      "black": "LOBE-06-EXPLORE",
+      "result": "1-0",
+      "termination": "CHECKMATE",
+      "searched_plies": 124
+    },
+    {
+      "game_id": 21,
+      "pair": 1,
+      "arm": "LOBE-06-EXPLORE",
+      "opponent": "CONTROL",
+      "white": "LOBE-06-EXPLORE",
+      "black": "CONTROL",
+      "result": "1/2-1/2",
+      "termination": "THREEFOLD_REPETITION",
+      "searched_plies": 108
+    },
+    {
+      "game_id": 19,
+      "pair": 14,
+      "arm": "LOBE-05-CONVERGE",
+      "opponent": "MATCH-05",
+      "white": "LOBE-05-CONVERGE",
+      "black": "MATCH-05",
+      "result": "1-0",
+      "termination": "CHECKMATE",
+      "searched_plies": 151
+    },
+    {
+      "game_id": 20,
+      "pair": 17,
+      "arm": "LOBE-06-EXPLORE",
+      "opponent": "MATCH-06",
+      "white": "LOBE-06-EXPLORE",
+      "black": "MATCH-06",
+      "result": "1/2-1/2",
+      "termination": "THREEFOLD_REPETITION",
+      "searched_plies": 198
+    },
+    {
+      "game_id": 23,
+      "pair": 0,
+      "arm": "LOBE-07-PRESERVE",
+      "opponent": "CONTROL",
+      "white": "CONTROL",
+      "black": "LOBE-07-PRESERVE",
+      "result": "1/2-1/2",
+      "termination": "THREEFOLD_REPETITION",
+      "searched_plies": 98
+    },
+    {
+      "game_id": 22,
+      "pair": 2,
+      "arm": "LOBE-07-PRESERVE",
+      "opponent": "CONTROL",
+      "white": "CONTROL",
+      "black": "LOBE-07-PRESERVE",
+      "result": "1-0",
+      "termination": "CHECKMATE",
+      "searched_plies": 140
+    },
+    {
+      "game_id": 27,
+      "pair": 7,
+      "arm": "LOBE-08-PRESSURE",
+      "opponent": "CONTROL",
+      "white": "CONTROL",
+      "black": "LOBE-08-PRESSURE",
+      "result": "1/2-1/2",
+      "termination": "THREEFOLD_REPETITION",
+      "searched_plies": 59
+    }
+  ],
+  "summary": {
+    "LOBE-05-CONVERGE vs CONTROL": {
+      "games_recorded": 1,
+      "complete_pairs": 0,
+      "incomplete_or_censored_pairs": 1,
+      "wins": 0,
+      "draws": 0,
+      "losses": 0,
+      "score": null,
+      "elo": null,
+      "paired_score_ci95": null,
+      "pentanomial": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "LOBE-05-CONVERGE vs MATCH-05": {
+      "games_recorded": 3,
+      "complete_pairs": 0,
+      "incomplete_or_censored_pairs": 3,
+      "wins": 0,
+      "draws": 0,
+      "losses": 0,
+      "score": null,
+      "elo": null,
+      "paired_score_ci95": null,
+      "pentanomial": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "LOBE-06-EXPLORE vs CONTROL": {
+      "games_recorded": 7,
+      "complete_pairs": 0,
+      "incomplete_or_censored_pairs": 7,
+      "wins": 0,
+      "draws": 0,
+      "losses": 0,
+      "score": null,
+      "elo": null,
+      "paired_score_ci95": null,
+      "pentanomial": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "LOBE-06-EXPLORE vs MATCH-06": {
+      "games_recorded": 3,
+      "complete_pairs": 0,
+      "incomplete_or_censored_pairs": 3,
+      "wins": 0,
+      "draws": 0,
+      "losses": 0,
+      "score": null,
+      "elo": null,
+      "paired_score_ci95": null,
+      "pentanomial": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "LOBE-07-PRESERVE vs CONTROL": {
+      "games_recorded": 3,
+      "complete_pairs": 0,
+      "incomplete_or_censored_pairs": 3,
+      "wins": 0,
+      "draws": 0,
+      "losses": 0,
+      "score": null,
+      "elo": null,
+      "paired_score_ci95": null,
+      "pentanomial": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "LOBE-07-PRESERVE vs MATCH-07": {
+      "games_recorded": 0,
+      "complete_pairs": 0,
+      "incomplete_or_censored_pairs": 0,
+      "wins": 0,
+      "draws": 0,
+      "losses": 0,
+      "score": null,
+      "elo": null,
+      "paired_score_ci95": null,
+      "pentanomial": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "LOBE-08-PRESSURE vs CONTROL": {
+      "games_recorded": 3,
+      "complete_pairs": 0,
+      "incomplete_or_censored_pairs": 3,
+      "wins": 0,
+      "draws": 0,
+      "losses": 0,
+      "score": null,
+      "elo": null,
+      "paired_score_ci95": null,
+      "pentanomial": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "LOBE-08-PRESSURE vs MATCH-08": {
+      "games_recorded": 4,
+      "complete_pairs": 1,
+      "incomplete_or_censored_pairs": 2,
+      "wins": 1,
+      "draws": 0,
+      "losses": 1,
+      "score": 0.5,
+      "elo": 0.0,
+      "paired_score_ci95": null,
+      "pentanomial": [
+        0,
+        0,
+        1,
+        0,
+        0
+      ]
+    }
+  }
+}

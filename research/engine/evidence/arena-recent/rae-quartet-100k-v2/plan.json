@@ -1,0 +1,2365 @@
+{
+  "config": {
+    "schema": "rae-quartet-arena-v2",
+    "build": {
+      "manifest": {
+        "path": "C:\\Users\\walte\\chessprogram\\LOBE-Arena\\rae-quartet-build-v4\\build-manifest.json",
+        "sha256": "6df193220e23f168297c19a4bf041f041b56db6cf1d20b38a6707ff2c19e5beb"
+      },
+      "source": "99cbdc174bba11581872255d325dc29d6fdb663b",
+      "engines": {
+        "Stockfish19": {
+          "exe": {
+            "path": "C:\\Users\\walte\\chessprogram\\LOBE-Arena\\rae-quartet-build-v4\\CONTROL\\Stockfish2LOBE\\engine\\src\\stockfish.exe",
+            "sha256": "d0336810f8ed639079aafffb0d6ecfcbe35d12521464879a718d79f6834ab06a"
+          },
+          "net": {
+            "path": "C:\\Users\\walte\\chessprogram\\LOBE-Arena\\rae-quartet-build-v4\\CONTROL\\Stockfish2LOBE\\engine\\src\\nn-1a298aa575a0.nnue",
+            "sha256": "1a298aa575a085434d29027978dc36867fe9c5bcea9376654b7a8eba1e52dfc2"
+          }
+        },
+        "LOBE-01-REDUCE": {
+          "exe": {
+            "path": "C:\\Users\\walte\\chessprogram\\LOBE-Arena\\rae-quartet-build-v4\\LOBE-01-REDUCE\\Stockfish2LOBE\\engine\\src\\stockfish.exe",
+            "sha256": "1d3caeaece2ba8b68b08ec1ed36185b4853e5533fd9d89adf8117cca58a2a769"
+          },
+          "net": {
+            "path": "C:\\Users\\walte\\chessprogram\\LOBE-Arena\\rae-quartet-build-v4\\LOBE-01-REDUCE\\Stockfish2LOBE\\engine\\src\\nn-1a298aa575a0.nnue",
+            "sha256": "1a298aa575a085434d29027978dc36867fe9c5bcea9376654b7a8eba1e52dfc2"
+          }
+        },
+        "LOBE-02-DEFER": {
+          "exe": {
+            "path": "C:\\Users\\walte\\chessprogram\\LOBE-Arena\\rae-quartet-build-v4\\LOBE-02-DEFER\\Stockfish2LOBE\\engine\\src\\stockfish.exe",
+            "sha256": "39b0260b8788500ca48bfa7393a8e18025abd2d0828fa13094a10871e87489df"
+          },
+          "net": {
+            "path": "C:\\Users\\walte\\chessprogram\\LOBE-Arena\\rae-quartet-build-v4\\LOBE-02-DEFER\\Stockfish2LOBE\\engine\\src\\nn-1a298aa575a0.nnue",
+            "sha256": "1a298aa575a085434d29027978dc36867fe9c5bcea9376654b7a8eba1e52dfc2"
+          }
+        },
+        "LOBE-03-END": {
+          "exe": {
+            "path": "C:\\Users\\walte\\chessprogram\\LOBE-Arena\\rae-quartet-build-v4\\LOBE-03-END\\Stockfish2LOBE\\engine\\src\\stockfish.exe",
+            "sha256": "b25b6165ae6bc1d135ab67f8f0c3adda7db4423c94215e3e0547821488f1a5e3"
+          },
+          "net": {
+            "path": "C:\\Users\\walte\\chessprogram\\LOBE-Arena\\rae-quartet-build-v4\\LOBE-03-END\\Stockfish2LOBE\\engine\\src\\nn-1a298aa575a0.nnue",
+            "sha256": "1a298aa575a085434d29027978dc36867fe9c5bcea9376654b7a8eba1e52dfc2"
+          }
+        },
+        "LOBE-04-MCV": {
+          "exe": {
+            "path": "C:\\Users\\walte\\chessprogram\\LOBE-Arena\\rae-quartet-build-v4\\LOBE-04-MCV\\Stockfish2LOBE\\engine\\src\\stockfish.exe",
+            "sha256": "6e8dc1dd397d52e268767f3b73f01abb87b6803c9c35602a272add03ec5ae2b5"
+          },
+          "net": {
+            "path": "C:\\Users\\walte\\chessprogram\\LOBE-Arena\\rae-quartet-build-v4\\LOBE-04-MCV\\Stockfish2LOBE\\engine\\src\\nn-1a298aa575a0.nnue",
+            "sha256": "1a298aa575a085434d29027978dc36867fe9c5bcea9376654b7a8eba1e52dfc2"
+          }
+        }
+      }
+    },
+    "fastchess": {
+      "path": "C:\\Users\\walte\\chessprogram\\LOBE-Arena\\fastchess\\fastchess-windows-x86-64\\fastchess.exe",
+      "sha256": "a7aa6762058e1f699809e9f3d1a35b609e90dbb2c3dde32d99099d641780eb9b"
+    },
+    "cohort_sha256": "66f79243fd2015ddf040c08edb78a6ad6a0188a9883ff00c921229523b38ddc4",
+    "mode": "nodes",
+    "nodes": 100000,
+    "ms": null,
+    "workers": 6,
+    "seed": 20261203,
+    "threads": 1,
+    "hash_mb": 32,
+    "ply_cap": 300,
+    "runner_sha256": "1b8bb5ed1893eec67b2aeef22ef3971c6d64f081a6d5195059b9ff3ace8065ad",
+    "chess_version": "1.11.2",
+    "cap_policy": "draw; separately reported",
+    "quiet_complex_proxy": "noncapture, nonpromotion, no check given or faced, >=8 nonpawn nonking pieces, >=25 legal moves at root"
+  },
+  "openings": [
+    "r1bqk2r/pp2ppbp/2np1np1/6B1/3PP3/2NB3P/PP3PP1/R2QK1NR b KQkq -",
+    "rnb1kb1r/ppp2pp1/4pq1p/3p4/3P4/8/PPP1PPPP/RN1QKBNR b KQkq -",
+    "r1bqk2r/ppp1npb1/2np2pp/3Np3/2B1P3/3P1NP1/PPP2P1P/R1BQ1RK1 b kq -",
+    "rnb1k1nr/pp3pbp/4p1p1/q1Pp4/4P3/3B1N2/PPP2PPP/RNBQK2R w KQkq -",
+    "r1bqk2r/ppppbpp1/2n1pn1p/8/3PP3/2P2N2/PP1NBPPP/R1BQ1RK1 b kq -",
+    "rnbq1rk1/ppp2ppp/3b1n2/6B1/4N3/3P1N2/PPP2PPP/R2QKB1R b KQ -",
+    "rn1qk2r/pppbbpp1/3pp1np/8/2PP4/2NBPNB1/PP3PPP/R2QK2R b KQkq -",
+    "r1bqkb1r/pp1ppp2/2n2np1/2p5/2P3QP/2N1P3/PP1P1P2/R1B1KBNR w KQkq -",
+    "2kr1bnr/ppp1p1pp/5p2/5b2/3nNB2/3B4/PPP2PPP/2KR2NR w - -",
+    "r1bqk2r/pp2ppbp/n2p2pn/2pP4/2P1P3/P1N5/1P3PPP/R1BQKBNR w KQkq -",
+    "rn2k1nr/ppq1ppb1/2pp3p/6p1/3P2b1/3BPN2/PPPNQPPP/R1B2RK1 w kq -",
+    "r3kb1r/pp1q1ppp/2np1n2/4p3/4P1b1/1NN5/PPP1BPPP/R1BQ1RK1 w kq -",
+    "r2qk1nr/pp1n1ppp/2pb4/8/4P1b1/2NB1N2/PPP2PPP/R1BQK2R b KQkq -",
+    "rnbqkb1r/p2p1ppp/2p1p2n/1p6/8/1P2P1P1/PBPP1P1P/RN1QKBNR w KQkq -",
+    "rn1qkbnr/p1p2ppp/1p2p1b1/4P3/3P4/2N2N2/PPP3PP/R1BQKB1R b KQkq -",
+    "rnbqkb1r/p4ppp/2pp3B/1p2p3/2BPP3/2P2N2/PP3PPP/RN1QK2R b KQkq -",
+    "r1bqkbnr/1p1n2pp/p1p1p3/3pNp2/2PP1B2/2N5/PP2PPPP/R2QKB1R w KQkq -",
+    "rnbqk2r/ppppn2p/4p1p1/5p2/2P5/2P1P1P1/P2PNPBP/R1BQK2R b KQkq -",
+    "rnbqk2r/ppp3pp/3b1n2/3P4/4pP2/2N5/PPP1B1PP/R1BQK1NR w KQkq -",
+    "r1bqk2r/pppnnpbp/3pp1p1/8/8/3PPN2/PPPQ1PPP/RNB1KB1R b KQkq -",
+    "rn1qk2r/ppp1bppp/4bn2/3p4/7P/3P1N2/PPP1QPP1/RNB1KB1R w KQkq -",
+    "rn1qk1nr/1ppbbp2/p2pp2p/6p1/2B1P3/P1NP1N2/1PPB1PPP/R2QK2R w KQkq -",
+    "r2qkb1r/1ppb1ppp/p1n2n2/3p4/B2P4/2N1PN2/PPP2PPP/R1BQK2R b KQkq -",
+    "rnb1kb1r/ppq2pp1/2pp1n1p/4p3/2PPP3/2N2NP1/PP1B1P1P/R2QKB1R w KQkq -",
+    "r1bqr1k1/ppppnpbp/2n1p1p1/8/2BPP3/2P1BN2/PP1N1PPP/R2Q1RK1 b - -",
+    "rnbq1rk1/pp2bpp1/3p1n1p/2p5/2B1P3/2N5/PPP1NPPP/R1BQ1RK1 w - -",
+    "r1bq1rk1/pppnppbp/3p1np1/6B1/3P3P/4PN2/PPPNQPP1/R3KB1R b KQ -",
+    "r1bqkb1r/pp3ppp/2np1n2/4p3/2P5/3BP2P/PP3PP1/RNBQK1NR b KQkq -",
+    "r2qk2r/pp1nbppp/2pp1n2/4p3/2BPP3/2P1BQ2/PP1N1PPP/R3K2R w KQkq -",
+    "r2qkb1r/pp2pppp/2n2n2/8/2B3b1/2NP1N2/PPP2PPP/R1BQ1RK1 b kq -",
+    "r1bqkbnr/pp3ppp/4p3/3Pn3/2B5/1Q6/PP3PPP/RNB1K1NR b KQkq -",
+    "1rbqkbr1/2pp2pp/p1n2p2/1p2p3/4P3/2NPBN2/PPP2PPP/R2QK2R w KQ -",
+    "rnbqk2r/pp2b1pp/2p1p1n1/3p1p2/4P3/3P1NP1/PPPN1PBP/R1BQ1RK1 w kq -",
+    "r2qkbnr/pp1B1ppp/3pp3/n7/3PP3/5N2/PP3PPP/RNBQK2R b KQkq -",
+    "rn1qkb1r/pppbpppp/3p1n2/8/3P4/2N2N1P/PPPBQPP1/R3KB1R b KQkq -",
+    "r2qk2r/pbppbppp/1pn1p3/4P1N1/3P3P/2P5/P1P2PP1/R1BQKB1R w KQkq -",
+    "r2qkb1r/ppp2pp1/2n1pnb1/3p2p1/3P1B2/2P1P3/PP1NBP1P/R2QK1NR w KQkq -",
+    "rn2kb1r/ppp2ppp/4pn2/7q/6b1/P1N2N2/1PPPBPPP/R1BQR1K1 b kq -",
+    "rn1qk1nr/ppp2ppp/8/3pNb2/3P4/8/PP1NPPPP/R2QKB1R w KQkq -",
+    "r1bqkb1r/p1p1nppp/1p1p1n2/3Pp3/2P1P3/P1N4P/1P3PP1/R1BQKBNR b KQkq -"
+  ],
+  "tasks": [
+    {
+      "id": "001-LOBE-01-REDUCE-white",
+      "opening": 1,
+      "epd": "r1bqk2r/pp2ppbp/2np1np1/6B1/3PP3/2NB3P/PP3PP1/R2QK1NR b KQkq -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "white"
+    },
+    {
+      "id": "001-LOBE-02-DEFER-white",
+      "opening": 1,
+      "epd": "r1bqk2r/pp2ppbp/2np1np1/6B1/3PP3/2NB3P/PP3PP1/R2QK1NR b KQkq -",
+      "arm": "LOBE-02-DEFER",
+      "color": "white"
+    },
+    {
+      "id": "001-LOBE-03-END-white",
+      "opening": 1,
+      "epd": "r1bqk2r/pp2ppbp/2np1np1/6B1/3PP3/2NB3P/PP3PP1/R2QK1NR b KQkq -",
+      "arm": "LOBE-03-END",
+      "color": "white"
+    },
+    {
+      "id": "001-LOBE-04-MCV-white",
+      "opening": 1,
+      "epd": "r1bqk2r/pp2ppbp/2np1np1/6B1/3PP3/2NB3P/PP3PP1/R2QK1NR b KQkq -",
+      "arm": "LOBE-04-MCV",
+      "color": "white"
+    },
+    {
+      "id": "001-LOBE-01-REDUCE-black",
+      "opening": 1,
+      "epd": "r1bqk2r/pp2ppbp/2np1np1/6B1/3PP3/2NB3P/PP3PP1/R2QK1NR b KQkq -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "black"
+    },
+    {
+      "id": "001-LOBE-02-DEFER-black",
+      "opening": 1,
+      "epd": "r1bqk2r/pp2ppbp/2np1np1/6B1/3PP3/2NB3P/PP3PP1/R2QK1NR b KQkq -",
+      "arm": "LOBE-02-DEFER",
+      "color": "black"
+    },
+    {
+      "id": "001-LOBE-03-END-black",
+      "opening": 1,
+      "epd": "r1bqk2r/pp2ppbp/2np1np1/6B1/3PP3/2NB3P/PP3PP1/R2QK1NR b KQkq -",
+      "arm": "LOBE-03-END",
+      "color": "black"
+    },
+    {
+      "id": "001-LOBE-04-MCV-black",
+      "opening": 1,
+      "epd": "r1bqk2r/pp2ppbp/2np1np1/6B1/3PP3/2NB3P/PP3PP1/R2QK1NR b KQkq -",
+      "arm": "LOBE-04-MCV",
+      "color": "black"
+    },
+    {
+      "id": "002-LOBE-02-DEFER-black",
+      "opening": 2,
+      "epd": "rnb1kb1r/ppp2pp1/4pq1p/3p4/3P4/8/PPP1PPPP/RN1QKBNR b KQkq -",
+      "arm": "LOBE-02-DEFER",
+      "color": "black"
+    },
+    {
+      "id": "002-LOBE-03-END-black",
+      "opening": 2,
+      "epd": "rnb1kb1r/ppp2pp1/4pq1p/3p4/3P4/8/PPP1PPPP/RN1QKBNR b KQkq -",
+      "arm": "LOBE-03-END",
+      "color": "black"
+    },
+    {
+      "id": "002-LOBE-04-MCV-black",
+      "opening": 2,
+      "epd": "rnb1kb1r/ppp2pp1/4pq1p/3p4/3P4/8/PPP1PPPP/RN1QKBNR b KQkq -",
+      "arm": "LOBE-04-MCV",
+      "color": "black"
+    },
+    {
+      "id": "002-LOBE-01-REDUCE-black",
+      "opening": 2,
+      "epd": "rnb1kb1r/ppp2pp1/4pq1p/3p4/3P4/8/PPP1PPPP/RN1QKBNR b KQkq -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "black"
+    },
+    {
+      "id": "002-LOBE-02-DEFER-white",
+      "opening": 2,
+      "epd": "rnb1kb1r/ppp2pp1/4pq1p/3p4/3P4/8/PPP1PPPP/RN1QKBNR b KQkq -",
+      "arm": "LOBE-02-DEFER",
+      "color": "white"
+    },
+    {
+      "id": "002-LOBE-03-END-white",
+      "opening": 2,
+      "epd": "rnb1kb1r/ppp2pp1/4pq1p/3p4/3P4/8/PPP1PPPP/RN1QKBNR b KQkq -",
+      "arm": "LOBE-03-END",
+      "color": "white"
+    },
+    {
+      "id": "002-LOBE-04-MCV-white",
+      "opening": 2,
+      "epd": "rnb1kb1r/ppp2pp1/4pq1p/3p4/3P4/8/PPP1PPPP/RN1QKBNR b KQkq -",
+      "arm": "LOBE-04-MCV",
+      "color": "white"
+    },
+    {
+      "id": "002-LOBE-01-REDUCE-white",
+      "opening": 2,
+      "epd": "rnb1kb1r/ppp2pp1/4pq1p/3p4/3P4/8/PPP1PPPP/RN1QKBNR b KQkq -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "white"
+    },
+    {
+      "id": "003-LOBE-03-END-white",
+      "opening": 3,
+      "epd": "r1bqk2r/ppp1npb1/2np2pp/3Np3/2B1P3/3P1NP1/PPP2P1P/R1BQ1RK1 b kq -",
+      "arm": "LOBE-03-END",
+      "color": "white"
+    },
+    {
+      "id": "003-LOBE-04-MCV-white",
+      "opening": 3,
+      "epd": "r1bqk2r/ppp1npb1/2np2pp/3Np3/2B1P3/3P1NP1/PPP2P1P/R1BQ1RK1 b kq -",
+      "arm": "LOBE-04-MCV",
+      "color": "white"
+    },
+    {
+      "id": "003-LOBE-01-REDUCE-white",
+      "opening": 3,
+      "epd": "r1bqk2r/ppp1npb1/2np2pp/3Np3/2B1P3/3P1NP1/PPP2P1P/R1BQ1RK1 b kq -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "white"
+    },
+    {
+      "id": "003-LOBE-02-DEFER-white",
+      "opening": 3,
+      "epd": "r1bqk2r/ppp1npb1/2np2pp/3Np3/2B1P3/3P1NP1/PPP2P1P/R1BQ1RK1 b kq -",
+      "arm": "LOBE-02-DEFER",
+      "color": "white"
+    },
+    {
+      "id": "003-LOBE-03-END-black",
+      "opening": 3,
+      "epd": "r1bqk2r/ppp1npb1/2np2pp/3Np3/2B1P3/3P1NP1/PPP2P1P/R1BQ1RK1 b kq -",
+      "arm": "LOBE-03-END",
+      "color": "black"
+    },
+    {
+      "id": "003-LOBE-04-MCV-black",
+      "opening": 3,
+      "epd": "r1bqk2r/ppp1npb1/2np2pp/3Np3/2B1P3/3P1NP1/PPP2P1P/R1BQ1RK1 b kq -",
+      "arm": "LOBE-04-MCV",
+      "color": "black"
+    },
+    {
+      "id": "003-LOBE-01-REDUCE-black",
+      "opening": 3,
+      "epd": "r1bqk2r/ppp1npb1/2np2pp/3Np3/2B1P3/3P1NP1/PPP2P1P/R1BQ1RK1 b kq -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "black"
+    },
+    {
+      "id": "003-LOBE-02-DEFER-black",
+      "opening": 3,
+      "epd": "r1bqk2r/ppp1npb1/2np2pp/3Np3/2B1P3/3P1NP1/PPP2P1P/R1BQ1RK1 b kq -",
+      "arm": "LOBE-02-DEFER",
+      "color": "black"
+    },
+    {
+      "id": "004-LOBE-04-MCV-black",
+      "opening": 4,
+      "epd": "rnb1k1nr/pp3pbp/4p1p1/q1Pp4/4P3/3B1N2/PPP2PPP/RNBQK2R w KQkq -",
+      "arm": "LOBE-04-MCV",
+      "color": "black"
+    },
+    {
+      "id": "004-LOBE-01-REDUCE-black",
+      "opening": 4,
+      "epd": "rnb1k1nr/pp3pbp/4p1p1/q1Pp4/4P3/3B1N2/PPP2PPP/RNBQK2R w KQkq -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "black"
+    },
+    {
+      "id": "004-LOBE-02-DEFER-black",
+      "opening": 4,
+      "epd": "rnb1k1nr/pp3pbp/4p1p1/q1Pp4/4P3/3B1N2/PPP2PPP/RNBQK2R w KQkq -",
+      "arm": "LOBE-02-DEFER",
+      "color": "black"
+    },
+    {
+      "id": "004-LOBE-03-END-black",
+      "opening": 4,
+      "epd": "rnb1k1nr/pp3pbp/4p1p1/q1Pp4/4P3/3B1N2/PPP2PPP/RNBQK2R w KQkq -",
+      "arm": "LOBE-03-END",
+      "color": "black"
+    },
+    {
+      "id": "004-LOBE-04-MCV-white",
+      "opening": 4,
+      "epd": "rnb1k1nr/pp3pbp/4p1p1/q1Pp4/4P3/3B1N2/PPP2PPP/RNBQK2R w KQkq -",
+      "arm": "LOBE-04-MCV",
+      "color": "white"
+    },
+    {
+      "id": "004-LOBE-01-REDUCE-white",
+      "opening": 4,
+      "epd": "rnb1k1nr/pp3pbp/4p1p1/q1Pp4/4P3/3B1N2/PPP2PPP/RNBQK2R w KQkq -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "white"
+    },
+    {
+      "id": "004-LOBE-02-DEFER-white",
+      "opening": 4,
+      "epd": "rnb1k1nr/pp3pbp/4p1p1/q1Pp4/4P3/3B1N2/PPP2PPP/RNBQK2R w KQkq -",
+      "arm": "LOBE-02-DEFER",
+      "color": "white"
+    },
+    {
+      "id": "004-LOBE-03-END-white",
+      "opening": 4,
+      "epd": "rnb1k1nr/pp3pbp/4p1p1/q1Pp4/4P3/3B1N2/PPP2PPP/RNBQK2R w KQkq -",
+      "arm": "LOBE-03-END",
+      "color": "white"
+    },
+    {
+      "id": "005-LOBE-04-MCV-white",
+      "opening": 5,
+      "epd": "r1bqk2r/ppppbpp1/2n1pn1p/8/3PP3/2P2N2/PP1NBPPP/R1BQ1RK1 b kq -",
+      "arm": "LOBE-04-MCV",
+      "color": "white"
+    },
+    {
+      "id": "005-LOBE-03-END-white",
+      "opening": 5,
+      "epd": "r1bqk2r/ppppbpp1/2n1pn1p/8/3PP3/2P2N2/PP1NBPPP/R1BQ1RK1 b kq -",
+      "arm": "LOBE-03-END",
+      "color": "white"
+    },
+    {
+      "id": "005-LOBE-02-DEFER-white",
+      "opening": 5,
+      "epd": "r1bqk2r/ppppbpp1/2n1pn1p/8/3PP3/2P2N2/PP1NBPPP/R1BQ1RK1 b kq -",
+      "arm": "LOBE-02-DEFER",
+      "color": "white"
+    },
+    {
+      "id": "005-LOBE-01-REDUCE-white",
+      "opening": 5,
+      "epd": "r1bqk2r/ppppbpp1/2n1pn1p/8/3PP3/2P2N2/PP1NBPPP/R1BQ1RK1 b kq -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "white"
+    },
+    {
+      "id": "005-LOBE-04-MCV-black",
+      "opening": 5,
+      "epd": "r1bqk2r/ppppbpp1/2n1pn1p/8/3PP3/2P2N2/PP1NBPPP/R1BQ1RK1 b kq -",
+      "arm": "LOBE-04-MCV",
+      "color": "black"
+    },
+    {
+      "id": "005-LOBE-03-END-black",
+      "opening": 5,
+      "epd": "r1bqk2r/ppppbpp1/2n1pn1p/8/3PP3/2P2N2/PP1NBPPP/R1BQ1RK1 b kq -",
+      "arm": "LOBE-03-END",
+      "color": "black"
+    },
+    {
+      "id": "005-LOBE-02-DEFER-black",
+      "opening": 5,
+      "epd": "r1bqk2r/ppppbpp1/2n1pn1p/8/3PP3/2P2N2/PP1NBPPP/R1BQ1RK1 b kq -",
+      "arm": "LOBE-02-DEFER",
+      "color": "black"
+    },
+    {
+      "id": "005-LOBE-01-REDUCE-black",
+      "opening": 5,
+      "epd": "r1bqk2r/ppppbpp1/2n1pn1p/8/3PP3/2P2N2/PP1NBPPP/R1BQ1RK1 b kq -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "black"
+    },
+    {
+      "id": "006-LOBE-01-REDUCE-black",
+      "opening": 6,
+      "epd": "rnbq1rk1/ppp2ppp/3b1n2/6B1/4N3/3P1N2/PPP2PPP/R2QKB1R b KQ -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "black"
+    },
+    {
+      "id": "006-LOBE-04-MCV-black",
+      "opening": 6,
+      "epd": "rnbq1rk1/ppp2ppp/3b1n2/6B1/4N3/3P1N2/PPP2PPP/R2QKB1R b KQ -",
+      "arm": "LOBE-04-MCV",
+      "color": "black"
+    },
+    {
+      "id": "006-LOBE-03-END-black",
+      "opening": 6,
+      "epd": "rnbq1rk1/ppp2ppp/3b1n2/6B1/4N3/3P1N2/PPP2PPP/R2QKB1R b KQ -",
+      "arm": "LOBE-03-END",
+      "color": "black"
+    },
+    {
+      "id": "006-LOBE-02-DEFER-black",
+      "opening": 6,
+      "epd": "rnbq1rk1/ppp2ppp/3b1n2/6B1/4N3/3P1N2/PPP2PPP/R2QKB1R b KQ -",
+      "arm": "LOBE-02-DEFER",
+      "color": "black"
+    },
+    {
+      "id": "006-LOBE-01-REDUCE-white",
+      "opening": 6,
+      "epd": "rnbq1rk1/ppp2ppp/3b1n2/6B1/4N3/3P1N2/PPP2PPP/R2QKB1R b KQ -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "white"
+    },
+    {
+      "id": "006-LOBE-04-MCV-white",
+      "opening": 6,
+      "epd": "rnbq1rk1/ppp2ppp/3b1n2/6B1/4N3/3P1N2/PPP2PPP/R2QKB1R b KQ -",
+      "arm": "LOBE-04-MCV",
+      "color": "white"
+    },
+    {
+      "id": "006-LOBE-03-END-white",
+      "opening": 6,
+      "epd": "rnbq1rk1/ppp2ppp/3b1n2/6B1/4N3/3P1N2/PPP2PPP/R2QKB1R b KQ -",
+      "arm": "LOBE-03-END",
+      "color": "white"
+    },
+    {
+      "id": "006-LOBE-02-DEFER-white",
+      "opening": 6,
+      "epd": "rnbq1rk1/ppp2ppp/3b1n2/6B1/4N3/3P1N2/PPP2PPP/R2QKB1R b KQ -",
+      "arm": "LOBE-02-DEFER",
+      "color": "white"
+    },
+    {
+      "id": "007-LOBE-02-DEFER-white",
+      "opening": 7,
+      "epd": "rn1qk2r/pppbbpp1/3pp1np/8/2PP4/2NBPNB1/PP3PPP/R2QK2R b KQkq -",
+      "arm": "LOBE-02-DEFER",
+      "color": "white"
+    },
+    {
+      "id": "007-LOBE-01-REDUCE-white",
+      "opening": 7,
+      "epd": "rn1qk2r/pppbbpp1/3pp1np/8/2PP4/2NBPNB1/PP3PPP/R2QK2R b KQkq -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "white"
+    },
+    {
+      "id": "007-LOBE-04-MCV-white",
+      "opening": 7,
+      "epd": "rn1qk2r/pppbbpp1/3pp1np/8/2PP4/2NBPNB1/PP3PPP/R2QK2R b KQkq -",
+      "arm": "LOBE-04-MCV",
+      "color": "white"
+    },
+    {
+      "id": "007-LOBE-03-END-white",
+      "opening": 7,
+      "epd": "rn1qk2r/pppbbpp1/3pp1np/8/2PP4/2NBPNB1/PP3PPP/R2QK2R b KQkq -",
+      "arm": "LOBE-03-END",
+      "color": "white"
+    },
+    {
+      "id": "007-LOBE-02-DEFER-black",
+      "opening": 7,
+      "epd": "rn1qk2r/pppbbpp1/3pp1np/8/2PP4/2NBPNB1/PP3PPP/R2QK2R b KQkq -",
+      "arm": "LOBE-02-DEFER",
+      "color": "black"
+    },
+    {
+      "id": "007-LOBE-01-REDUCE-black",
+      "opening": 7,
+      "epd": "rn1qk2r/pppbbpp1/3pp1np/8/2PP4/2NBPNB1/PP3PPP/R2QK2R b KQkq -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "black"
+    },
+    {
+      "id": "007-LOBE-04-MCV-black",
+      "opening": 7,
+      "epd": "rn1qk2r/pppbbpp1/3pp1np/8/2PP4/2NBPNB1/PP3PPP/R2QK2R b KQkq -",
+      "arm": "LOBE-04-MCV",
+      "color": "black"
+    },
+    {
+      "id": "007-LOBE-03-END-black",
+      "opening": 7,
+      "epd": "rn1qk2r/pppbbpp1/3pp1np/8/2PP4/2NBPNB1/PP3PPP/R2QK2R b KQkq -",
+      "arm": "LOBE-03-END",
+      "color": "black"
+    },
+    {
+      "id": "008-LOBE-03-END-black",
+      "opening": 8,
+      "epd": "r1bqkb1r/pp1ppp2/2n2np1/2p5/2P3QP/2N1P3/PP1P1P2/R1B1KBNR w KQkq -",
+      "arm": "LOBE-03-END",
+      "color": "black"
+    },
+    {
+      "id": "008-LOBE-02-DEFER-black",
+      "opening": 8,
+      "epd": "r1bqkb1r/pp1ppp2/2n2np1/2p5/2P3QP/2N1P3/PP1P1P2/R1B1KBNR w KQkq -",
+      "arm": "LOBE-02-DEFER",
+      "color": "black"
+    },
+    {
+      "id": "008-LOBE-01-REDUCE-black",
+      "opening": 8,
+      "epd": "r1bqkb1r/pp1ppp2/2n2np1/2p5/2P3QP/2N1P3/PP1P1P2/R1B1KBNR w KQkq -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "black"
+    },
+    {
+      "id": "008-LOBE-04-MCV-black",
+      "opening": 8,
+      "epd": "r1bqkb1r/pp1ppp2/2n2np1/2p5/2P3QP/2N1P3/PP1P1P2/R1B1KBNR w KQkq -",
+      "arm": "LOBE-04-MCV",
+      "color": "black"
+    },
+    {
+      "id": "008-LOBE-03-END-white",
+      "opening": 8,
+      "epd": "r1bqkb1r/pp1ppp2/2n2np1/2p5/2P3QP/2N1P3/PP1P1P2/R1B1KBNR w KQkq -",
+      "arm": "LOBE-03-END",
+      "color": "white"
+    },
+    {
+      "id": "008-LOBE-02-DEFER-white",
+      "opening": 8,
+      "epd": "r1bqkb1r/pp1ppp2/2n2np1/2p5/2P3QP/2N1P3/PP1P1P2/R1B1KBNR w KQkq -",
+      "arm": "LOBE-02-DEFER",
+      "color": "white"
+    },
+    {
+      "id": "008-LOBE-01-REDUCE-white",
+      "opening": 8,
+      "epd": "r1bqkb1r/pp1ppp2/2n2np1/2p5/2P3QP/2N1P3/PP1P1P2/R1B1KBNR w KQkq -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "white"
+    },
+    {
+      "id": "008-LOBE-04-MCV-white",
+      "opening": 8,
+      "epd": "r1bqkb1r/pp1ppp2/2n2np1/2p5/2P3QP/2N1P3/PP1P1P2/R1B1KBNR w KQkq -",
+      "arm": "LOBE-04-MCV",
+      "color": "white"
+    },
+    {
+      "id": "009-LOBE-01-REDUCE-white",
+      "opening": 9,
+      "epd": "2kr1bnr/ppp1p1pp/5p2/5b2/3nNB2/3B4/PPP2PPP/2KR2NR w - -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "white"
+    },
+    {
+      "id": "009-LOBE-02-DEFER-white",
+      "opening": 9,
+      "epd": "2kr1bnr/ppp1p1pp/5p2/5b2/3nNB2/3B4/PPP2PPP/2KR2NR w - -",
+      "arm": "LOBE-02-DEFER",
+      "color": "white"
+    },
+    {
+      "id": "009-LOBE-03-END-white",
+      "opening": 9,
+      "epd": "2kr1bnr/ppp1p1pp/5p2/5b2/3nNB2/3B4/PPP2PPP/2KR2NR w - -",
+      "arm": "LOBE-03-END",
+      "color": "white"
+    },
+    {
+      "id": "009-LOBE-04-MCV-white",
+      "opening": 9,
+      "epd": "2kr1bnr/ppp1p1pp/5p2/5b2/3nNB2/3B4/PPP2PPP/2KR2NR w - -",
+      "arm": "LOBE-04-MCV",
+      "color": "white"
+    },
+    {
+      "id": "009-LOBE-01-REDUCE-black",
+      "opening": 9,
+      "epd": "2kr1bnr/ppp1p1pp/5p2/5b2/3nNB2/3B4/PPP2PPP/2KR2NR w - -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "black"
+    },
+    {
+      "id": "009-LOBE-02-DEFER-black",
+      "opening": 9,
+      "epd": "2kr1bnr/ppp1p1pp/5p2/5b2/3nNB2/3B4/PPP2PPP/2KR2NR w - -",
+      "arm": "LOBE-02-DEFER",
+      "color": "black"
+    },
+    {
+      "id": "009-LOBE-03-END-black",
+      "opening": 9,
+      "epd": "2kr1bnr/ppp1p1pp/5p2/5b2/3nNB2/3B4/PPP2PPP/2KR2NR w - -",
+      "arm": "LOBE-03-END",
+      "color": "black"
+    },
+    {
+      "id": "009-LOBE-04-MCV-black",
+      "opening": 9,
+      "epd": "2kr1bnr/ppp1p1pp/5p2/5b2/3nNB2/3B4/PPP2PPP/2KR2NR w - -",
+      "arm": "LOBE-04-MCV",
+      "color": "black"
+    },
+    {
+      "id": "010-LOBE-02-DEFER-black",
+      "opening": 10,
+      "epd": "r1bqk2r/pp2ppbp/n2p2pn/2pP4/2P1P3/P1N5/1P3PPP/R1BQKBNR w KQkq -",
+      "arm": "LOBE-02-DEFER",
+      "color": "black"
+    },
+    {
+      "id": "010-LOBE-03-END-black",
+      "opening": 10,
+      "epd": "r1bqk2r/pp2ppbp/n2p2pn/2pP4/2P1P3/P1N5/1P3PPP/R1BQKBNR w KQkq -",
+      "arm": "LOBE-03-END",
+      "color": "black"
+    },
+    {
+      "id": "010-LOBE-04-MCV-black",
+      "opening": 10,
+      "epd": "r1bqk2r/pp2ppbp/n2p2pn/2pP4/2P1P3/P1N5/1P3PPP/R1BQKBNR w KQkq -",
+      "arm": "LOBE-04-MCV",
+      "color": "black"
+    },
+    {
+      "id": "010-LOBE-01-REDUCE-black",
+      "opening": 10,
+      "epd": "r1bqk2r/pp2ppbp/n2p2pn/2pP4/2P1P3/P1N5/1P3PPP/R1BQKBNR w KQkq -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "black"
+    },
+    {
+      "id": "010-LOBE-02-DEFER-white",
+      "opening": 10,
+      "epd": "r1bqk2r/pp2ppbp/n2p2pn/2pP4/2P1P3/P1N5/1P3PPP/R1BQKBNR w KQkq -",
+      "arm": "LOBE-02-DEFER",
+      "color": "white"
+    },
+    {
+      "id": "010-LOBE-03-END-white",
+      "opening": 10,
+      "epd": "r1bqk2r/pp2ppbp/n2p2pn/2pP4/2P1P3/P1N5/1P3PPP/R1BQKBNR w KQkq -",
+      "arm": "LOBE-03-END",
+      "color": "white"
+    },
+    {
+      "id": "010-LOBE-04-MCV-white",
+      "opening": 10,
+      "epd": "r1bqk2r/pp2ppbp/n2p2pn/2pP4/2P1P3/P1N5/1P3PPP/R1BQKBNR w KQkq -",
+      "arm": "LOBE-04-MCV",
+      "color": "white"
+    },
+    {
+      "id": "010-LOBE-01-REDUCE-white",
+      "opening": 10,
+      "epd": "r1bqk2r/pp2ppbp/n2p2pn/2pP4/2P1P3/P1N5/1P3PPP/R1BQKBNR w KQkq -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "white"
+    },
+    {
+      "id": "011-LOBE-03-END-white",
+      "opening": 11,
+      "epd": "rn2k1nr/ppq1ppb1/2pp3p/6p1/3P2b1/3BPN2/PPPNQPPP/R1B2RK1 w kq -",
+      "arm": "LOBE-03-END",
+      "color": "white"
+    },
+    {
+      "id": "011-LOBE-04-MCV-white",
+      "opening": 11,
+      "epd": "rn2k1nr/ppq1ppb1/2pp3p/6p1/3P2b1/3BPN2/PPPNQPPP/R1B2RK1 w kq -",
+      "arm": "LOBE-04-MCV",
+      "color": "white"
+    },
+    {
+      "id": "011-LOBE-01-REDUCE-white",
+      "opening": 11,
+      "epd": "rn2k1nr/ppq1ppb1/2pp3p/6p1/3P2b1/3BPN2/PPPNQPPP/R1B2RK1 w kq -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "white"
+    },
+    {
+      "id": "011-LOBE-02-DEFER-white",
+      "opening": 11,
+      "epd": "rn2k1nr/ppq1ppb1/2pp3p/6p1/3P2b1/3BPN2/PPPNQPPP/R1B2RK1 w kq -",
+      "arm": "LOBE-02-DEFER",
+      "color": "white"
+    },
+    {
+      "id": "011-LOBE-03-END-black",
+      "opening": 11,
+      "epd": "rn2k1nr/ppq1ppb1/2pp3p/6p1/3P2b1/3BPN2/PPPNQPPP/R1B2RK1 w kq -",
+      "arm": "LOBE-03-END",
+      "color": "black"
+    },
+    {
+      "id": "011-LOBE-04-MCV-black",
+      "opening": 11,
+      "epd": "rn2k1nr/ppq1ppb1/2pp3p/6p1/3P2b1/3BPN2/PPPNQPPP/R1B2RK1 w kq -",
+      "arm": "LOBE-04-MCV",
+      "color": "black"
+    },
+    {
+      "id": "011-LOBE-01-REDUCE-black",
+      "opening": 11,
+      "epd": "rn2k1nr/ppq1ppb1/2pp3p/6p1/3P2b1/3BPN2/PPPNQPPP/R1B2RK1 w kq -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "black"
+    },
+    {
+      "id": "011-LOBE-02-DEFER-black",
+      "opening": 11,
+      "epd": "rn2k1nr/ppq1ppb1/2pp3p/6p1/3P2b1/3BPN2/PPPNQPPP/R1B2RK1 w kq -",
+      "arm": "LOBE-02-DEFER",
+      "color": "black"
+    },
+    {
+      "id": "012-LOBE-04-MCV-black",
+      "opening": 12,
+      "epd": "r3kb1r/pp1q1ppp/2np1n2/4p3/4P1b1/1NN5/PPP1BPPP/R1BQ1RK1 w kq -",
+      "arm": "LOBE-04-MCV",
+      "color": "black"
+    },
+    {
+      "id": "012-LOBE-01-REDUCE-black",
+      "opening": 12,
+      "epd": "r3kb1r/pp1q1ppp/2np1n2/4p3/4P1b1/1NN5/PPP1BPPP/R1BQ1RK1 w kq -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "black"
+    },
+    {
+      "id": "012-LOBE-02-DEFER-black",
+      "opening": 12,
+      "epd": "r3kb1r/pp1q1ppp/2np1n2/4p3/4P1b1/1NN5/PPP1BPPP/R1BQ1RK1 w kq -",
+      "arm": "LOBE-02-DEFER",
+      "color": "black"
+    },
+    {
+      "id": "012-LOBE-03-END-black",
+      "opening": 12,
+      "epd": "r3kb1r/pp1q1ppp/2np1n2/4p3/4P1b1/1NN5/PPP1BPPP/R1BQ1RK1 w kq -",
+      "arm": "LOBE-03-END",
+      "color": "black"
+    },
+    {
+      "id": "012-LOBE-04-MCV-white",
+      "opening": 12,
+      "epd": "r3kb1r/pp1q1ppp/2np1n2/4p3/4P1b1/1NN5/PPP1BPPP/R1BQ1RK1 w kq -",
+      "arm": "LOBE-04-MCV",
+      "color": "white"
+    },
+    {
+      "id": "012-LOBE-01-REDUCE-white",
+      "opening": 12,
+      "epd": "r3kb1r/pp1q1ppp/2np1n2/4p3/4P1b1/1NN5/PPP1BPPP/R1BQ1RK1 w kq -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "white"
+    },
+    {
+      "id": "012-LOBE-02-DEFER-white",
+      "opening": 12,
+      "epd": "r3kb1r/pp1q1ppp/2np1n2/4p3/4P1b1/1NN5/PPP1BPPP/R1BQ1RK1 w kq -",
+      "arm": "LOBE-02-DEFER",
+      "color": "white"
+    },
+    {
+      "id": "012-LOBE-03-END-white",
+      "opening": 12,
+      "epd": "r3kb1r/pp1q1ppp/2np1n2/4p3/4P1b1/1NN5/PPP1BPPP/R1BQ1RK1 w kq -",
+      "arm": "LOBE-03-END",
+      "color": "white"
+    },
+    {
+      "id": "013-LOBE-04-MCV-white",
+      "opening": 13,
+      "epd": "r2qk1nr/pp1n1ppp/2pb4/8/4P1b1/2NB1N2/PPP2PPP/R1BQK2R b KQkq -",
+      "arm": "LOBE-04-MCV",
+      "color": "white"
+    },
+    {
+      "id": "013-LOBE-03-END-white",
+      "opening": 13,
+      "epd": "r2qk1nr/pp1n1ppp/2pb4/8/4P1b1/2NB1N2/PPP2PPP/R1BQK2R b KQkq -",
+      "arm": "LOBE-03-END",
+      "color": "white"
+    },
+    {
+      "id": "013-LOBE-02-DEFER-white",
+      "opening": 13,
+      "epd": "r2qk1nr/pp1n1ppp/2pb4/8/4P1b1/2NB1N2/PPP2PPP/R1BQK2R b KQkq -",
+      "arm": "LOBE-02-DEFER",
+      "color": "white"
+    },
+    {
+      "id": "013-LOBE-01-REDUCE-white",
+      "opening": 13,
+      "epd": "r2qk1nr/pp1n1ppp/2pb4/8/4P1b1/2NB1N2/PPP2PPP/R1BQK2R b KQkq -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "white"
+    },
+    {
+      "id": "013-LOBE-04-MCV-black",
+      "opening": 13,
+      "epd": "r2qk1nr/pp1n1ppp/2pb4/8/4P1b1/2NB1N2/PPP2PPP/R1BQK2R b KQkq -",
+      "arm": "LOBE-04-MCV",
+      "color": "black"
+    },
+    {
+      "id": "013-LOBE-03-END-black",
+      "opening": 13,
+      "epd": "r2qk1nr/pp1n1ppp/2pb4/8/4P1b1/2NB1N2/PPP2PPP/R1BQK2R b KQkq -",
+      "arm": "LOBE-03-END",
+      "color": "black"
+    },
+    {
+      "id": "013-LOBE-02-DEFER-black",
+      "opening": 13,
+      "epd": "r2qk1nr/pp1n1ppp/2pb4/8/4P1b1/2NB1N2/PPP2PPP/R1BQK2R b KQkq -",
+      "arm": "LOBE-02-DEFER",
+      "color": "black"
+    },
+    {
+      "id": "013-LOBE-01-REDUCE-black",
+      "opening": 13,
+      "epd": "r2qk1nr/pp1n1ppp/2pb4/8/4P1b1/2NB1N2/PPP2PPP/R1BQK2R b KQkq -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "black"
+    },
+    {
+      "id": "014-LOBE-01-REDUCE-black",
+      "opening": 14,
+      "epd": "rnbqkb1r/p2p1ppp/2p1p2n/1p6/8/1P2P1P1/PBPP1P1P/RN1QKBNR w KQkq -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "black"
+    },
+    {
+      "id": "014-LOBE-04-MCV-black",
+      "opening": 14,
+      "epd": "rnbqkb1r/p2p1ppp/2p1p2n/1p6/8/1P2P1P1/PBPP1P1P/RN1QKBNR w KQkq -",
+      "arm": "LOBE-04-MCV",
+      "color": "black"
+    },
+    {
+      "id": "014-LOBE-03-END-black",
+      "opening": 14,
+      "epd": "rnbqkb1r/p2p1ppp/2p1p2n/1p6/8/1P2P1P1/PBPP1P1P/RN1QKBNR w KQkq -",
+      "arm": "LOBE-03-END",
+      "color": "black"
+    },
+    {
+      "id": "014-LOBE-02-DEFER-black",
+      "opening": 14,
+      "epd": "rnbqkb1r/p2p1ppp/2p1p2n/1p6/8/1P2P1P1/PBPP1P1P/RN1QKBNR w KQkq -",
+      "arm": "LOBE-02-DEFER",
+      "color": "black"
+    },
+    {
+      "id": "014-LOBE-01-REDUCE-white",
+      "opening": 14,
+      "epd": "rnbqkb1r/p2p1ppp/2p1p2n/1p6/8/1P2P1P1/PBPP1P1P/RN1QKBNR w KQkq -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "white"
+    },
+    {
+      "id": "014-LOBE-04-MCV-white",
+      "opening": 14,
+      "epd": "rnbqkb1r/p2p1ppp/2p1p2n/1p6/8/1P2P1P1/PBPP1P1P/RN1QKBNR w KQkq -",
+      "arm": "LOBE-04-MCV",
+      "color": "white"
+    },
+    {
+      "id": "014-LOBE-03-END-white",
+      "opening": 14,
+      "epd": "rnbqkb1r/p2p1ppp/2p1p2n/1p6/8/1P2P1P1/PBPP1P1P/RN1QKBNR w KQkq -",
+      "arm": "LOBE-03-END",
+      "color": "white"
+    },
+    {
+      "id": "014-LOBE-02-DEFER-white",
+      "opening": 14,
+      "epd": "rnbqkb1r/p2p1ppp/2p1p2n/1p6/8/1P2P1P1/PBPP1P1P/RN1QKBNR w KQkq -",
+      "arm": "LOBE-02-DEFER",
+      "color": "white"
+    },
+    {
+      "id": "015-LOBE-02-DEFER-white",
+      "opening": 15,
+      "epd": "rn1qkbnr/p1p2ppp/1p2p1b1/4P3/3P4/2N2N2/PPP3PP/R1BQKB1R b KQkq -",
+      "arm": "LOBE-02-DEFER",
+      "color": "white"
+    },
+    {
+      "id": "015-LOBE-01-REDUCE-white",
+      "opening": 15,
+      "epd": "rn1qkbnr/p1p2ppp/1p2p1b1/4P3/3P4/2N2N2/PPP3PP/R1BQKB1R b KQkq -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "white"
+    },
+    {
+      "id": "015-LOBE-04-MCV-white",
+      "opening": 15,
+      "epd": "rn1qkbnr/p1p2ppp/1p2p1b1/4P3/3P4/2N2N2/PPP3PP/R1BQKB1R b KQkq -",
+      "arm": "LOBE-04-MCV",
+      "color": "white"
+    },
+    {
+      "id": "015-LOBE-03-END-white",
+      "opening": 15,
+      "epd": "rn1qkbnr/p1p2ppp/1p2p1b1/4P3/3P4/2N2N2/PPP3PP/R1BQKB1R b KQkq -",
+      "arm": "LOBE-03-END",
+      "color": "white"
+    },
+    {
+      "id": "015-LOBE-02-DEFER-black",
+      "opening": 15,
+      "epd": "rn1qkbnr/p1p2ppp/1p2p1b1/4P3/3P4/2N2N2/PPP3PP/R1BQKB1R b KQkq -",
+      "arm": "LOBE-02-DEFER",
+      "color": "black"
+    },
+    {
+      "id": "015-LOBE-01-REDUCE-black",
+      "opening": 15,
+      "epd": "rn1qkbnr/p1p2ppp/1p2p1b1/4P3/3P4/2N2N2/PPP3PP/R1BQKB1R b KQkq -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "black"
+    },
+    {
+      "id": "015-LOBE-04-MCV-black",
+      "opening": 15,
+      "epd": "rn1qkbnr/p1p2ppp/1p2p1b1/4P3/3P4/2N2N2/PPP3PP/R1BQKB1R b KQkq -",
+      "arm": "LOBE-04-MCV",
+      "color": "black"
+    },
+    {
+      "id": "015-LOBE-03-END-black",
+      "opening": 15,
+      "epd": "rn1qkbnr/p1p2ppp/1p2p1b1/4P3/3P4/2N2N2/PPP3PP/R1BQKB1R b KQkq -",
+      "arm": "LOBE-03-END",
+      "color": "black"
+    },
+    {
+      "id": "016-LOBE-03-END-black",
+      "opening": 16,
+      "epd": "rnbqkb1r/p4ppp/2pp3B/1p2p3/2BPP3/2P2N2/PP3PPP/RN1QK2R b KQkq -",
+      "arm": "LOBE-03-END",
+      "color": "black"
+    },
+    {
+      "id": "016-LOBE-02-DEFER-black",
+      "opening": 16,
+      "epd": "rnbqkb1r/p4ppp/2pp3B/1p2p3/2BPP3/2P2N2/PP3PPP/RN1QK2R b KQkq -",
+      "arm": "LOBE-02-DEFER",
+      "color": "black"
+    },
+    {
+      "id": "016-LOBE-01-REDUCE-black",
+      "opening": 16,
+      "epd": "rnbqkb1r/p4ppp/2pp3B/1p2p3/2BPP3/2P2N2/PP3PPP/RN1QK2R b KQkq -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "black"
+    },
+    {
+      "id": "016-LOBE-04-MCV-black",
+      "opening": 16,
+      "epd": "rnbqkb1r/p4ppp/2pp3B/1p2p3/2BPP3/2P2N2/PP3PPP/RN1QK2R b KQkq -",
+      "arm": "LOBE-04-MCV",
+      "color": "black"
+    },
+    {
+      "id": "016-LOBE-03-END-white",
+      "opening": 16,
+      "epd": "rnbqkb1r/p4ppp/2pp3B/1p2p3/2BPP3/2P2N2/PP3PPP/RN1QK2R b KQkq -",
+      "arm": "LOBE-03-END",
+      "color": "white"
+    },
+    {
+      "id": "016-LOBE-02-DEFER-white",
+      "opening": 16,
+      "epd": "rnbqkb1r/p4ppp/2pp3B/1p2p3/2BPP3/2P2N2/PP3PPP/RN1QK2R b KQkq -",
+      "arm": "LOBE-02-DEFER",
+      "color": "white"
+    },
+    {
+      "id": "016-LOBE-01-REDUCE-white",
+      "opening": 16,
+      "epd": "rnbqkb1r/p4ppp/2pp3B/1p2p3/2BPP3/2P2N2/PP3PPP/RN1QK2R b KQkq -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "white"
+    },
+    {
+      "id": "016-LOBE-04-MCV-white",
+      "opening": 16,
+      "epd": "rnbqkb1r/p4ppp/2pp3B/1p2p3/2BPP3/2P2N2/PP3PPP/RN1QK2R b KQkq -",
+      "arm": "LOBE-04-MCV",
+      "color": "white"
+    },
+    {
+      "id": "017-LOBE-01-REDUCE-white",
+      "opening": 17,
+      "epd": "r1bqkbnr/1p1n2pp/p1p1p3/3pNp2/2PP1B2/2N5/PP2PPPP/R2QKB1R w KQkq -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "white"
+    },
+    {
+      "id": "017-LOBE-02-DEFER-white",
+      "opening": 17,
+      "epd": "r1bqkbnr/1p1n2pp/p1p1p3/3pNp2/2PP1B2/2N5/PP2PPPP/R2QKB1R w KQkq -",
+      "arm": "LOBE-02-DEFER",
+      "color": "white"
+    },
+    {
+      "id": "017-LOBE-03-END-white",
+      "opening": 17,
+      "epd": "r1bqkbnr/1p1n2pp/p1p1p3/3pNp2/2PP1B2/2N5/PP2PPPP/R2QKB1R w KQkq -",
+      "arm": "LOBE-03-END",
+      "color": "white"
+    },
+    {
+      "id": "017-LOBE-04-MCV-white",
+      "opening": 17,
+      "epd": "r1bqkbnr/1p1n2pp/p1p1p3/3pNp2/2PP1B2/2N5/PP2PPPP/R2QKB1R w KQkq -",
+      "arm": "LOBE-04-MCV",
+      "color": "white"
+    },
+    {
+      "id": "017-LOBE-01-REDUCE-black",
+      "opening": 17,
+      "epd": "r1bqkbnr/1p1n2pp/p1p1p3/3pNp2/2PP1B2/2N5/PP2PPPP/R2QKB1R w KQkq -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "black"
+    },
+    {
+      "id": "017-LOBE-02-DEFER-black",
+      "opening": 17,
+      "epd": "r1bqkbnr/1p1n2pp/p1p1p3/3pNp2/2PP1B2/2N5/PP2PPPP/R2QKB1R w KQkq -",
+      "arm": "LOBE-02-DEFER",
+      "color": "black"
+    },
+    {
+      "id": "017-LOBE-03-END-black",
+      "opening": 17,
+      "epd": "r1bqkbnr/1p1n2pp/p1p1p3/3pNp2/2PP1B2/2N5/PP2PPPP/R2QKB1R w KQkq -",
+      "arm": "LOBE-03-END",
+      "color": "black"
+    },
+    {
+      "id": "017-LOBE-04-MCV-black",
+      "opening": 17,
+      "epd": "r1bqkbnr/1p1n2pp/p1p1p3/3pNp2/2PP1B2/2N5/PP2PPPP/R2QKB1R w KQkq -",
+      "arm": "LOBE-04-MCV",
+      "color": "black"
+    },
+    {
+      "id": "018-LOBE-02-DEFER-black",
+      "opening": 18,
+      "epd": "rnbqk2r/ppppn2p/4p1p1/5p2/2P5/2P1P1P1/P2PNPBP/R1BQK2R b KQkq -",
+      "arm": "LOBE-02-DEFER",
+      "color": "black"
+    },
+    {
+      "id": "018-LOBE-03-END-black",
+      "opening": 18,
+      "epd": "rnbqk2r/ppppn2p/4p1p1/5p2/2P5/2P1P1P1/P2PNPBP/R1BQK2R b KQkq -",
+      "arm": "LOBE-03-END",
+      "color": "black"
+    },
+    {
+      "id": "018-LOBE-04-MCV-black",
+      "opening": 18,
+      "epd": "rnbqk2r/ppppn2p/4p1p1/5p2/2P5/2P1P1P1/P2PNPBP/R1BQK2R b KQkq -",
+      "arm": "LOBE-04-MCV",
+      "color": "black"
+    },
+    {
+      "id": "018-LOBE-01-REDUCE-black",
+      "opening": 18,
+      "epd": "rnbqk2r/ppppn2p/4p1p1/5p2/2P5/2P1P1P1/P2PNPBP/R1BQK2R b KQkq -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "black"
+    },
+    {
+      "id": "018-LOBE-02-DEFER-white",
+      "opening": 18,
+      "epd": "rnbqk2r/ppppn2p/4p1p1/5p2/2P5/2P1P1P1/P2PNPBP/R1BQK2R b KQkq -",
+      "arm": "LOBE-02-DEFER",
+      "color": "white"
+    },
+    {
+      "id": "018-LOBE-03-END-white",
+      "opening": 18,
+      "epd": "rnbqk2r/ppppn2p/4p1p1/5p2/2P5/2P1P1P1/P2PNPBP/R1BQK2R b KQkq -",
+      "arm": "LOBE-03-END",
+      "color": "white"
+    },
+    {
+      "id": "018-LOBE-04-MCV-white",
+      "opening": 18,
+      "epd": "rnbqk2r/ppppn2p/4p1p1/5p2/2P5/2P1P1P1/P2PNPBP/R1BQK2R b KQkq -",
+      "arm": "LOBE-04-MCV",
+      "color": "white"
+    },
+    {
+      "id": "018-LOBE-01-REDUCE-white",
+      "opening": 18,
+      "epd": "rnbqk2r/ppppn2p/4p1p1/5p2/2P5/2P1P1P1/P2PNPBP/R1BQK2R b KQkq -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "white"
+    },
+    {
+      "id": "019-LOBE-03-END-white",
+      "opening": 19,
+      "epd": "rnbqk2r/ppp3pp/3b1n2/3P4/4pP2/2N5/PPP1B1PP/R1BQK1NR w KQkq -",
+      "arm": "LOBE-03-END",
+      "color": "white"
+    },
+    {
+      "id": "019-LOBE-04-MCV-white",
+      "opening": 19,
+      "epd": "rnbqk2r/ppp3pp/3b1n2/3P4/4pP2/2N5/PPP1B1PP/R1BQK1NR w KQkq -",
+      "arm": "LOBE-04-MCV",
+      "color": "white"
+    },
+    {
+      "id": "019-LOBE-01-REDUCE-white",
+      "opening": 19,
+      "epd": "rnbqk2r/ppp3pp/3b1n2/3P4/4pP2/2N5/PPP1B1PP/R1BQK1NR w KQkq -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "white"
+    },
+    {
+      "id": "019-LOBE-02-DEFER-white",
+      "opening": 19,
+      "epd": "rnbqk2r/ppp3pp/3b1n2/3P4/4pP2/2N5/PPP1B1PP/R1BQK1NR w KQkq -",
+      "arm": "LOBE-02-DEFER",
+      "color": "white"
+    },
+    {
+      "id": "019-LOBE-03-END-black",
+      "opening": 19,
+      "epd": "rnbqk2r/ppp3pp/3b1n2/3P4/4pP2/2N5/PPP1B1PP/R1BQK1NR w KQkq -",
+      "arm": "LOBE-03-END",
+      "color": "black"
+    },
+    {
+      "id": "019-LOBE-04-MCV-black",
+      "opening": 19,
+      "epd": "rnbqk2r/ppp3pp/3b1n2/3P4/4pP2/2N5/PPP1B1PP/R1BQK1NR w KQkq -",
+      "arm": "LOBE-04-MCV",
+      "color": "black"
+    },
+    {
+      "id": "019-LOBE-01-REDUCE-black",
+      "opening": 19,
+      "epd": "rnbqk2r/ppp3pp/3b1n2/3P4/4pP2/2N5/PPP1B1PP/R1BQK1NR w KQkq -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "black"
+    },
+    {
+      "id": "019-LOBE-02-DEFER-black",
+      "opening": 19,
+      "epd": "rnbqk2r/ppp3pp/3b1n2/3P4/4pP2/2N5/PPP1B1PP/R1BQK1NR w KQkq -",
+      "arm": "LOBE-02-DEFER",
+      "color": "black"
+    },
+    {
+      "id": "020-LOBE-04-MCV-black",
+      "opening": 20,
+      "epd": "r1bqk2r/pppnnpbp/3pp1p1/8/8/3PPN2/PPPQ1PPP/RNB1KB1R b KQkq -",
+      "arm": "LOBE-04-MCV",
+      "color": "black"
+    },
+    {
+      "id": "020-LOBE-01-REDUCE-black",
+      "opening": 20,
+      "epd": "r1bqk2r/pppnnpbp/3pp1p1/8/8/3PPN2/PPPQ1PPP/RNB1KB1R b KQkq -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "black"
+    },
+    {
+      "id": "020-LOBE-02-DEFER-black",
+      "opening": 20,
+      "epd": "r1bqk2r/pppnnpbp/3pp1p1/8/8/3PPN2/PPPQ1PPP/RNB1KB1R b KQkq -",
+      "arm": "LOBE-02-DEFER",
+      "color": "black"
+    },
+    {
+      "id": "020-LOBE-03-END-black",
+      "opening": 20,
+      "epd": "r1bqk2r/pppnnpbp/3pp1p1/8/8/3PPN2/PPPQ1PPP/RNB1KB1R b KQkq -",
+      "arm": "LOBE-03-END",
+      "color": "black"
+    },
+    {
+      "id": "020-LOBE-04-MCV-white",
+      "opening": 20,
+      "epd": "r1bqk2r/pppnnpbp/3pp1p1/8/8/3PPN2/PPPQ1PPP/RNB1KB1R b KQkq -",
+      "arm": "LOBE-04-MCV",
+      "color": "white"
+    },
+    {
+      "id": "020-LOBE-01-REDUCE-white",
+      "opening": 20,
+      "epd": "r1bqk2r/pppnnpbp/3pp1p1/8/8/3PPN2/PPPQ1PPP/RNB1KB1R b KQkq -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "white"
+    },
+    {
+      "id": "020-LOBE-02-DEFER-white",
+      "opening": 20,
+      "epd": "r1bqk2r/pppnnpbp/3pp1p1/8/8/3PPN2/PPPQ1PPP/RNB1KB1R b KQkq -",
+      "arm": "LOBE-02-DEFER",
+      "color": "white"
+    },
+    {
+      "id": "020-LOBE-03-END-white",
+      "opening": 20,
+      "epd": "r1bqk2r/pppnnpbp/3pp1p1/8/8/3PPN2/PPPQ1PPP/RNB1KB1R b KQkq -",
+      "arm": "LOBE-03-END",
+      "color": "white"
+    },
+    {
+      "id": "021-LOBE-04-MCV-white",
+      "opening": 21,
+      "epd": "rn1qk2r/ppp1bppp/4bn2/3p4/7P/3P1N2/PPP1QPP1/RNB1KB1R w KQkq -",
+      "arm": "LOBE-04-MCV",
+      "color": "white"
+    },
+    {
+      "id": "021-LOBE-03-END-white",
+      "opening": 21,
+      "epd": "rn1qk2r/ppp1bppp/4bn2/3p4/7P/3P1N2/PPP1QPP1/RNB1KB1R w KQkq -",
+      "arm": "LOBE-03-END",
+      "color": "white"
+    },
+    {
+      "id": "021-LOBE-02-DEFER-white",
+      "opening": 21,
+      "epd": "rn1qk2r/ppp1bppp/4bn2/3p4/7P/3P1N2/PPP1QPP1/RNB1KB1R w KQkq -",
+      "arm": "LOBE-02-DEFER",
+      "color": "white"
+    },
+    {
+      "id": "021-LOBE-01-REDUCE-white",
+      "opening": 21,
+      "epd": "rn1qk2r/ppp1bppp/4bn2/3p4/7P/3P1N2/PPP1QPP1/RNB1KB1R w KQkq -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "white"
+    },
+    {
+      "id": "021-LOBE-04-MCV-black",
+      "opening": 21,
+      "epd": "rn1qk2r/ppp1bppp/4bn2/3p4/7P/3P1N2/PPP1QPP1/RNB1KB1R w KQkq -",
+      "arm": "LOBE-04-MCV",
+      "color": "black"
+    },
+    {
+      "id": "021-LOBE-03-END-black",
+      "opening": 21,
+      "epd": "rn1qk2r/ppp1bppp/4bn2/3p4/7P/3P1N2/PPP1QPP1/RNB1KB1R w KQkq -",
+      "arm": "LOBE-03-END",
+      "color": "black"
+    },
+    {
+      "id": "021-LOBE-02-DEFER-black",
+      "opening": 21,
+      "epd": "rn1qk2r/ppp1bppp/4bn2/3p4/7P/3P1N2/PPP1QPP1/RNB1KB1R w KQkq -",
+      "arm": "LOBE-02-DEFER",
+      "color": "black"
+    },
+    {
+      "id": "021-LOBE-01-REDUCE-black",
+      "opening": 21,
+      "epd": "rn1qk2r/ppp1bppp/4bn2/3p4/7P/3P1N2/PPP1QPP1/RNB1KB1R w KQkq -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "black"
+    },
+    {
+      "id": "022-LOBE-01-REDUCE-black",
+      "opening": 22,
+      "epd": "rn1qk1nr/1ppbbp2/p2pp2p/6p1/2B1P3/P1NP1N2/1PPB1PPP/R2QK2R w KQkq -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "black"
+    },
+    {
+      "id": "022-LOBE-04-MCV-black",
+      "opening": 22,
+      "epd": "rn1qk1nr/1ppbbp2/p2pp2p/6p1/2B1P3/P1NP1N2/1PPB1PPP/R2QK2R w KQkq -",
+      "arm": "LOBE-04-MCV",
+      "color": "black"
+    },
+    {
+      "id": "022-LOBE-03-END-black",
+      "opening": 22,
+      "epd": "rn1qk1nr/1ppbbp2/p2pp2p/6p1/2B1P3/P1NP1N2/1PPB1PPP/R2QK2R w KQkq -",
+      "arm": "LOBE-03-END",
+      "color": "black"
+    },
+    {
+      "id": "022-LOBE-02-DEFER-black",
+      "opening": 22,
+      "epd": "rn1qk1nr/1ppbbp2/p2pp2p/6p1/2B1P3/P1NP1N2/1PPB1PPP/R2QK2R w KQkq -",
+      "arm": "LOBE-02-DEFER",
+      "color": "black"
+    },
+    {
+      "id": "022-LOBE-01-REDUCE-white",
+      "opening": 22,
+      "epd": "rn1qk1nr/1ppbbp2/p2pp2p/6p1/2B1P3/P1NP1N2/1PPB1PPP/R2QK2R w KQkq -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "white"
+    },
+    {
+      "id": "022-LOBE-04-MCV-white",
+      "opening": 22,
+      "epd": "rn1qk1nr/1ppbbp2/p2pp2p/6p1/2B1P3/P1NP1N2/1PPB1PPP/R2QK2R w KQkq -",
+      "arm": "LOBE-04-MCV",
+      "color": "white"
+    },
+    {
+      "id": "022-LOBE-03-END-white",
+      "opening": 22,
+      "epd": "rn1qk1nr/1ppbbp2/p2pp2p/6p1/2B1P3/P1NP1N2/1PPB1PPP/R2QK2R w KQkq -",
+      "arm": "LOBE-03-END",
+      "color": "white"
+    },
+    {
+      "id": "022-LOBE-02-DEFER-white",
+      "opening": 22,
+      "epd": "rn1qk1nr/1ppbbp2/p2pp2p/6p1/2B1P3/P1NP1N2/1PPB1PPP/R2QK2R w KQkq -",
+      "arm": "LOBE-02-DEFER",
+      "color": "white"
+    },
+    {
+      "id": "023-LOBE-02-DEFER-white",
+      "opening": 23,
+      "epd": "r2qkb1r/1ppb1ppp/p1n2n2/3p4/B2P4/2N1PN2/PPP2PPP/R1BQK2R b KQkq -",
+      "arm": "LOBE-02-DEFER",
+      "color": "white"
+    },
+    {
+      "id": "023-LOBE-01-REDUCE-white",
+      "opening": 23,
+      "epd": "r2qkb1r/1ppb1ppp/p1n2n2/3p4/B2P4/2N1PN2/PPP2PPP/R1BQK2R b KQkq -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "white"
+    },
+    {
+      "id": "023-LOBE-04-MCV-white",
+      "opening": 23,
+      "epd": "r2qkb1r/1ppb1ppp/p1n2n2/3p4/B2P4/2N1PN2/PPP2PPP/R1BQK2R b KQkq -",
+      "arm": "LOBE-04-MCV",
+      "color": "white"
+    },
+    {
+      "id": "023-LOBE-03-END-white",
+      "opening": 23,
+      "epd": "r2qkb1r/1ppb1ppp/p1n2n2/3p4/B2P4/2N1PN2/PPP2PPP/R1BQK2R b KQkq -",
+      "arm": "LOBE-03-END",
+      "color": "white"
+    },
+    {
+      "id": "023-LOBE-02-DEFER-black",
+      "opening": 23,
+      "epd": "r2qkb1r/1ppb1ppp/p1n2n2/3p4/B2P4/2N1PN2/PPP2PPP/R1BQK2R b KQkq -",
+      "arm": "LOBE-02-DEFER",
+      "color": "black"
+    },
+    {
+      "id": "023-LOBE-01-REDUCE-black",
+      "opening": 23,
+      "epd": "r2qkb1r/1ppb1ppp/p1n2n2/3p4/B2P4/2N1PN2/PPP2PPP/R1BQK2R b KQkq -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "black"
+    },
+    {
+      "id": "023-LOBE-04-MCV-black",
+      "opening": 23,
+      "epd": "r2qkb1r/1ppb1ppp/p1n2n2/3p4/B2P4/2N1PN2/PPP2PPP/R1BQK2R b KQkq -",
+      "arm": "LOBE-04-MCV",
+      "color": "black"
+    },
+    {
+      "id": "023-LOBE-03-END-black",
+      "opening": 23,
+      "epd": "r2qkb1r/1ppb1ppp/p1n2n2/3p4/B2P4/2N1PN2/PPP2PPP/R1BQK2R b KQkq -",
+      "arm": "LOBE-03-END",
+      "color": "black"
+    },
+    {
+      "id": "024-LOBE-03-END-black",
+      "opening": 24,
+      "epd": "rnb1kb1r/ppq2pp1/2pp1n1p/4p3/2PPP3/2N2NP1/PP1B1P1P/R2QKB1R w KQkq -",
+      "arm": "LOBE-03-END",
+      "color": "black"
+    },
+    {
+      "id": "024-LOBE-02-DEFER-black",
+      "opening": 24,
+      "epd": "rnb1kb1r/ppq2pp1/2pp1n1p/4p3/2PPP3/2N2NP1/PP1B1P1P/R2QKB1R w KQkq -",
+      "arm": "LOBE-02-DEFER",
+      "color": "black"
+    },
+    {
+      "id": "024-LOBE-01-REDUCE-black",
+      "opening": 24,
+      "epd": "rnb1kb1r/ppq2pp1/2pp1n1p/4p3/2PPP3/2N2NP1/PP1B1P1P/R2QKB1R w KQkq -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "black"
+    },
+    {
+      "id": "024-LOBE-04-MCV-black",
+      "opening": 24,
+      "epd": "rnb1kb1r/ppq2pp1/2pp1n1p/4p3/2PPP3/2N2NP1/PP1B1P1P/R2QKB1R w KQkq -",
+      "arm": "LOBE-04-MCV",
+      "color": "black"
+    },
+    {
+      "id": "024-LOBE-03-END-white",
+      "opening": 24,
+      "epd": "rnb1kb1r/ppq2pp1/2pp1n1p/4p3/2PPP3/2N2NP1/PP1B1P1P/R2QKB1R w KQkq -",
+      "arm": "LOBE-03-END",
+      "color": "white"
+    },
+    {
+      "id": "024-LOBE-02-DEFER-white",
+      "opening": 24,
+      "epd": "rnb1kb1r/ppq2pp1/2pp1n1p/4p3/2PPP3/2N2NP1/PP1B1P1P/R2QKB1R w KQkq -",
+      "arm": "LOBE-02-DEFER",
+      "color": "white"
+    },
+    {
+      "id": "024-LOBE-01-REDUCE-white",
+      "opening": 24,
+      "epd": "rnb1kb1r/ppq2pp1/2pp1n1p/4p3/2PPP3/2N2NP1/PP1B1P1P/R2QKB1R w KQkq -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "white"
+    },
+    {
+      "id": "024-LOBE-04-MCV-white",
+      "opening": 24,
+      "epd": "rnb1kb1r/ppq2pp1/2pp1n1p/4p3/2PPP3/2N2NP1/PP1B1P1P/R2QKB1R w KQkq -",
+      "arm": "LOBE-04-MCV",
+      "color": "white"
+    },
+    {
+      "id": "025-LOBE-01-REDUCE-white",
+      "opening": 25,
+      "epd": "r1bqr1k1/ppppnpbp/2n1p1p1/8/2BPP3/2P1BN2/PP1N1PPP/R2Q1RK1 b - -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "white"
+    },
+    {
+      "id": "025-LOBE-02-DEFER-white",
+      "opening": 25,
+      "epd": "r1bqr1k1/ppppnpbp/2n1p1p1/8/2BPP3/2P1BN2/PP1N1PPP/R2Q1RK1 b - -",
+      "arm": "LOBE-02-DEFER",
+      "color": "white"
+    },
+    {
+      "id": "025-LOBE-03-END-white",
+      "opening": 25,
+      "epd": "r1bqr1k1/ppppnpbp/2n1p1p1/8/2BPP3/2P1BN2/PP1N1PPP/R2Q1RK1 b - -",
+      "arm": "LOBE-03-END",
+      "color": "white"
+    },
+    {
+      "id": "025-LOBE-04-MCV-white",
+      "opening": 25,
+      "epd": "r1bqr1k1/ppppnpbp/2n1p1p1/8/2BPP3/2P1BN2/PP1N1PPP/R2Q1RK1 b - -",
+      "arm": "LOBE-04-MCV",
+      "color": "white"
+    },
+    {
+      "id": "025-LOBE-01-REDUCE-black",
+      "opening": 25,
+      "epd": "r1bqr1k1/ppppnpbp/2n1p1p1/8/2BPP3/2P1BN2/PP1N1PPP/R2Q1RK1 b - -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "black"
+    },
+    {
+      "id": "025-LOBE-02-DEFER-black",
+      "opening": 25,
+      "epd": "r1bqr1k1/ppppnpbp/2n1p1p1/8/2BPP3/2P1BN2/PP1N1PPP/R2Q1RK1 b - -",
+      "arm": "LOBE-02-DEFER",
+      "color": "black"
+    },
+    {
+      "id": "025-LOBE-03-END-black",
+      "opening": 25,
+      "epd": "r1bqr1k1/ppppnpbp/2n1p1p1/8/2BPP3/2P1BN2/PP1N1PPP/R2Q1RK1 b - -",
+      "arm": "LOBE-03-END",
+      "color": "black"
+    },
+    {
+      "id": "025-LOBE-04-MCV-black",
+      "opening": 25,
+      "epd": "r1bqr1k1/ppppnpbp/2n1p1p1/8/2BPP3/2P1BN2/PP1N1PPP/R2Q1RK1 b - -",
+      "arm": "LOBE-04-MCV",
+      "color": "black"
+    },
+    {
+      "id": "026-LOBE-02-DEFER-black",
+      "opening": 26,
+      "epd": "rnbq1rk1/pp2bpp1/3p1n1p/2p5/2B1P3/2N5/PPP1NPPP/R1BQ1RK1 w - -",
+      "arm": "LOBE-02-DEFER",
+      "color": "black"
+    },
+    {
+      "id": "026-LOBE-03-END-black",
+      "opening": 26,
+      "epd": "rnbq1rk1/pp2bpp1/3p1n1p/2p5/2B1P3/2N5/PPP1NPPP/R1BQ1RK1 w - -",
+      "arm": "LOBE-03-END",
+      "color": "black"
+    },
+    {
+      "id": "026-LOBE-04-MCV-black",
+      "opening": 26,
+      "epd": "rnbq1rk1/pp2bpp1/3p1n1p/2p5/2B1P3/2N5/PPP1NPPP/R1BQ1RK1 w - -",
+      "arm": "LOBE-04-MCV",
+      "color": "black"
+    },
+    {
+      "id": "026-LOBE-01-REDUCE-black",
+      "opening": 26,
+      "epd": "rnbq1rk1/pp2bpp1/3p1n1p/2p5/2B1P3/2N5/PPP1NPPP/R1BQ1RK1 w - -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "black"
+    },
+    {
+      "id": "026-LOBE-02-DEFER-white",
+      "opening": 26,
+      "epd": "rnbq1rk1/pp2bpp1/3p1n1p/2p5/2B1P3/2N5/PPP1NPPP/R1BQ1RK1 w - -",
+      "arm": "LOBE-02-DEFER",
+      "color": "white"
+    },
+    {
+      "id": "026-LOBE-03-END-white",
+      "opening": 26,
+      "epd": "rnbq1rk1/pp2bpp1/3p1n1p/2p5/2B1P3/2N5/PPP1NPPP/R1BQ1RK1 w - -",
+      "arm": "LOBE-03-END",
+      "color": "white"
+    },
+    {
+      "id": "026-LOBE-04-MCV-white",
+      "opening": 26,
+      "epd": "rnbq1rk1/pp2bpp1/3p1n1p/2p5/2B1P3/2N5/PPP1NPPP/R1BQ1RK1 w - -",
+      "arm": "LOBE-04-MCV",
+      "color": "white"
+    },
+    {
+      "id": "026-LOBE-01-REDUCE-white",
+      "opening": 26,
+      "epd": "rnbq1rk1/pp2bpp1/3p1n1p/2p5/2B1P3/2N5/PPP1NPPP/R1BQ1RK1 w - -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "white"
+    },
+    {
+      "id": "027-LOBE-03-END-white",
+      "opening": 27,
+      "epd": "r1bq1rk1/pppnppbp/3p1np1/6B1/3P3P/4PN2/PPPNQPP1/R3KB1R b KQ -",
+      "arm": "LOBE-03-END",
+      "color": "white"
+    },
+    {
+      "id": "027-LOBE-04-MCV-white",
+      "opening": 27,
+      "epd": "r1bq1rk1/pppnppbp/3p1np1/6B1/3P3P/4PN2/PPPNQPP1/R3KB1R b KQ -",
+      "arm": "LOBE-04-MCV",
+      "color": "white"
+    },
+    {
+      "id": "027-LOBE-01-REDUCE-white",
+      "opening": 27,
+      "epd": "r1bq1rk1/pppnppbp/3p1np1/6B1/3P3P/4PN2/PPPNQPP1/R3KB1R b KQ -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "white"
+    },
+    {
+      "id": "027-LOBE-02-DEFER-white",
+      "opening": 27,
+      "epd": "r1bq1rk1/pppnppbp/3p1np1/6B1/3P3P/4PN2/PPPNQPP1/R3KB1R b KQ -",
+      "arm": "LOBE-02-DEFER",
+      "color": "white"
+    },
+    {
+      "id": "027-LOBE-03-END-black",
+      "opening": 27,
+      "epd": "r1bq1rk1/pppnppbp/3p1np1/6B1/3P3P/4PN2/PPPNQPP1/R3KB1R b KQ -",
+      "arm": "LOBE-03-END",
+      "color": "black"
+    },
+    {
+      "id": "027-LOBE-04-MCV-black",
+      "opening": 27,
+      "epd": "r1bq1rk1/pppnppbp/3p1np1/6B1/3P3P/4PN2/PPPNQPP1/R3KB1R b KQ -",
+      "arm": "LOBE-04-MCV",
+      "color": "black"
+    },
+    {
+      "id": "027-LOBE-01-REDUCE-black",
+      "opening": 27,
+      "epd": "r1bq1rk1/pppnppbp/3p1np1/6B1/3P3P/4PN2/PPPNQPP1/R3KB1R b KQ -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "black"
+    },
+    {
+      "id": "027-LOBE-02-DEFER-black",
+      "opening": 27,
+      "epd": "r1bq1rk1/pppnppbp/3p1np1/6B1/3P3P/4PN2/PPPNQPP1/R3KB1R b KQ -",
+      "arm": "LOBE-02-DEFER",
+      "color": "black"
+    },
+    {
+      "id": "028-LOBE-04-MCV-black",
+      "opening": 28,
+      "epd": "r1bqkb1r/pp3ppp/2np1n2/4p3/2P5/3BP2P/PP3PP1/RNBQK1NR b KQkq -",
+      "arm": "LOBE-04-MCV",
+      "color": "black"
+    },
+    {
+      "id": "028-LOBE-01-REDUCE-black",
+      "opening": 28,
+      "epd": "r1bqkb1r/pp3ppp/2np1n2/4p3/2P5/3BP2P/PP3PP1/RNBQK1NR b KQkq -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "black"
+    },
+    {
+      "id": "028-LOBE-02-DEFER-black",
+      "opening": 28,
+      "epd": "r1bqkb1r/pp3ppp/2np1n2/4p3/2P5/3BP2P/PP3PP1/RNBQK1NR b KQkq -",
+      "arm": "LOBE-02-DEFER",
+      "color": "black"
+    },
+    {
+      "id": "028-LOBE-03-END-black",
+      "opening": 28,
+      "epd": "r1bqkb1r/pp3ppp/2np1n2/4p3/2P5/3BP2P/PP3PP1/RNBQK1NR b KQkq -",
+      "arm": "LOBE-03-END",
+      "color": "black"
+    },
+    {
+      "id": "028-LOBE-04-MCV-white",
+      "opening": 28,
+      "epd": "r1bqkb1r/pp3ppp/2np1n2/4p3/2P5/3BP2P/PP3PP1/RNBQK1NR b KQkq -",
+      "arm": "LOBE-04-MCV",
+      "color": "white"
+    },
+    {
+      "id": "028-LOBE-01-REDUCE-white",
+      "opening": 28,
+      "epd": "r1bqkb1r/pp3ppp/2np1n2/4p3/2P5/3BP2P/PP3PP1/RNBQK1NR b KQkq -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "white"
+    },
+    {
+      "id": "028-LOBE-02-DEFER-white",
+      "opening": 28,
+      "epd": "r1bqkb1r/pp3ppp/2np1n2/4p3/2P5/3BP2P/PP3PP1/RNBQK1NR b KQkq -",
+      "arm": "LOBE-02-DEFER",
+      "color": "white"
+    },
+    {
+      "id": "028-LOBE-03-END-white",
+      "opening": 28,
+      "epd": "r1bqkb1r/pp3ppp/2np1n2/4p3/2P5/3BP2P/PP3PP1/RNBQK1NR b KQkq -",
+      "arm": "LOBE-03-END",
+      "color": "white"
+    },
+    {
+      "id": "029-LOBE-04-MCV-white",
+      "opening": 29,
+      "epd": "r2qk2r/pp1nbppp/2pp1n2/4p3/2BPP3/2P1BQ2/PP1N1PPP/R3K2R w KQkq -",
+      "arm": "LOBE-04-MCV",
+      "color": "white"
+    },
+    {
+      "id": "029-LOBE-03-END-white",
+      "opening": 29,
+      "epd": "r2qk2r/pp1nbppp/2pp1n2/4p3/2BPP3/2P1BQ2/PP1N1PPP/R3K2R w KQkq -",
+      "arm": "LOBE-03-END",
+      "color": "white"
+    },
+    {
+      "id": "029-LOBE-02-DEFER-white",
+      "opening": 29,
+      "epd": "r2qk2r/pp1nbppp/2pp1n2/4p3/2BPP3/2P1BQ2/PP1N1PPP/R3K2R w KQkq -",
+      "arm": "LOBE-02-DEFER",
+      "color": "white"
+    },
+    {
+      "id": "029-LOBE-01-REDUCE-white",
+      "opening": 29,
+      "epd": "r2qk2r/pp1nbppp/2pp1n2/4p3/2BPP3/2P1BQ2/PP1N1PPP/R3K2R w KQkq -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "white"
+    },
+    {
+      "id": "029-LOBE-04-MCV-black",
+      "opening": 29,
+      "epd": "r2qk2r/pp1nbppp/2pp1n2/4p3/2BPP3/2P1BQ2/PP1N1PPP/R3K2R w KQkq -",
+      "arm": "LOBE-04-MCV",
+      "color": "black"
+    },
+    {
+      "id": "029-LOBE-03-END-black",
+      "opening": 29,
+      "epd": "r2qk2r/pp1nbppp/2pp1n2/4p3/2BPP3/2P1BQ2/PP1N1PPP/R3K2R w KQkq -",
+      "arm": "LOBE-03-END",
+      "color": "black"
+    },
+    {
+      "id": "029-LOBE-02-DEFER-black",
+      "opening": 29,
+      "epd": "r2qk2r/pp1nbppp/2pp1n2/4p3/2BPP3/2P1BQ2/PP1N1PPP/R3K2R w KQkq -",
+      "arm": "LOBE-02-DEFER",
+      "color": "black"
+    },
+    {
+      "id": "029-LOBE-01-REDUCE-black",
+      "opening": 29,
+      "epd": "r2qk2r/pp1nbppp/2pp1n2/4p3/2BPP3/2P1BQ2/PP1N1PPP/R3K2R w KQkq -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "black"
+    },
+    {
+      "id": "030-LOBE-01-REDUCE-black",
+      "opening": 30,
+      "epd": "r2qkb1r/pp2pppp/2n2n2/8/2B3b1/2NP1N2/PPP2PPP/R1BQ1RK1 b kq -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "black"
+    },
+    {
+      "id": "030-LOBE-04-MCV-black",
+      "opening": 30,
+      "epd": "r2qkb1r/pp2pppp/2n2n2/8/2B3b1/2NP1N2/PPP2PPP/R1BQ1RK1 b kq -",
+      "arm": "LOBE-04-MCV",
+      "color": "black"
+    },
+    {
+      "id": "030-LOBE-03-END-black",
+      "opening": 30,
+      "epd": "r2qkb1r/pp2pppp/2n2n2/8/2B3b1/2NP1N2/PPP2PPP/R1BQ1RK1 b kq -",
+      "arm": "LOBE-03-END",
+      "color": "black"
+    },
+    {
+      "id": "030-LOBE-02-DEFER-black",
+      "opening": 30,
+      "epd": "r2qkb1r/pp2pppp/2n2n2/8/2B3b1/2NP1N2/PPP2PPP/R1BQ1RK1 b kq -",
+      "arm": "LOBE-02-DEFER",
+      "color": "black"
+    },
+    {
+      "id": "030-LOBE-01-REDUCE-white",
+      "opening": 30,
+      "epd": "r2qkb1r/pp2pppp/2n2n2/8/2B3b1/2NP1N2/PPP2PPP/R1BQ1RK1 b kq -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "white"
+    },
+    {
+      "id": "030-LOBE-04-MCV-white",
+      "opening": 30,
+      "epd": "r2qkb1r/pp2pppp/2n2n2/8/2B3b1/2NP1N2/PPP2PPP/R1BQ1RK1 b kq -",
+      "arm": "LOBE-04-MCV",
+      "color": "white"
+    },
+    {
+      "id": "030-LOBE-03-END-white",
+      "opening": 30,
+      "epd": "r2qkb1r/pp2pppp/2n2n2/8/2B3b1/2NP1N2/PPP2PPP/R1BQ1RK1 b kq -",
+      "arm": "LOBE-03-END",
+      "color": "white"
+    },
+    {
+      "id": "030-LOBE-02-DEFER-white",
+      "opening": 30,
+      "epd": "r2qkb1r/pp2pppp/2n2n2/8/2B3b1/2NP1N2/PPP2PPP/R1BQ1RK1 b kq -",
+      "arm": "LOBE-02-DEFER",
+      "color": "white"
+    },
+    {
+      "id": "031-LOBE-02-DEFER-white",
+      "opening": 31,
+      "epd": "r1bqkbnr/pp3ppp/4p3/3Pn3/2B5/1Q6/PP3PPP/RNB1K1NR b KQkq -",
+      "arm": "LOBE-02-DEFER",
+      "color": "white"
+    },
+    {
+      "id": "031-LOBE-01-REDUCE-white",
+      "opening": 31,
+      "epd": "r1bqkbnr/pp3ppp/4p3/3Pn3/2B5/1Q6/PP3PPP/RNB1K1NR b KQkq -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "white"
+    },
+    {
+      "id": "031-LOBE-04-MCV-white",
+      "opening": 31,
+      "epd": "r1bqkbnr/pp3ppp/4p3/3Pn3/2B5/1Q6/PP3PPP/RNB1K1NR b KQkq -",
+      "arm": "LOBE-04-MCV",
+      "color": "white"
+    },
+    {
+      "id": "031-LOBE-03-END-white",
+      "opening": 31,
+      "epd": "r1bqkbnr/pp3ppp/4p3/3Pn3/2B5/1Q6/PP3PPP/RNB1K1NR b KQkq -",
+      "arm": "LOBE-03-END",
+      "color": "white"
+    },
+    {
+      "id": "031-LOBE-02-DEFER-black",
+      "opening": 31,
+      "epd": "r1bqkbnr/pp3ppp/4p3/3Pn3/2B5/1Q6/PP3PPP/RNB1K1NR b KQkq -",
+      "arm": "LOBE-02-DEFER",
+      "color": "black"
+    },
+    {
+      "id": "031-LOBE-01-REDUCE-black",
+      "opening": 31,
+      "epd": "r1bqkbnr/pp3ppp/4p3/3Pn3/2B5/1Q6/PP3PPP/RNB1K1NR b KQkq -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "black"
+    },
+    {
+      "id": "031-LOBE-04-MCV-black",
+      "opening": 31,
+      "epd": "r1bqkbnr/pp3ppp/4p3/3Pn3/2B5/1Q6/PP3PPP/RNB1K1NR b KQkq -",
+      "arm": "LOBE-04-MCV",
+      "color": "black"
+    },
+    {
+      "id": "031-LOBE-03-END-black",
+      "opening": 31,
+      "epd": "r1bqkbnr/pp3ppp/4p3/3Pn3/2B5/1Q6/PP3PPP/RNB1K1NR b KQkq -",
+      "arm": "LOBE-03-END",
+      "color": "black"
+    },
+    {
+      "id": "032-LOBE-03-END-black",
+      "opening": 32,
+      "epd": "1rbqkbr1/2pp2pp/p1n2p2/1p2p3/4P3/2NPBN2/PPP2PPP/R2QK2R w KQ -",
+      "arm": "LOBE-03-END",
+      "color": "black"
+    },
+    {
+      "id": "032-LOBE-02-DEFER-black",
+      "opening": 32,
+      "epd": "1rbqkbr1/2pp2pp/p1n2p2/1p2p3/4P3/2NPBN2/PPP2PPP/R2QK2R w KQ -",
+      "arm": "LOBE-02-DEFER",
+      "color": "black"
+    },
+    {
+      "id": "032-LOBE-01-REDUCE-black",
+      "opening": 32,
+      "epd": "1rbqkbr1/2pp2pp/p1n2p2/1p2p3/4P3/2NPBN2/PPP2PPP/R2QK2R w KQ -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "black"
+    },
+    {
+      "id": "032-LOBE-04-MCV-black",
+      "opening": 32,
+      "epd": "1rbqkbr1/2pp2pp/p1n2p2/1p2p3/4P3/2NPBN2/PPP2PPP/R2QK2R w KQ -",
+      "arm": "LOBE-04-MCV",
+      "color": "black"
+    },
+    {
+      "id": "032-LOBE-03-END-white",
+      "opening": 32,
+      "epd": "1rbqkbr1/2pp2pp/p1n2p2/1p2p3/4P3/2NPBN2/PPP2PPP/R2QK2R w KQ -",
+      "arm": "LOBE-03-END",
+      "color": "white"
+    },
+    {
+      "id": "032-LOBE-02-DEFER-white",
+      "opening": 32,
+      "epd": "1rbqkbr1/2pp2pp/p1n2p2/1p2p3/4P3/2NPBN2/PPP2PPP/R2QK2R w KQ -",
+      "arm": "LOBE-02-DEFER",
+      "color": "white"
+    },
+    {
+      "id": "032-LOBE-01-REDUCE-white",
+      "opening": 32,
+      "epd": "1rbqkbr1/2pp2pp/p1n2p2/1p2p3/4P3/2NPBN2/PPP2PPP/R2QK2R w KQ -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "white"
+    },
+    {
+      "id": "032-LOBE-04-MCV-white",
+      "opening": 32,
+      "epd": "1rbqkbr1/2pp2pp/p1n2p2/1p2p3/4P3/2NPBN2/PPP2PPP/R2QK2R w KQ -",
+      "arm": "LOBE-04-MCV",
+      "color": "white"
+    },
+    {
+      "id": "033-LOBE-01-REDUCE-white",
+      "opening": 33,
+      "epd": "rnbqk2r/pp2b1pp/2p1p1n1/3p1p2/4P3/3P1NP1/PPPN1PBP/R1BQ1RK1 w kq -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "white"
+    },
+    {
+      "id": "033-LOBE-02-DEFER-white",
+      "opening": 33,
+      "epd": "rnbqk2r/pp2b1pp/2p1p1n1/3p1p2/4P3/3P1NP1/PPPN1PBP/R1BQ1RK1 w kq -",
+      "arm": "LOBE-02-DEFER",
+      "color": "white"
+    },
+    {
+      "id": "033-LOBE-03-END-white",
+      "opening": 33,
+      "epd": "rnbqk2r/pp2b1pp/2p1p1n1/3p1p2/4P3/3P1NP1/PPPN1PBP/R1BQ1RK1 w kq -",
+      "arm": "LOBE-03-END",
+      "color": "white"
+    },
+    {
+      "id": "033-LOBE-04-MCV-white",
+      "opening": 33,
+      "epd": "rnbqk2r/pp2b1pp/2p1p1n1/3p1p2/4P3/3P1NP1/PPPN1PBP/R1BQ1RK1 w kq -",
+      "arm": "LOBE-04-MCV",
+      "color": "white"
+    },
+    {
+      "id": "033-LOBE-01-REDUCE-black",
+      "opening": 33,
+      "epd": "rnbqk2r/pp2b1pp/2p1p1n1/3p1p2/4P3/3P1NP1/PPPN1PBP/R1BQ1RK1 w kq -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "black"
+    },
+    {
+      "id": "033-LOBE-02-DEFER-black",
+      "opening": 33,
+      "epd": "rnbqk2r/pp2b1pp/2p1p1n1/3p1p2/4P3/3P1NP1/PPPN1PBP/R1BQ1RK1 w kq -",
+      "arm": "LOBE-02-DEFER",
+      "color": "black"
+    },
+    {
+      "id": "033-LOBE-03-END-black",
+      "opening": 33,
+      "epd": "rnbqk2r/pp2b1pp/2p1p1n1/3p1p2/4P3/3P1NP1/PPPN1PBP/R1BQ1RK1 w kq -",
+      "arm": "LOBE-03-END",
+      "color": "black"
+    },
+    {
+      "id": "033-LOBE-04-MCV-black",
+      "opening": 33,
+      "epd": "rnbqk2r/pp2b1pp/2p1p1n1/3p1p2/4P3/3P1NP1/PPPN1PBP/R1BQ1RK1 w kq -",
+      "arm": "LOBE-04-MCV",
+      "color": "black"
+    },
+    {
+      "id": "034-LOBE-02-DEFER-black",
+      "opening": 34,
+      "epd": "r2qkbnr/pp1B1ppp/3pp3/n7/3PP3/5N2/PP3PPP/RNBQK2R b KQkq -",
+      "arm": "LOBE-02-DEFER",
+      "color": "black"
+    },
+    {
+      "id": "034-LOBE-03-END-black",
+      "opening": 34,
+      "epd": "r2qkbnr/pp1B1ppp/3pp3/n7/3PP3/5N2/PP3PPP/RNBQK2R b KQkq -",
+      "arm": "LOBE-03-END",
+      "color": "black"
+    },
+    {
+      "id": "034-LOBE-04-MCV-black",
+      "opening": 34,
+      "epd": "r2qkbnr/pp1B1ppp/3pp3/n7/3PP3/5N2/PP3PPP/RNBQK2R b KQkq -",
+      "arm": "LOBE-04-MCV",
+      "color": "black"
+    },
+    {
+      "id": "034-LOBE-01-REDUCE-black",
+      "opening": 34,
+      "epd": "r2qkbnr/pp1B1ppp/3pp3/n7/3PP3/5N2/PP3PPP/RNBQK2R b KQkq -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "black"
+    },
+    {
+      "id": "034-LOBE-02-DEFER-white",
+      "opening": 34,
+      "epd": "r2qkbnr/pp1B1ppp/3pp3/n7/3PP3/5N2/PP3PPP/RNBQK2R b KQkq -",
+      "arm": "LOBE-02-DEFER",
+      "color": "white"
+    },
+    {
+      "id": "034-LOBE-03-END-white",
+      "opening": 34,
+      "epd": "r2qkbnr/pp1B1ppp/3pp3/n7/3PP3/5N2/PP3PPP/RNBQK2R b KQkq -",
+      "arm": "LOBE-03-END",
+      "color": "white"
+    },
+    {
+      "id": "034-LOBE-04-MCV-white",
+      "opening": 34,
+      "epd": "r2qkbnr/pp1B1ppp/3pp3/n7/3PP3/5N2/PP3PPP/RNBQK2R b KQkq -",
+      "arm": "LOBE-04-MCV",
+      "color": "white"
+    },
+    {
+      "id": "034-LOBE-01-REDUCE-white",
+      "opening": 34,
+      "epd": "r2qkbnr/pp1B1ppp/3pp3/n7/3PP3/5N2/PP3PPP/RNBQK2R b KQkq -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "white"
+    },
+    {
+      "id": "035-LOBE-03-END-white",
+      "opening": 35,
+      "epd": "rn1qkb1r/pppbpppp/3p1n2/8/3P4/2N2N1P/PPPBQPP1/R3KB1R b KQkq -",
+      "arm": "LOBE-03-END",
+      "color": "white"
+    },
+    {
+      "id": "035-LOBE-04-MCV-white",
+      "opening": 35,
+      "epd": "rn1qkb1r/pppbpppp/3p1n2/8/3P4/2N2N1P/PPPBQPP1/R3KB1R b KQkq -",
+      "arm": "LOBE-04-MCV",
+      "color": "white"
+    },
+    {
+      "id": "035-LOBE-01-REDUCE-white",
+      "opening": 35,
+      "epd": "rn1qkb1r/pppbpppp/3p1n2/8/3P4/2N2N1P/PPPBQPP1/R3KB1R b KQkq -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "white"
+    },
+    {
+      "id": "035-LOBE-02-DEFER-white",
+      "opening": 35,
+      "epd": "rn1qkb1r/pppbpppp/3p1n2/8/3P4/2N2N1P/PPPBQPP1/R3KB1R b KQkq -",
+      "arm": "LOBE-02-DEFER",
+      "color": "white"
+    },
+    {
+      "id": "035-LOBE-03-END-black",
+      "opening": 35,
+      "epd": "rn1qkb1r/pppbpppp/3p1n2/8/3P4/2N2N1P/PPPBQPP1/R3KB1R b KQkq -",
+      "arm": "LOBE-03-END",
+      "color": "black"
+    },
+    {
+      "id": "035-LOBE-04-MCV-black",
+      "opening": 35,
+      "epd": "rn1qkb1r/pppbpppp/3p1n2/8/3P4/2N2N1P/PPPBQPP1/R3KB1R b KQkq -",
+      "arm": "LOBE-04-MCV",
+      "color": "black"
+    },
+    {
+      "id": "035-LOBE-01-REDUCE-black",
+      "opening": 35,
+      "epd": "rn1qkb1r/pppbpppp/3p1n2/8/3P4/2N2N1P/PPPBQPP1/R3KB1R b KQkq -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "black"
+    },
+    {
+      "id": "035-LOBE-02-DEFER-black",
+      "opening": 35,
+      "epd": "rn1qkb1r/pppbpppp/3p1n2/8/3P4/2N2N1P/PPPBQPP1/R3KB1R b KQkq -",
+      "arm": "LOBE-02-DEFER",
+      "color": "black"
+    },
+    {
+      "id": "036-LOBE-04-MCV-black",
+      "opening": 36,
+      "epd": "r2qk2r/pbppbppp/1pn1p3/4P1N1/3P3P/2P5/P1P2PP1/R1BQKB1R w KQkq -",
+      "arm": "LOBE-04-MCV",
+      "color": "black"
+    },
+    {
+      "id": "036-LOBE-01-REDUCE-black",
+      "opening": 36,
+      "epd": "r2qk2r/pbppbppp/1pn1p3/4P1N1/3P3P/2P5/P1P2PP1/R1BQKB1R w KQkq -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "black"
+    },
+    {
+      "id": "036-LOBE-02-DEFER-black",
+      "opening": 36,
+      "epd": "r2qk2r/pbppbppp/1pn1p3/4P1N1/3P3P/2P5/P1P2PP1/R1BQKB1R w KQkq -",
+      "arm": "LOBE-02-DEFER",
+      "color": "black"
+    },
+    {
+      "id": "036-LOBE-03-END-black",
+      "opening": 36,
+      "epd": "r2qk2r/pbppbppp/1pn1p3/4P1N1/3P3P/2P5/P1P2PP1/R1BQKB1R w KQkq -",
+      "arm": "LOBE-03-END",
+      "color": "black"
+    },
+    {
+      "id": "036-LOBE-04-MCV-white",
+      "opening": 36,
+      "epd": "r2qk2r/pbppbppp/1pn1p3/4P1N1/3P3P/2P5/P1P2PP1/R1BQKB1R w KQkq -",
+      "arm": "LOBE-04-MCV",
+      "color": "white"
+    },
+    {
+      "id": "036-LOBE-01-REDUCE-white",
+      "opening": 36,
+      "epd": "r2qk2r/pbppbppp/1pn1p3/4P1N1/3P3P/2P5/P1P2PP1/R1BQKB1R w KQkq -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "white"
+    },
+    {
+      "id": "036-LOBE-02-DEFER-white",
+      "opening": 36,
+      "epd": "r2qk2r/pbppbppp/1pn1p3/4P1N1/3P3P/2P5/P1P2PP1/R1BQKB1R w KQkq -",
+      "arm": "LOBE-02-DEFER",
+      "color": "white"
+    },
+    {
+      "id": "036-LOBE-03-END-white",
+      "opening": 36,
+      "epd": "r2qk2r/pbppbppp/1pn1p3/4P1N1/3P3P/2P5/P1P2PP1/R1BQKB1R w KQkq -",
+      "arm": "LOBE-03-END",
+      "color": "white"
+    },
+    {
+      "id": "037-LOBE-04-MCV-white",
+      "opening": 37,
+      "epd": "r2qkb1r/ppp2pp1/2n1pnb1/3p2p1/3P1B2/2P1P3/PP1NBP1P/R2QK1NR w KQkq -",
+      "arm": "LOBE-04-MCV",
+      "color": "white"
+    },
+    {
+      "id": "037-LOBE-03-END-white",
+      "opening": 37,
+      "epd": "r2qkb1r/ppp2pp1/2n1pnb1/3p2p1/3P1B2/2P1P3/PP1NBP1P/R2QK1NR w KQkq -",
+      "arm": "LOBE-03-END",
+      "color": "white"
+    },
+    {
+      "id": "037-LOBE-02-DEFER-white",
+      "opening": 37,
+      "epd": "r2qkb1r/ppp2pp1/2n1pnb1/3p2p1/3P1B2/2P1P3/PP1NBP1P/R2QK1NR w KQkq -",
+      "arm": "LOBE-02-DEFER",
+      "color": "white"
+    },
+    {
+      "id": "037-LOBE-01-REDUCE-white",
+      "opening": 37,
+      "epd": "r2qkb1r/ppp2pp1/2n1pnb1/3p2p1/3P1B2/2P1P3/PP1NBP1P/R2QK1NR w KQkq -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "white"
+    },
+    {
+      "id": "037-LOBE-04-MCV-black",
+      "opening": 37,
+      "epd": "r2qkb1r/ppp2pp1/2n1pnb1/3p2p1/3P1B2/2P1P3/PP1NBP1P/R2QK1NR w KQkq -",
+      "arm": "LOBE-04-MCV",
+      "color": "black"
+    },
+    {
+      "id": "037-LOBE-03-END-black",
+      "opening": 37,
+      "epd": "r2qkb1r/ppp2pp1/2n1pnb1/3p2p1/3P1B2/2P1P3/PP1NBP1P/R2QK1NR w KQkq -",
+      "arm": "LOBE-03-END",
+      "color": "black"
+    },
+    {
+      "id": "037-LOBE-02-DEFER-black",
+      "opening": 37,
+      "epd": "r2qkb1r/ppp2pp1/2n1pnb1/3p2p1/3P1B2/2P1P3/PP1NBP1P/R2QK1NR w KQkq -",
+      "arm": "LOBE-02-DEFER",
+      "color": "black"
+    },
+    {
+      "id": "037-LOBE-01-REDUCE-black",
+      "opening": 37,
+      "epd": "r2qkb1r/ppp2pp1/2n1pnb1/3p2p1/3P1B2/2P1P3/PP1NBP1P/R2QK1NR w KQkq -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "black"
+    },
+    {
+      "id": "038-LOBE-01-REDUCE-black",
+      "opening": 38,
+      "epd": "rn2kb1r/ppp2ppp/4pn2/7q/6b1/P1N2N2/1PPPBPPP/R1BQR1K1 b kq -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "black"
+    },
+    {
+      "id": "038-LOBE-04-MCV-black",
+      "opening": 38,
+      "epd": "rn2kb1r/ppp2ppp/4pn2/7q/6b1/P1N2N2/1PPPBPPP/R1BQR1K1 b kq -",
+      "arm": "LOBE-04-MCV",
+      "color": "black"
+    },
+    {
+      "id": "038-LOBE-03-END-black",
+      "opening": 38,
+      "epd": "rn2kb1r/ppp2ppp/4pn2/7q/6b1/P1N2N2/1PPPBPPP/R1BQR1K1 b kq -",
+      "arm": "LOBE-03-END",
+      "color": "black"
+    },
+    {
+      "id": "038-LOBE-02-DEFER-black",
+      "opening": 38,
+      "epd": "rn2kb1r/ppp2ppp/4pn2/7q/6b1/P1N2N2/1PPPBPPP/R1BQR1K1 b kq -",
+      "arm": "LOBE-02-DEFER",
+      "color": "black"
+    },
+    {
+      "id": "038-LOBE-01-REDUCE-white",
+      "opening": 38,
+      "epd": "rn2kb1r/ppp2ppp/4pn2/7q/6b1/P1N2N2/1PPPBPPP/R1BQR1K1 b kq -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "white"
+    },
+    {
+      "id": "038-LOBE-04-MCV-white",
+      "opening": 38,
+      "epd": "rn2kb1r/ppp2ppp/4pn2/7q/6b1/P1N2N2/1PPPBPPP/R1BQR1K1 b kq -",
+      "arm": "LOBE-04-MCV",
+      "color": "white"
+    },
+    {
+      "id": "038-LOBE-03-END-white",
+      "opening": 38,
+      "epd": "rn2kb1r/ppp2ppp/4pn2/7q/6b1/P1N2N2/1PPPBPPP/R1BQR1K1 b kq -",
+      "arm": "LOBE-03-END",
+      "color": "white"
+    },
+    {
+      "id": "038-LOBE-02-DEFER-white",
+      "opening": 38,
+      "epd": "rn2kb1r/ppp2ppp/4pn2/7q/6b1/P1N2N2/1PPPBPPP/R1BQR1K1 b kq -",
+      "arm": "LOBE-02-DEFER",
+      "color": "white"
+    },
+    {
+      "id": "039-LOBE-02-DEFER-white",
+      "opening": 39,
+      "epd": "rn1qk1nr/ppp2ppp/8/3pNb2/3P4/8/PP1NPPPP/R2QKB1R w KQkq -",
+      "arm": "LOBE-02-DEFER",
+      "color": "white"
+    },
+    {
+      "id": "039-LOBE-01-REDUCE-white",
+      "opening": 39,
+      "epd": "rn1qk1nr/ppp2ppp/8/3pNb2/3P4/8/PP1NPPPP/R2QKB1R w KQkq -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "white"
+    },
+    {
+      "id": "039-LOBE-04-MCV-white",
+      "opening": 39,
+      "epd": "rn1qk1nr/ppp2ppp/8/3pNb2/3P4/8/PP1NPPPP/R2QKB1R w KQkq -",
+      "arm": "LOBE-04-MCV",
+      "color": "white"
+    },
+    {
+      "id": "039-LOBE-03-END-white",
+      "opening": 39,
+      "epd": "rn1qk1nr/ppp2ppp/8/3pNb2/3P4/8/PP1NPPPP/R2QKB1R w KQkq -",
+      "arm": "LOBE-03-END",
+      "color": "white"
+    },
+    {
+      "id": "039-LOBE-02-DEFER-black",
+      "opening": 39,
+      "epd": "rn1qk1nr/ppp2ppp/8/3pNb2/3P4/8/PP1NPPPP/R2QKB1R w KQkq -",
+      "arm": "LOBE-02-DEFER",
+      "color": "black"
+    },
+    {
+      "id": "039-LOBE-01-REDUCE-black",
+      "opening": 39,
+      "epd": "rn1qk1nr/ppp2ppp/8/3pNb2/3P4/8/PP1NPPPP/R2QKB1R w KQkq -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "black"
+    },
+    {
+      "id": "039-LOBE-04-MCV-black",
+      "opening": 39,
+      "epd": "rn1qk1nr/ppp2ppp/8/3pNb2/3P4/8/PP1NPPPP/R2QKB1R w KQkq -",
+      "arm": "LOBE-04-MCV",
+      "color": "black"
+    },
+    {
+      "id": "039-LOBE-03-END-black",
+      "opening": 39,
+      "epd": "rn1qk1nr/ppp2ppp/8/3pNb2/3P4/8/PP1NPPPP/R2QKB1R w KQkq -",
+      "arm": "LOBE-03-END",
+      "color": "black"
+    },
+    {
+      "id": "040-LOBE-03-END-black",
+      "opening": 40,
+      "epd": "r1bqkb1r/p1p1nppp/1p1p1n2/3Pp3/2P1P3/P1N4P/1P3PP1/R1BQKBNR b KQkq -",
+      "arm": "LOBE-03-END",
+      "color": "black"
+    },
+    {
+      "id": "040-LOBE-02-DEFER-black",
+      "opening": 40,
+      "epd": "r1bqkb1r/p1p1nppp/1p1p1n2/3Pp3/2P1P3/P1N4P/1P3PP1/R1BQKBNR b KQkq -",
+      "arm": "LOBE-02-DEFER",
+      "color": "black"
+    },
+    {
+      "id": "040-LOBE-01-REDUCE-black",
+      "opening": 40,
+      "epd": "r1bqkb1r/p1p1nppp/1p1p1n2/3Pp3/2P1P3/P1N4P/1P3PP1/R1BQKBNR b KQkq -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "black"
+    },
+    {
+      "id": "040-LOBE-04-MCV-black",
+      "opening": 40,
+      "epd": "r1bqkb1r/p1p1nppp/1p1p1n2/3Pp3/2P1P3/P1N4P/1P3PP1/R1BQKBNR b KQkq -",
+      "arm": "LOBE-04-MCV",
+      "color": "black"
+    },
+    {
+      "id": "040-LOBE-03-END-white",
+      "opening": 40,
+      "epd": "r1bqkb1r/p1p1nppp/1p1p1n2/3Pp3/2P1P3/P1N4P/1P3PP1/R1BQKBNR b KQkq -",
+      "arm": "LOBE-03-END",
+      "color": "white"
+    },
+    {
+      "id": "040-LOBE-02-DEFER-white",
+      "opening": 40,
+      "epd": "r1bqkb1r/p1p1nppp/1p1p1n2/3Pp3/2P1P3/P1N4P/1P3PP1/R1BQKBNR b KQkq -",
+      "arm": "LOBE-02-DEFER",
+      "color": "white"
+    },
+    {
+      "id": "040-LOBE-01-REDUCE-white",
+      "opening": 40,
+      "epd": "r1bqkb1r/p1p1nppp/1p1p1n2/3Pp3/2P1P3/P1N4P/1P3PP1/R1BQKBNR b KQkq -",
+      "arm": "LOBE-01-REDUCE",
+      "color": "white"
+    },
+    {
+      "id": "040-LOBE-04-MCV-white",
+      "opening": 40,
+      "epd": "r1bqkb1r/p1p1nppp/1p1p1n2/3Pp3/2P1P3/P1N4P/1P3PP1/R1BQKBNR b KQkq -",
+      "arm": "LOBE-04-MCV",
+      "color": "white"
+    }
+  ]
+}

@@ -1,0 +1,619 @@
+{
+  "schema": "rae-quartet-arena-v2",
+  "mode": "nodes",
+  "accepted": 320,
+  "scheduled": 320,
+  "failed": [],
+  "active": 0,
+  "session_seconds": 780.7376930000028,
+  "leaderboard": [
+    {
+      "engine": "LOBE-01-REDUCE",
+      "games": 80,
+      "wins": 21,
+      "draws": 38,
+      "losses": 21,
+      "score": 0.5,
+      "elo": 0.0,
+      "complete_pairs": 40,
+      "paired_score": 0.5,
+      "paired_elo": 0.0,
+      "paired_score_ci95": [
+        0.4625,
+        0.5375
+      ],
+      "paired_elo_ci95": [
+        -26.106692605036596,
+        26.106692605036596
+      ],
+      "pentanomial": [
+        0,
+        5,
+        30,
+        5,
+        0
+      ],
+      "cap_draws": 2,
+      "engine_metrics": {
+        "all": {
+          "nps": 956385.6264480485,
+          "depth": 20.785133565621372,
+          "nodes_per_move": 81914.90658702505,
+          "ms_per_move": 85.64990874398539,
+          "moves": 6027,
+          "node_coverage": 1.0,
+          "nps_coverage": 0.9897129583540734,
+          "capture_rate": 0.15563298490127758,
+          "recapture_rate": 0.0547536087605774,
+          "reported_node_share": 1.0
+        },
+        "noncapture": {
+          "nps": 987738.1768350585,
+          "depth": 21.410493220672038,
+          "nodes_per_move": 82574.70269208096,
+          "ms_per_move": 83.59913539005699,
+          "moves": 5089,
+          "node_coverage": 1.0,
+          "nps_coverage": 0.9880133621536648,
+          "capture_rate": 0.0,
+          "recapture_rate": 0.0,
+          "reported_node_share": 0.8511680979664414
+        },
+        "quiet": {
+          "nps": 939004.7254706282,
+          "depth": 20.620475954387704,
+          "nodes_per_move": 81869.13411006445,
+          "ms_per_move": 87.18666336142783,
+          "moves": 4034,
+          "node_coverage": 1.0,
+          "nps_coverage": 0.993554784333168,
+          "capture_rate": 0.0,
+          "recapture_rate": 0.0,
+          "reported_node_share": 0.6689473831518907
+        },
+        "capture": {
+          "nps": 809446.9683616812,
+          "depth": 17.39232409381663,
+          "nodes_per_move": 78335.26652452025,
+          "ms_per_move": 96.77611940298512,
+          "moves": 938,
+          "node_coverage": 1.0,
+          "nps_coverage": 0.9989339019189766,
+          "capture_rate": 1.0,
+          "recapture_rate": 0.35181236673773986,
+          "reported_node_share": 0.1488319020335586
+        },
+        "quiet_complex_proxy": {
+          "nps": 598461.8666055243,
+          "depth": 15.057291666666666,
+          "nodes_per_move": 73798.71949404762,
+          "ms_per_move": 123.31398809523812,
+          "moves": 1344,
+          "node_coverage": 1.0,
+          "nps_coverage": 1.0,
+          "capture_rate": 0.0,
+          "recapture_rate": 0.0,
+          "reported_node_share": 0.20090186260901943
+        }
+      },
+      "control_metrics": {
+        "all": {
+          "nps": 972335.7085222013,
+          "depth": 20.638552216503403,
+          "nodes_per_move": 81630.64884608999,
+          "ms_per_move": 83.95218329736014,
+          "moves": 6023,
+          "node_coverage": 1.0,
+          "nps_coverage": 0.9895400962975262,
+          "capture_rate": 0.15490619292711275,
+          "recapture_rate": 0.049643035032375896,
+          "reported_node_share": 1.0
+        },
+        "noncapture": {
+          "nps": 1000295.8549818821,
+          "depth": 21.211198428290768,
+          "nodes_per_move": 82004.1326129666,
+          "ms_per_move": 81.97878192534381,
+          "moves": 5090,
+          "node_coverage": 1.0,
+          "nps_coverage": 0.9880157170923379,
+          "capture_rate": 0.0,
+          "recapture_rate": 0.0,
+          "reported_node_share": 0.8489603550287265
+        },
+        "quiet": {
+          "nps": 949981.5820158597,
+          "depth": 20.30883813306852,
+          "nodes_per_move": 81108.21449851042,
+          "ms_per_move": 85.37810327706052,
+          "moves": 4028,
+          "node_coverage": 1.0,
+          "nps_coverage": 0.9930486593843099,
+          "capture_rate": 0.0,
+          "recapture_rate": 0.0,
+          "reported_node_share": 0.6644896046933504
+        },
+        "capture": {
+          "nps": 840314.4095414837,
+          "depth": 17.514469453376204,
+          "nodes_per_move": 79593.10075026796,
+          "ms_per_move": 94.71811361200429,
+          "moves": 933,
+          "node_coverage": 1.0,
+          "nps_coverage": 0.9978563772775991,
+          "capture_rate": 1.0,
+          "recapture_rate": 0.3204715969989282,
+          "reported_node_share": 0.1510396449712735
+        },
+        "quiet_complex_proxy": {
+          "nps": 607351.1164577781,
+          "depth": 14.971893491124261,
+          "nodes_per_move": 73190.30177514793,
+          "ms_per_move": 120.50739644970419,
+          "moves": 1352,
+          "node_coverage": 1.0,
+          "nps_coverage": 1.0,
+          "capture_rate": 0.0,
+          "recapture_rate": 0.0,
+          "reported_node_share": 0.20126308146729877
+        }
+      }
+    },
+    {
+      "engine": "LOBE-02-DEFER",
+      "games": 80,
+      "wins": 25,
+      "draws": 34,
+      "losses": 21,
+      "score": 0.525,
+      "elo": 17.386277512436138,
+      "complete_pairs": 40,
+      "paired_score": 0.525,
+      "paired_elo": 17.386277512436138,
+      "paired_score_ci95": [
+        0.4625,
+        0.5875
+      ],
+      "paired_elo_ci95": [
+        -26.106692605036596,
+        61.433567223132
+      ],
+      "pentanomial": [
+        0,
+        9,
+        20,
+        9,
+        2
+      ],
+      "cap_draws": 0,
+      "engine_metrics": {
+        "all": {
+          "nps": 950065.8554430854,
+          "depth": 19.79743223965763,
+          "nodes_per_move": 80886.71247424315,
+          "ms_per_move": 85.13726422570932,
+          "moves": 6309,
+          "node_coverage": 1.0,
+          "nps_coverage": 0.9892217467110477,
+          "capture_rate": 0.157711206213346,
+          "recapture_rate": 0.05294024409573625,
+          "reported_node_share": 1.0
+        },
+        "noncapture": {
+          "nps": 981015.364792094,
+          "depth": 20.20380127963869,
+          "nodes_per_move": 81523.2751223184,
+          "ms_per_move": 83.10011290929621,
+          "moves": 5314,
+          "node_coverage": 1.0,
+          "nps_coverage": 0.9879563417388032,
+          "capture_rate": 0.0,
+          "recapture_rate": 0.0,
+          "reported_node_share": 0.8489174422830023
+        },
+        "quiet": {
+          "nps": 923973.6369050244,
+          "depth": 19.197931697931697,
+          "nodes_per_move": 80599.02621452621,
+          "ms_per_move": 87.23039923039923,
+          "moves": 4158,
+          "node_coverage": 1.0,
+          "nps_coverage": 0.9947089947089947,
+          "capture_rate": 0.0,
+          "recapture_rate": 0.0,
+          "reported_node_share": 0.6567144431542439
+        },
+        "capture": {
+          "nps": 807010.1007986435,
+          "depth": 17.62713567839196,
+          "nodes_per_move": 77487.02010050252,
+          "ms_per_move": 96.01708542713568,
+          "moves": 995,
+          "node_coverage": 1.0,
+          "nps_coverage": 0.9959798994974874,
+          "capture_rate": 1.0,
+          "recapture_rate": 0.335678391959799,
+          "reported_node_share": 0.15108255771699772
+        },
+        "quiet_complex_proxy": {
+          "nps": 617109.4068355088,
+          "depth": 15.020863309352517,
+          "nodes_per_move": 73432.0237410072,
+          "ms_per_move": 118.99352517985615,
+          "moves": 1390,
+          "node_coverage": 1.0,
+          "nps_coverage": 1.0,
+          "capture_rate": 0.0,
+          "recapture_rate": 0.0,
+          "reported_node_share": 0.20001500879059292
+        }
+      },
+      "control_metrics": {
+        "all": {
+          "nps": 972026.0004915028,
+          "depth": 20.0175911251981,
+          "nodes_per_move": 81489.11045958796,
+          "ms_per_move": 83.83359746434229,
+          "moves": 6310,
+          "node_coverage": 1.0,
+          "nps_coverage": 0.9896988906497622,
+          "capture_rate": 0.1530903328050713,
+          "recapture_rate": 0.04928684627575277,
+          "reported_node_share": 1.0
+        },
+        "noncapture": {
+          "nps": 1001791.3161744534,
+          "depth": 20.56119011976048,
+          "nodes_per_move": 82011.17496257485,
+          "ms_per_move": 81.86377245508984,
+          "moves": 5344,
+          "node_coverage": 1.0,
+          "nps_coverage": 0.9887724550898204,
+          "capture_rate": 0.0,
+          "recapture_rate": 0.0,
+          "reported_node_share": 0.8523354409208326
+        },
+        "quiet": {
+          "nps": 940013.230811859,
+          "depth": 19.241116145957548,
+          "nodes_per_move": 80909.31290245647,
+          "ms_per_move": 86.07202480324352,
+          "moves": 4193,
+          "node_coverage": 1.0,
+          "nps_coverage": 0.9947531600286191,
+          "capture_rate": 0.0,
+          "recapture_rate": 0.0,
+          "reported_node_share": 0.659772848573681
+        },
+        "capture": {
+          "nps": 829727.559829527,
+          "depth": 17.010351966873706,
+          "nodes_per_move": 78601.00207039337,
+          "ms_per_move": 94.73084886128362,
+          "moves": 966,
+          "node_coverage": 1.0,
+          "nps_coverage": 0.994824016563147,
+          "capture_rate": 1.0,
+          "recapture_rate": 0.3219461697722567,
+          "reported_node_share": 0.14766455907916737
+        },
+        "quiet_complex_proxy": {
+          "nps": 633243.1162427376,
+          "depth": 15.010007147962831,
+          "nodes_per_move": 74171.37240886348,
+          "ms_per_move": 117.12937812723379,
+          "moves": 1399,
+          "node_coverage": 1.0,
+          "nps_coverage": 1.0,
+          "capture_rate": 0.0,
+          "recapture_rate": 0.0,
+          "reported_node_share": 0.2018018267020275
+        }
+      }
+    },
+    {
+      "engine": "LOBE-03-END",
+      "games": 80,
+      "wins": 20,
+      "draws": 36,
+      "losses": 24,
+      "score": 0.475,
+      "elo": -17.386277512436145,
+      "complete_pairs": 40,
+      "paired_score": 0.475,
+      "paired_elo": -17.386277512436145,
+      "paired_score_ci95": [
+        0.43125,
+        0.525
+      ],
+      "paired_elo_ci95": [
+        -48.076920633535295,
+        17.386277512436138
+      ],
+      "pentanomial": [
+        0,
+        10,
+        24,
+        6,
+        0
+      ],
+      "cap_draws": 0,
+      "engine_metrics": {
+        "all": {
+          "nps": 940839.8302501028,
+          "depth": 19.962806275339325,
+          "nodes_per_move": 81052.58240789706,
+          "ms_per_move": 86.14824607791293,
+          "moves": 5673,
+          "node_coverage": 1.0,
+          "nps_coverage": 0.9887184910981843,
+          "capture_rate": 0.16305305834655384,
+          "recapture_rate": 0.05552617662612375,
+          "reported_node_share": 1.0
+        },
+        "noncapture": {
+          "nps": 972084.0626220346,
+          "depth": 20.544439764111203,
+          "nodes_per_move": 81787.92923336141,
+          "ms_per_move": 84.1356360572873,
+          "moves": 4748,
+          "node_coverage": 1.0,
+          "nps_coverage": 0.9869418702611626,
+          "capture_rate": 0.0,
+          "recapture_rate": 0.0,
+          "reported_node_share": 0.8445401146078837
+        },
+        "quiet": {
+          "nps": 904726.673504994,
+          "depth": 19.67828492392808,
+          "nodes_per_move": 80760.3643153527,
+          "ms_per_move": 89.26445366528353,
+          "moves": 3615,
+          "node_coverage": 1.0,
+          "nps_coverage": 0.9947441217150761,
+          "capture_rate": 0.0,
+          "recapture_rate": 0.0,
+          "reported_node_share": 0.634931583891044
+        },
+        "capture": {
+          "nps": 800982.1274497723,
+          "depth": 16.977297297297298,
+          "nodes_per_move": 77278.06702702702,
+          "ms_per_move": 96.47891891891888,
+          "moves": 925,
+          "node_coverage": 1.0,
+          "nps_coverage": 0.9978378378378379,
+          "capture_rate": 1.0,
+          "recapture_rate": 0.34054054054054056,
+          "reported_node_share": 0.15545988539211628
+        },
+        "quiet_complex_proxy": {
+          "nps": 606550.5904594191,
+          "depth": 15.095422808378588,
+          "nodes_per_move": 72680.66563227309,
+          "ms_per_move": 119.82622187742433,
+          "moves": 1289,
+          "node_coverage": 1.0,
+          "nps_coverage": 1.0,
+          "capture_rate": 0.0,
+          "recapture_rate": 0.0,
+          "reported_node_share": 0.20374744596315925
+        }
+      },
+      "control_metrics": {
+        "all": {
+          "nps": 964130.5701244106,
+          "depth": 19.82778071567072,
+          "nodes_per_move": 81950.04406839414,
+          "ms_per_move": 84.99788471708094,
+          "moves": 5673,
+          "node_coverage": 1.0,
+          "nps_coverage": 0.9881896703684118,
+          "capture_rate": 0.16657852987837124,
+          "recapture_rate": 0.053587167283624185,
+          "reported_node_share": 1.0
+        },
+        "noncapture": {
+          "nps": 990288.8034342272,
+          "depth": 20.355118443316414,
+          "nodes_per_move": 82410.22271573605,
+          "ms_per_move": 83.21721658206427,
+          "moves": 4728,
+          "node_coverage": 1.0,
+          "nps_coverage": 0.9862521150592216,
+          "capture_rate": 0.0,
+          "recapture_rate": 0.0,
+          "reported_node_share": 0.8381014281270959
+        },
+        "quiet": {
+          "nps": 922192.564674173,
+          "depth": 19.3815238626849,
+          "nodes_per_move": 81742.56907619313,
+          "ms_per_move": 88.63857102986324,
+          "moves": 3583,
+          "node_coverage": 1.0,
+          "nps_coverage": 0.9944180854032934,
+          "capture_rate": 0.0,
+          "recapture_rate": 0.0,
+          "reported_node_share": 0.6299892170962261
+        },
+        "capture": {
+          "nps": 848154.109666224,
+          "depth": 17.18941798941799,
+          "nodes_per_move": 79647.68994708995,
+          "ms_per_move": 93.90687830687826,
+          "moves": 945,
+          "node_coverage": 1.0,
+          "nps_coverage": 0.9978835978835979,
+          "capture_rate": 1.0,
+          "recapture_rate": 0.3216931216931217,
+          "reported_node_share": 0.16189857187290413
+        },
+        "quiet_complex_proxy": {
+          "nps": 625296.6024591231,
+          "depth": 15.13737528779739,
+          "nodes_per_move": 73843.54566385265,
+          "ms_per_move": 118.09363008442052,
+          "moves": 1303,
+          "node_coverage": 1.0,
+          "nps_coverage": 1.0,
+          "capture_rate": 0.0,
+          "recapture_rate": 0.0,
+          "reported_node_share": 0.20696408236908118
+        }
+      }
+    },
+    {
+      "engine": "LOBE-04-MCV",
+      "games": 80,
+      "wins": 22,
+      "draws": 36,
+      "losses": 22,
+      "score": 0.5,
+      "elo": 0.0,
+      "complete_pairs": 40,
+      "paired_score": 0.5,
+      "paired_elo": 0.0,
+      "paired_score_ci95": [
+        0.5,
+        0.5
+      ],
+      "paired_elo_ci95": [
+        0.0,
+        0.0
+      ],
+      "pentanomial": [
+        0,
+        0,
+        40,
+        0,
+        0
+      ],
+      "cap_draws": 0,
+      "engine_metrics": {
+        "all": {
+          "nps": 940955.1883933456,
+          "depth": 20.27316710085597,
+          "nodes_per_move": 82332.2562337179,
+          "ms_per_move": 87.49776702642347,
+          "moves": 5374,
+          "node_coverage": 1.0,
+          "nps_coverage": 0.9880908075921102,
+          "capture_rate": 0.17677707480461483,
+          "recapture_rate": 0.06122069222180871,
+          "reported_node_share": 1.0
+        },
+        "noncapture": {
+          "nps": 966116.2541784856,
+          "depth": 20.80990054249548,
+          "nodes_per_move": 82837.98621157324,
+          "ms_per_move": 85.74231464737797,
+          "moves": 4424,
+          "node_coverage": 1.0,
+          "nps_coverage": 0.9859855334538878,
+          "capture_rate": 0.0,
+          "recapture_rate": 0.0,
+          "reported_node_share": 0.8282796129478407
+        },
+        "quiet": {
+          "nps": 903777.4021509724,
+          "depth": 19.659293306521114,
+          "nodes_per_move": 82176.20482619936,
+          "ms_per_move": 90.9244469979891,
+          "moves": 3481,
+          "node_coverage": 1.0,
+          "nps_coverage": 0.9922436081585752,
+          "capture_rate": 0.0,
+          "recapture_rate": 0.0,
+          "reported_node_share": 0.6465206850133837
+        },
+        "capture": {
+          "nps": 835945.82402711,
+          "depth": 17.773684210526316,
+          "nodes_per_move": 79977.15157894736,
+          "ms_per_move": 95.67263157894737,
+          "moves": 950,
+          "node_coverage": 1.0,
+          "nps_coverage": 0.9978947368421053,
+          "capture_rate": 1.0,
+          "recapture_rate": 0.3463157894736842,
+          "reported_node_share": 0.17172038705215933
+        },
+        "quiet_complex_proxy": {
+          "nps": 595368.3489439618,
+          "depth": 15.00705329153605,
+          "nodes_per_move": 72879.89811912226,
+          "ms_per_move": 122.4114420062696,
+          "moves": 1276,
+          "node_coverage": 1.0,
+          "nps_coverage": 1.0,
+          "capture_rate": 0.0,
+          "recapture_rate": 0.0,
+          "reported_node_share": 0.2101796924239809
+        }
+      },
+      "control_metrics": {
+        "all": {
+          "nps": 954217.3689874633,
+          "depth": 20.27316710085597,
+          "nodes_per_move": 82332.2562337179,
+          "ms_per_move": 86.28154075176776,
+          "moves": 5374,
+          "node_coverage": 1.0,
+          "nps_coverage": 0.9879047264607369,
+          "capture_rate": 0.17677707480461483,
+          "recapture_rate": 0.06122069222180871,
+          "reported_node_share": 1.0
+        },
+        "noncapture": {
+          "nps": 980485.9938356825,
+          "depth": 20.80990054249548,
+          "nodes_per_move": 82837.98621157324,
+          "ms_per_move": 84.48553345388787,
+          "moves": 4424,
+          "node_coverage": 1.0,
+          "nps_coverage": 0.9857594936708861,
+          "capture_rate": 0.0,
+          "recapture_rate": 0.0,
+          "reported_node_share": 0.8282796129478407
+        },
+        "quiet": {
+          "nps": 918534.5269938317,
+          "depth": 19.659293306521114,
+          "nodes_per_move": 82176.20482619936,
+          "ms_per_move": 89.46365986785405,
+          "moves": 3481,
+          "node_coverage": 1.0,
+          "nps_coverage": 0.9922436081585752,
+          "capture_rate": 0.0,
+          "recapture_rate": 0.0,
+          "reported_node_share": 0.6465206850133837
+        },
+        "capture": {
+          "nps": 845019.9637427289,
+          "depth": 17.773684210526316,
+          "nodes_per_move": 79977.15157894736,
+          "ms_per_move": 94.64526315789475,
+          "moves": 950,
+          "node_coverage": 1.0,
+          "nps_coverage": 0.9978947368421053,
+          "capture_rate": 1.0,
+          "recapture_rate": 0.3463157894736842,
+          "reported_node_share": 0.17172038705215933
+        },
+        "quiet_complex_proxy": {
+          "nps": 604647.2691807543,
+          "depth": 15.00705329153605,
+          "nodes_per_move": 72879.89811912226,
+          "ms_per_move": 120.53291536050155,
+          "moves": 1276,
+          "node_coverage": 1.0,
+          "nps_coverage": 1.0,
+          "capture_rate": 0.0,
+          "recapture_rate": 0.0,
+          "reported_node_share": 0.2101796924239809
+        }
+      }
+    }
+  ]
+}

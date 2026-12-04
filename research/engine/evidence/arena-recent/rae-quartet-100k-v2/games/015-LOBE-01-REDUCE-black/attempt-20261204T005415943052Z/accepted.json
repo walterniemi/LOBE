@@ -1,0 +1,165 @@
+{
+  "task": {
+    "id": "015-LOBE-01-REDUCE-black",
+    "opening": 15,
+    "epd": "rn1qkbnr/p1p2ppp/1p2p1b1/4P3/3P4/2N2N2/PPP3PP/R1BQKB1R b KQkq -",
+    "arm": "LOBE-01-REDUCE",
+    "color": "black"
+  },
+  "game": {
+    "result": "1-0",
+    "points": 0.0,
+    "plies": 98,
+    "cause": "board_supported",
+    "termination": "normal",
+    "stats": {
+      "LOBE-01-REDUCE": {
+        "all": {
+          "moves": 49,
+          "captures": 8,
+          "recaptures": 4,
+          "depth_sum": 1460,
+          "depth_count": 49,
+          "nodes_sum": 4046535,
+          "nodes_count": 49,
+          "seconds_sum": 3.613,
+          "seconds_count": 49,
+          "matched_nodes": 4046533,
+          "matched_seconds": 3.613,
+          "matched_count": 48
+        },
+        "noncapture": {
+          "moves": 41,
+          "captures": 0,
+          "recaptures": 0,
+          "depth_sum": 1332,
+          "depth_count": 41,
+          "nodes_sum": 3338975,
+          "nodes_count": 41,
+          "seconds_sum": 2.845,
+          "seconds_count": 41,
+          "matched_nodes": 3338973,
+          "matched_seconds": 2.845,
+          "matched_count": 40
+        },
+        "quiet": {
+          "moves": 37,
+          "captures": 0,
+          "recaptures": 0,
+          "depth_sum": 720,
+          "depth_count": 37,
+          "nodes_sum": 3051544,
+          "nodes_count": 37,
+          "seconds_sum": 2.765,
+          "seconds_count": 37,
+          "matched_nodes": 3051542,
+          "matched_seconds": 2.765,
+          "matched_count": 36
+        },
+        "capture": {
+          "moves": 8,
+          "captures": 8,
+          "recaptures": 4,
+          "depth_sum": 128,
+          "depth_count": 8,
+          "nodes_sum": 707560,
+          "nodes_count": 8,
+          "seconds_sum": 0.768,
+          "seconds_count": 8,
+          "matched_nodes": 707560,
+          "matched_seconds": 0.768,
+          "matched_count": 8
+        },
+        "quiet_complex_proxy": {
+          "moves": 13,
+          "captures": 0,
+          "recaptures": 0,
+          "depth_sum": 191,
+          "depth_count": 13,
+          "nodes_sum": 791008,
+          "nodes_count": 13,
+          "seconds_sum": 1.401,
+          "seconds_count": 13,
+          "matched_nodes": 791008,
+          "matched_seconds": 1.401,
+          "matched_count": 13
+        }
+      },
+      "Stockfish19": {
+        "all": {
+          "moves": 49,
+          "captures": 10,
+          "recaptures": 3,
+          "depth_sum": 1267,
+          "depth_count": 49,
+          "nodes_sum": 4449693,
+          "nodes_count": 49,
+          "seconds_sum": 3.457,
+          "seconds_count": 49,
+          "matched_nodes": 4449571,
+          "matched_seconds": 3.457,
+          "matched_count": 47
+        },
+        "noncapture": {
+          "moves": 39,
+          "captures": 0,
+          "recaptures": 0,
+          "depth_sum": 1093,
+          "depth_count": 39,
+          "nodes_sum": 3489683,
+          "nodes_count": 39,
+          "seconds_sum": 2.656,
+          "seconds_count": 39,
+          "matched_nodes": 3489561,
+          "matched_seconds": 2.656,
+          "matched_count": 37
+        },
+        "quiet": {
+          "moves": 33,
+          "captures": 0,
+          "recaptures": 0,
+          "depth_sum": 655,
+          "depth_count": 33,
+          "nodes_sum": 2989407,
+          "nodes_count": 33,
+          "seconds_sum": 2.458,
+          "seconds_count": 33,
+          "matched_nodes": 2989323,
+          "matched_seconds": 2.458,
+          "matched_count": 32
+        },
+        "capture": {
+          "moves": 10,
+          "captures": 10,
+          "recaptures": 3,
+          "depth_sum": 174,
+          "depth_count": 10,
+          "nodes_sum": 960010,
+          "nodes_count": 10,
+          "seconds_sum": 0.8009999999999999,
+          "seconds_count": 10,
+          "matched_nodes": 960010,
+          "matched_seconds": 0.8009999999999999,
+          "matched_count": 10
+        },
+        "quiet_complex_proxy": {
+          "moves": 13,
+          "captures": 0,
+          "recaptures": 0,
+          "depth_sum": 208,
+          "depth_count": 13,
+          "nodes_sum": 1088257,
+          "nodes_count": 13,
+          "seconds_sum": 1.326,
+          "seconds_count": 13,
+          "matched_nodes": 1088257,
+          "matched_seconds": 1.326,
+          "matched_count": 13
+        }
+      }
+    }
+  },
+  "pgn_sha256": "dadaedc7ae259f7f4722234f4548ebd81dcd88936d46161d4dfd74797a6c8954",
+  "moves_sha256": "a0e8d3f3b030bd67ff00559e0f71fb63cd62bfd99afd2cc628097540be640ac1",
+  "wall_seconds": 9.369597700017039
+}
