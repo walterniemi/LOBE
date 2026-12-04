@@ -59,6 +59,8 @@ def main():
         call([a.cxx,"-std=c++17","-Wall","-Wextra","-Werror",*(["-D"+macro] if macro else []),D/"test_policy.cpp","-o",test])
         call([test])
     lineage_dir=D.parent/"LOBE20-QUINTET"
+    if git_blob(lineage_dir/"lobe20.h")!=REG["parent_header_blob"]:
+        raise RuntimeError("Pinned lineage helper changed")
     for arm in ARMS[1:]:
         meta=REG["lineage"][arm]
         if git_blob(lineage_dir/meta["parent"]/"engine.patch")!=meta["parent_blob"]:
