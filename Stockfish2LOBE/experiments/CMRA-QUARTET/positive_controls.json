@@ -1,0 +1,61 @@
+{
+  "schema": "cmra-mechanical-controls-v1",
+  "note": "Synthetic arithmetic states; not claims of natural activation on a chess board. Executed by test_policy.cpp; native activation audited separately.",
+  "credit": {
+    "reference_nodes": 1200,
+    "costs": [
+      500,
+      600,
+      1200,
+      2000,
+      2500
+    ],
+    "expected_q8": [
+      288,
+      272,
+      256,
+      240,
+      224
+    ],
+    "warmup": 8
+  },
+  "mirror": {
+    "general": 3000,
+    "local": -2400,
+    "weighted": 3000,
+    "pressure": 556,
+    "positive_r": 1700,
+    "negative_r": 1024,
+    "reduced": 4,
+    "nominal": 6
+  },
+  "rebound": {
+    "alpha": 100,
+    "value": 80,
+    "reduced": 4,
+    "nominal": 7,
+    "verification_depth": 5,
+    "negative_values": [
+      35,
+      110
+    ],
+    "budget": 100000,
+    "used": 80000,
+    "charged": 500,
+    "prior_max": 750
+  },
+  "anchor": {
+    "tt_depth": 5,
+    "depth": 8,
+    "searched": 6,
+    "nominal": 7,
+    "completed": true,
+    "fail_low": true,
+    "negative_cases": [
+      "equal stored depth",
+      "searched depth 5",
+      "aborted",
+      "fail high"
+    ]
+  }
+}
