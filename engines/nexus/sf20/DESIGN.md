@@ -1,3 +1,5 @@
+> **SUPERSEDED — DO NOT IMPLEMENT.** Revision 2 is based on the pinned SF20 QUINTET-RD branch and corrects coefficient scale, evaluation protocol and authorship. [Current specification](https://github.com/walterniemi/LOBE/blob/1fe927f88b70605ee69e75485584246cd257267d/engines/nexus/sf20/DESIGN.md). Original revision below is retained for traceability.
+
 # NEXUS–SF20 | Context-adaptive threat prioritization (N20-01)
 
 **Design owner:** LOBE research director. **Design proposal:** ChatGPT, 2026-12-04.
