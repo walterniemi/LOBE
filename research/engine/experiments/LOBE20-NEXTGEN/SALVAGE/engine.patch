@@ -51,7 +51,7 @@ diff --git a/src/search.cpp b/src/search.cpp
          // Step 15. Pruning at shallow depths.
          // Depth conditions are important for mate finding.
          if (!rootNode && pos.non_pawn_material(us) && !is_loss(bestValue))
-@@ -1222,37 +1230,96 @@
+@@ -1222,37 +1230,111 @@
              }
              else if (!ss->followPV || !PvNode)
              {
@@ -76,6 +76,9 @@ diff --git a/src/search.cpp b/src/search.cpp
                  lmrDepth += history / lmr_divisor(depth);
 +                [[maybe_unused]] const int nativePruneDepth = lmrDepth;
 +                bool salvageFutility = false;
++#ifdef LOBE20_COUNT
++                bool parentWouldAdmit = false;
++#endif
 +                if (Lobe20::pruneEnabled && !PvNode && depth >= 4 && moveCount > 1 && !ss->inCheck && !givesCheck
 +                    && !ss->ttPv && move != ttData.move && !excludedMove && !seekMate
 +                    && !limits.mate && move.type_of() == NORMAL
@@ -101,6 +104,13 @@ diff --git a/src/search.cpp b/src/search.cpp
 +                                                + 86 * (ss->staticEval > alpha) + 152;
 +                                // Preserve native SEE input; bypass only near-boundary futility.
 +                                salvageFutility = Lobe20::salvage(lmrDepth, int(alpha-f));
++#ifdef LOBE20_COUNT
++                                const int pd = lmrDepth + deltaDepth;
++                                const Value pf = f + 112 * deltaDepth;
++                                const int sd = std::max(pd,0);
++                                parentWouldAdmit = (pd >= 12 || pf > alpha)
++                                                  && pos.see_ge(move,-25*sd*sd);
++#endif
 +                                if (salvageFutility)
 +                                {
 +                                    Lobe20::add(Lobe20::successor_selected);
@@ -121,6 +131,9 @@ diff --git a/src/search.cpp b/src/search.cpp
 +                if (!salvageFutility && !ss->inCheck && lmrDepth < 12 && futilityValue <= alpha)
 -                if (!ss->inCheck && lmrDepth < 12 && futilityValue <= alpha)
                  {
++#ifdef LOBE20_COUNT
++                    if (parentWouldAdmit) Lobe20::add(Lobe20::successor_changed);
++#endif
                      if (bestValue <= futilityValue && !is_win(futilityValue))
                          bestValue = futilityValue;
                      continue;
@@ -144,17 +157,19 @@ diff --git a/src/search.cpp b/src/search.cpp
                  // Prune moves with negative SEE
                  if (!pos.see_ge(move, -25 * lmrDepth * lmrDepth))
 +                {
++#ifdef LOBE20_COUNT
++                    if (parentWouldAdmit) Lobe20::add(Lobe20::successor_changed);
++#endif
 +                    // If rescue cannot pass unchanged SEE, reproduce native futility bookkeeping.
 +                    if (salvageFutility && bestValue <= futilityValue && !is_win(futilityValue))
 +                        bestValue = futilityValue;
                      continue;
 +                }
-+                if (salvageFutility) Lobe20::add(Lobe20::successor_changed);
 +                if(lobeRescued) Lobe20::add(Lobe20::rescued_search);
              }
          }
  
-@@ -1336,6 +1403,7 @@
+@@ -1336,6 +1418,7 @@
          // Add extension to new depth
          newDepth += extension;
  
@@ -162,7 +177,7 @@ diff --git a/src/search.cpp b/src/search.cpp
          // Step 18. Compute and apply late moves reductions/extensions (LMR)
  
          if (PvNode || depth > 1)
-@@ -1375,10 +1443,24 @@
+@@ -1375,10 +1458,24 @@
                                         [type_of(pos.captured_piece())])
                    / 128;
              else
@@ -191,7 +206,7 @@ diff --git a/src/search.cpp b/src/search.cpp
  
              // Decrease/increase reduction for moves with a good/bad history
              r -= ss->statScore * 429 / 4096;
-@@ -1405,9 +1487,29 @@
+@@ -1405,9 +1502,29 @@
              Depth d =
                std::max(1, newDepth + std::min(-r / 1024, ss->ply < 2 * rootDepth ? 2 : 0)) + PvNode;
  
@@ -221,7 +236,7 @@ diff --git a/src/search.cpp b/src/search.cpp
  
              // Do a full-depth search when reduced LMR search fails high
              // (*Scaler) Shallower searches here don't scale well
-@@ -1421,7 +1523,10 @@
+@@ -1421,7 +1538,10 @@
                  newDepth += doDeeperSearch - doShallowerSearch;
  
                  if (newDepth > d)
@@ -232,7 +247,7 @@ diff --git a/src/search.cpp b/src/search.cpp
  
                  // Post LMR continuation history updates
                  update_continuation_histories(ss, movedPiece, move.to_sq(), 1305);
-@@ -1472,6 +1577,11 @@
+@@ -1472,6 +1592,11 @@
          if (threads.stop.load(std::memory_order_relaxed))
              return VALUE_ZERO;
  
