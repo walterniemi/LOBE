@@ -69,8 +69,8 @@ def probe(engine,case,depths):
                        and not info.get("lowerbound") and not info.get("upperbound")
                        and info.get("pv") and info["pv"][0]==move)
             results.append({"depth":depth,"actual_depth":info.get("depth"),"uci":move.uci(),
-                "exact_report":exact,"cp":relative.score() if relative else None,
-                "mate":relative.mate() if relative else None,"nodes":info.get("nodes"),
+                "exact_report":exact,"cp":relative.score() if relative is not None else None,
+                "mate":relative.mate() if relative is not None else None,"nodes":info.get("nodes"),
                 "pv":[m.uci() for m in info.get("pv",[])]})
     return results
 
