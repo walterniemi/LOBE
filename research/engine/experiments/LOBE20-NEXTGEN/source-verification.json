@@ -1,0 +1,55 @@
+{
+  "source": "96b1f64ec4b4bf725e6e5443fe99d14bac003f81",
+  "method": "Read committed patch and pinned upstream text; verify all hunk positions and old contexts, apply in memory, reverse and compare source lines.",
+  "patches": [
+    {
+      "arm": "CONSENSUS",
+      "patch_blob": "e4114c4e77af3ba27126c16499496f77e49de3e2",
+      "verified_hunks": 9
+    },
+    {
+      "arm": "ECONOMY",
+      "patch_blob": "f8d6904748498ec70100dd696530a01b491aff50",
+      "verified_hunks": 9
+    },
+    {
+      "arm": "SALVAGE",
+      "patch_blob": "d708a99805e8297bbe428a4e2a5956b8fde6be97",
+      "verified_hunks": 12
+    },
+    {
+      "arm": "OPTIONALITY",
+      "patch_blob": "8f126192f92335bce16e77b7b2febf1d18fcebae",
+      "verified_hunks": 21
+    },
+    {
+      "arm": "SURPRISE",
+      "patch_blob": "f8b984068803fde6539c34db8ef579b34aa5fad6",
+      "verified_hunks": 11
+    }
+  ],
+  "total_hunks": 62,
+  "helper_tests": {
+    "header_blob": "84f4a1bc088752aea7e98ab6f5b291adbfc8cfd9",
+    "test_blob": "259fe94b2e55b9a04c0fce52904a2889d313d732",
+    "compiler": "GCC 14.2.0",
+    "flags": "-std=c++17 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all",
+    "modes": [
+      "COMP",
+      "LOBE20_OFF",
+      "LOBE20_COUNT",
+      "LOBE20_SUCCESSOR_OFF"
+    ],
+    "status": "passed: exact local Git blob hashes matched committed files; all four compiled and ran"
+  },
+  "not_executed": [
+    "full engine compilation",
+    "native bench/perft",
+    "runtime global/incremental parity",
+    "activation audit",
+    "Python runner integration",
+    "CONTINUUM PGN or referee probes",
+    "competitive games"
+  ],
+  "status": "source_and_helper_verified"
+}
