@@ -1,0 +1,264 @@
+diff --git a/src/movepick.cpp b/src/movepick.cpp
+--- a/src/movepick.cpp
++++ b/src/movepick.cpp
+@@ -21,7 +21,8 @@
+ #include <cassert>
+ #include <limits>
+ 
+-#include "bitboard.h"
++#include "lobe20.h"
++#include "bitboard.h"
+ #include "misc.h"
+ #include "position.h"
+ 
+@@ -206,59 +207,161 @@
+     const auto* lph =
+       Type == QUIETS && ply < LOW_PLY_HISTORY_SIZE ? &(*lowPlyHistory)[ply] : nullptr;
+ 
+-    ExtMove* it = cur;
+-    for (const Move move : ml)
+-    {
+-        ExtMove& m = *it++;
+-        m          = move;
+-
+-        const Square    from          = m.from_sq();
+-        const Square    to            = m.to_sq();
+-        const Piece     pc            = pos.moved_piece(m);
+-        const PieceType pt            = type_of(pc);
+-        const Piece     capturedPiece = pos.piece_on(to);
+-
+-        if constexpr (Type == CAPTURES)
+-            m.value = (*captureHistory)[pc][to][bool(threats & to)][type_of(capturedPiece)]
+-                    + 7 * PieceValue[capturedPiece];
+-
+-        else if constexpr (Type == QUIETS)
+-        {
+-            // Use a local accumulator to eliminate redundant stores to m.value
+-
+-            // histories
+-            int value = 2 * (*mainHist)[m.raw()];
+-            value += 2 * (*pawnHist)[pc][to];
+-            value += (*ch0)[pc][to];
+-            value += (*ch1)[pc][to];
+-            value += (*ch2)[pc][to];
+-            value += (*ch3)[pc][to];
+-            value += (*ch5)[pc][to];
+-
+-            // penalty for moving to a square threatened by a lesser piece
+-            // or bonus for escaping an attack by a lesser piece.
+-            int v = 20 * (bool(threatByLesser[pt] & from) - bool(threatByLesser[pt] & to));
+-            value += PieceValue[pt] * v;
+-
+-            if (lph)
+-                value += 8 * (*lph)[m.raw()] / (1 + ply);
+-
+-            // bonus for checks
+-            if ((pos.check_squares(pt) & to) && pos.see_ge(m, -75))
+-                value += 16384;
+-
+-            m.value = value;
+-        }
+-
+-        else  // Type == EVASIONS
+-        {
+-            if (pos.capture_stage(m))
+-                m.value = PieceValue[capturedPiece] + (1 << 28);
+-            else
+-                m.value = (*mainHist)[m.raw()] + (*ch0)[pc][to];
+-        }
+-    }
+-    return it;
++#ifdef LOBE20_COUNT
++    [[maybe_unused]] ExtMove nativeQuiet[MAX_MOVES];
++#endif
++    ExtMove* it = cur;
++    for (const Move move : ml)
++    {
++        ExtMove& m = *it++;
++        m          = move;
++
++        const Square    from          = m.from_sq();
++        const Square    to            = m.to_sq();
++        const Piece     pc            = pos.moved_piece(m);
++        const PieceType pt            = type_of(pc);
++        const Piece     capturedPiece = pos.piece_on(to);
++
++        if constexpr (Type == CAPTURES)
++            m.value = (*captureHistory)[pc][to][bool(threats & to)][type_of(capturedPiece)]
++                    + 7 * PieceValue[capturedPiece];
++
++        else if constexpr (Type == QUIETS)
++        {
++            // Use a local accumulator to eliminate redundant stores to m.value
++
++            // histories
++            const int mainScore = 2 * (*mainHist)[m.raw()];
++            int value = mainScore;
++            value += 2 * (*pawnHist)[pc][to];
++            const int recent = (*ch0)[pc][to];
++            value += recent;
++            value += (*ch1)[pc][to];
++            value += (*ch2)[pc][to];
++            value += (*ch3)[pc][to];
++            value += (*ch5)[pc][to];
++
++            // penalty for moving to a square threatened by a lesser piece
++            // or bonus for escaping an attack by a lesser piece.
++            int v = 20 * (bool(threatByLesser[pt] & from) - bool(threatByLesser[pt] & to));
++            value += PieceValue[pt] * v;
++
++            if (lph)
++                value += 8 * (*lph)[m.raw()] / (1 + ply);
++
++            // bonus for checks
++            if ((pos.check_squares(pt) & to) && pos.see_ge(m, -75))
++                value += 16384;
++
++#ifdef LOBE20_COUNT
++            nativeQuiet[&m - cur] = move;
++            nativeQuiet[&m - cur].value = value;
++#endif
++            if constexpr (Lobe20::enabled)
++            {
++                constexpr auto arm = Lobe20::Arm::CONTEXT;
++                if (Lobe20::eligible(pt == PAWN, move.type_of() == NORMAL, move == ttMove, depth))
++                {
++                    const Bitboard targets = Attacks::attacks_bb<PAWN>(to, us);
++                    const bool p = relative_rank(us, to) == RANK_7 && pos.empty(to + pawn_push(us));
++                    const bool a = bool(targets & pos.pieces(~us, ROOK, QUEEN))
++                                && !(targets & pos.pieces(~us, PAWN));
++#ifdef LOBE20_COUNT
++                    Lobe20::add(Lobe20::eligible_moves);
++                    Lobe20::add(p ? (a ? Lobe20::p11 : Lobe20::p10)
++                                  : (a ? Lobe20::p01 : Lobe20::p00));
++#endif
++                    if (p || a)
++                    {
++                        bool safe = true;
++                        if constexpr (arm == Lobe20::Arm::SAFE)
++                            safe = pos.see_ge(move, 0);
++                        const int h = mainScore + recent;
++                        const int b = Lobe20::bonus(arm, p, a, safe, depth, h);
++#ifdef LOBE20_COUNT
++                        Lobe20::add(Lobe20::h_weak, Lobe20::context_weight(h) == 4096);
++                        Lobe20::add(Lobe20::h_strong, Lobe20::context_weight(h) != 4096);
++                        Lobe20::add(depth <= 3 ? Lobe20::depth_shallow :
++                                    depth <= 7 ? Lobe20::depth_mid : Lobe20::depth_deep);
++                        if constexpr (arm == Lobe20::Arm::SAFE)
++                        {
++                            Lobe20::add(Lobe20::see_calls);
++                            Lobe20::add(Lobe20::see_pass, safe);
++                        }
++                        Lobe20::add(value < -16384 ? Lobe20::score_neg_large :
++                                    value < 0 ? Lobe20::score_neg_small :
++                                    value < 16384 ? Lobe20::score_pos_small : Lobe20::score_pos_large);
++                        if (b)
++                        {
++                            Lobe20::add(Lobe20::applied);
++                            Lobe20::add(Lobe20::bonus_total, b);
++                        }
++#endif
++                        value += b;
++                    }
++                }
++            }
++            m.value = value;
++        }
++
++        else  // Type == EVASIONS
++        {
++            if (pos.capture_stage(m))
++                m.value = PieceValue[capturedPiece] + (1 << 28);
++            else
++                m.value = (*mainHist)[m.raw()] + (*ch0)[pc][to];
++        }
++    }
++#ifdef LOBE20_COUNT
++    if constexpr (Type == QUIETS && Lobe20::enabled)
++    {
++        // Reproduce quiet stage order on two copies; never modify the live list.
++        const auto n = it - cur;
++        ExtMove changed[MAX_MOVES];
++        bool any = false;
++        const int limit = -3560 * depth;
++        for (int i = 0; i < n; ++i)
++        {
++            changed[i] = cur[i];
++            const int x = nativeQuiet[i].value, y = changed[i].value;
++            if (x == y || changed[i] == ttMove) continue;
++            any = true;
++            Lobe20::add(Lobe20::sort_boundary, (x >= limit) != (y >= limit));
++            Lobe20::add(Lobe20::good_boundary, (x > -14000) != (y > -14000));
++            int gap = std::numeric_limits<int>::max();
++            for (int j = 0; j < n; ++j)
++                if (j != i && nativeQuiet[j] != ttMove)
++                    gap = std::min(gap, std::abs(x - nativeQuiet[j].value));
++            Lobe20::add(gap == std::numeric_limits<int>::max() ? Lobe20::gap_no_peer :
++                        gap <= 384 ? Lobe20::gap_le384 : gap <= 4096 ? Lobe20::gap_le4096 :
++                        gap <= 8192 ? Lobe20::gap_le8192 : Lobe20::gap_gt8192);
++        }
++        if (any)
++        {
++            Lobe20::add(Lobe20::lists);
++            partial_insertion_sort(nativeQuiet, nativeQuiet + n, limit);
++            partial_insertion_sort(changed, changed + n, limit);
++            Move before[MAX_MOVES], after[MAX_MOVES];
++            auto order = [&](ExtMove* src, Move* dst) {
++                int k = 0;
++                for (bool good : {true, false})
++                    for (int i = 0; i < n; ++i)
++                        if (src[i] != ttMove && (src[i].value > -14000) == good)
++                            dst[k++] = Move(src[i]);
++                return k;
++            };
++            const int k = order(nativeQuiet, before);
++            const int k2 = order(changed, after);
++            assert(k == k2);
++            (void) k2;
++            int displaced = 0;
++            for (int i = 0; i < k; ++i) displaced += before[i] != after[i];
++            Lobe20::add(Lobe20::changed_lists, displaced != 0);
++            Lobe20::add(Lobe20::rank_displaced, displaced);
++        }
++    }
++#endif
++    return it;
+ }
+ 
+ // Returns the next move satisfying a predicate function.
+diff --git a/src/search.cpp b/src/search.cpp
+--- a/src/search.cpp
++++ b/src/search.cpp
+@@ -33,7 +33,8 @@
+ #include <string>
+ #include <utility>
+ 
+-#include "bitboard.h"
++#include "lobe20.h"
++#include "bitboard.h"
+ #include "evaluate.h"
+ #include "history.h"
+ #include "misc.h"
+@@ -269,13 +270,15 @@
+         ponder = UCIEngine::move(bestThread->rootMoves[0].pv[1], rootPos.is_chess960());
+ 
+     auto bestmove = UCIEngine::move(bestThread->rootMoves[0].pv[0], rootPos.is_chess960());
+-    main_manager()->updates.onBestmove(bestmove, ponder);
+-}
+-
+-// Main iterative deepening loop. It calls search() repeatedly with increasing
+-// depth until the allocated thinking time has been consumed, the user stops
+-// the search, or the maximum search depth is reached.
+-bool Search::Worker::iterative_deepening() {
++    Lobe20::report();
++    main_manager()->updates.onBestmove(bestmove, ponder);
++}
++
++// Main iterative deepening loop. It calls search() repeatedly with increasing
++// depth until the allocated thinking time has been consumed, the user stops
++// the search, or the maximum search depth is reached.
++bool Search::Worker::iterative_deepening() {
++    Lobe20::reset();
+ 
+     SearchManager* mainThread = (is_mainthread() ? main_manager() : nullptr);
+ 
