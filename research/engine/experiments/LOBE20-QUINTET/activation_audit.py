@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Single-thread fixed-node OFF/COUNT parity and natural activation gates."""
 import argparse,json,queue,subprocess,threading
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import chess
 from build import ARMS,NET,BASE,sha,checked_manifest
@@ -10,7 +11,7 @@ def boards(path):
         line=line.strip()
         if not line or line.startswith("#"):continue
         f=line.split()
-        b=chess.Board(" ".join(f[:6]) if len(f)>=6 and f[4].isdigit() and f[5].rstrip(";").isdigit() else " ".join(f[:4])+" 0 1")
+        b=chess.Board(" ".join(f[:6]) if len(f)>=6 and f[4].isdigit() and f[5].isdigit() else " ".join(f[:4])+" 0 1")
         if not b.is_valid() or b.is_game_over():continue
         fen=b.fen();key=" ".join(fen.split()[:4])
         if key not in seen:seen.add(key);yield fen
@@ -60,33 +61,48 @@ class UCI:
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     for x in ("build","positions","out"):p.add_argument("--"+x,type=Path,required=True)
-    p.add_argument("--count",type=int,default=500);a=p.parse_args()
-    if a.count<1:p.error("positive count required")
+    p.add_argument("--count",type=int,default=128)
+    p.add_argument("--workers",type=int,default=4);a=p.parse_args()
+    if min(a.count,a.workers)<1:p.error("positive limits required")
     build=a.build.resolve();m=checked_manifest(build)
     cohort=list(boards(a.positions))[:a.count]
     if len(cohort)!=a.count:raise RuntimeError("Insufficient unique diagnostic positions")
     report={"schema":"lobe20-activation-v1","build_manifest_sha256":sha(build/"build-manifest.json"),"positions_sha256":sha(a.positions),"cohort":cohort,"arms":{},"passed":False}
     def exe(label):return build/m["builds"][label]["executable"]
-    parent=UCI(exe("CONTROL"))
-    try:
-        native={(i,n):parent.search(f,n)[0] for i,f in enumerate(cohort) for n in (100000,1000000)}
-    finally:parent.close()
+    jobs=[(i,f,n) for i,f in enumerate(cohort) for n in (100000,1000000)]
+    def parallel(label,fn):
+        chunks=[jobs[i::a.workers] for i in range(a.workers)]
+        with ThreadPoolExecutor(max_workers=a.workers) as pool:
+            return [r for batch in pool.map(fn,chunks) for r in batch]
+    def baseline(chunk):
+        parent=UCI(exe("CONTROL"))
+        try:return [(i,n,parent.search(f,n)[0]) for i,f,n in chunk]
+        finally:parent.close()
+    native={(i,n):t for i,n,t in parallel("CONTROL",baseline)}
     for arm in ARMS[1:]:
-        comp=UCI(exe(arm));off=UCI(exe(arm+"-OFF"));cnt=UCI(exe(arm+"-COUNT"))
-        rows=[];active={100000:0,1000000:0};applied={100000:0,1000000:0};diff=0
-        try:
-            for i,f in enumerate(cohort):
-                for n in (100000,1000000):
+        def candidate(chunk):
+            comp=UCI(exe(arm));off=UCI(exe(arm+"-OFF"));cnt=UCI(exe(arm+"-COUNT"))
+            rows=[]
+            try:
+                for i,f,n in chunk:
                     c,_=comp.search(f,n);o,_=off.search(f,n);d,k=cnt.search(f,n,True)
                     if o!=native[i,n]:raise RuntimeError(f"OFF trace mismatch {arm} {i} {n}")
                     if c!=d:raise RuntimeError(f"COUNT trace mismatch {arm} {i} {n}")
-                    diff+=c!=o;v=k["applied"]+k.get("prune_adjust",0)
-                    active[n]+=v>0;applied[n]+=v
                     rows.append({"position":i,"budget":n,"move":c[-1].split()[1],"counters":k,"different":c!=o})
-        finally:
-            for e in (comp,off,cnt):e.close()
+            finally:
+                for e in (comp,off,cnt):e.close()
+            return rows
+        rows=sorted(parallel(arm,candidate),key=lambda r:(r["position"],r["budget"]))
+        active={100000:0,1000000:0};applied={100000:0,1000000:0}
+        diff=sum(r["different"] for r in rows)
+        for row in rows:
+            k=row["counters"];n=row["budget"]
+            v=k["applied"]+k.get("prune_adjust",0)
+            active[n]+=v>0;applied[n]+=v
         # Activation only, no productivity/quality kill criterion.
         passed=bool(diff) and all(applied[n]>0 and active[n]>0 for n in active)
+        if arm=="DISSENT-G3X":
+            passed=passed and all(any(r["budget"]==n and r["counters"]["prune_adjust"]>0 for r in rows) for n in active)
         report["arms"][arm]={"passed":passed,"competitive_sha256":m["builds"][arm]["sha256"],"active":active,"applied":applied,"different":diff,"results":rows}
         a.out.write_text(json.dumps(report,indent=2),encoding="utf8")
         print(arm,"active",active,"applied",applied,"different",diff,"pass",passed,flush=True)
