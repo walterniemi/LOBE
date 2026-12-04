@@ -112,8 +112,8 @@ The investigation used the canonical CFA specification, the S019 specification t
 
 | Governing document                                                                                                                                                         | Verified Git blob SHA prefix |
 | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
-| [CFA specification — main/spec.md](https://github.com/walterniemi/LOBE/blob/main/spec.md?utm_source=chatgpt.com)                                                           | `49dc3e7eaa9a`               |
-| [CFA research register](https://github.com/walterniemi/LOBE/blob/main/CFA.md?utm_source=chatgpt.com)                                                                       | `7d95eb8a4dc2`               |
+| [CFA specification — main/spec.md](https://github.com/walterniemi/LOBE/blob/main/docs/reports/spec.md?utm_source=chatgpt.com)                                                           | `49dc3e7eaa9a`               |
+| [CFA research register](https://github.com/walterniemi/LOBE/blob/main/docs/reports/CFA.md?utm_source=chatgpt.com)                                                                       | `7d95eb8a4dc2`               |
 | [CFA-I director record](https://github.com/walterniemi/LOBE/blob/research/cfa-director/Stockfish2LOBE/evidence/CFA-I-director-record.md?utm_source=chatgpt.com)            | `2abfb8c5280a`               |
 | [S019 specification](https://github.com/walterniemi/LOBE/blob/153b4f05fc3c49d34a55e558fe216901e452010f/Stockfish2LOBE/experiments/S019-SCR/SPEC.md?utm_source=chatgpt.com) | `f4d53be4d7b3`               |
 | [Native research charter](https://github.com/walterniemi/LOBE/blob/Stockfish2LOBE/Stockfish2LOBE/CHARTER.md?utm_source=chatgpt.com)                                        | `7c0381df5ee92`              |

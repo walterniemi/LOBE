@@ -733,7 +733,7 @@ The complete canonical CFA specification, including all 16 parts and 50 numbered
 
 | Source                                                                                                                                                                                                | Status                       |
 | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
-| [Canonical CFA specification](https://github.com/walterniemi/LOBE/blob/main/spec.md?utm_source=chatgpt.com)                                                                                           | Reviewed in full             |
+| [Canonical CFA specification](https://github.com/walterniemi/LOBE/blob/main/docs/reports/spec.md?utm_source=chatgpt.com)                                                                                           | Reviewed in full             |
 | [S019-SCR specification](https://github.com/walterniemi/LOBE/blob/Stockfish2LOBE/Stockfish2LOBE/experiments/S019-SCR/SPEC.md?utm_source=chatgpt.com)                                                  | Reviewed through Increment X |
 | [Director's decision record](https://github.com/walterniemi/LOBE/blob/research/cfa-director/Stockfish2LOBE/evidence/CFA-I-director-record.md?utm_source=chatgpt.com)                                  | Reviewed                     |
 | [H4B5 preregistered criteria](https://github.com/walterniemi/LOBE/blob/153b4f05fc3c49d34a55e558fe216901e452010f/Stockfish2LOBE/evidence/S019-H4B5-preregistered-criteria.json?utm_source=chatgpt.com) | Recovered                    |
@@ -741,8 +741,8 @@ The complete canonical CFA specification, including all 16 parts and 50 numbered
 | S019 historical evidence summaries                                                                                                                                                                    | Reviewed                     |
 | [OTA Stage 2A protocol](https://github.com/walterniemi/LOBE/blob/4b97b3fd445ede8716b7d9308fb837a276f862ca/research/engine/ota/README.md?utm_source=chatgpt.com)                                       | Reviewed                     |
 | [Arena integration](https://github.com/walterniemi/LOBE/blob/153b4f05fc3c49d34a55e558fe216901e452010f/research/engine/SANI_ARENA.md?utm_source=chatgpt.com)                                           | Reviewed                     |
-| [Native Engine Engineer report](https://github.com/walterniemi/LOBE/blob/main/NativeEngineEngineerReport.md?utm_source=chatgpt.com)                                                                   | Cross-checked                |
-| [Independent Scientific Auditor report](https://github.com/walterniemi/LOBE/blob/main/IndependentScientificAuditorReport.md?utm_source=chatgpt.com)                                                   | Cross-checked                |
+| [Native Engine Engineer report](https://github.com/walterniemi/LOBE/blob/main/docs/reports/NativeEngineEngineerReport.md?utm_source=chatgpt.com)                                                                   | Cross-checked                |
+| [Independent Scientific Auditor report](https://github.com/walterniemi/LOBE/blob/main/docs/reports/IndependentScientificAuditorReport.md?utm_source=chatgpt.com)                                                   | Cross-checked                |
 
 The governing source identities are:
 

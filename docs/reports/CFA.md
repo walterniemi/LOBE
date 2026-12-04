@@ -30,7 +30,7 @@ Architectural expansion
 
 ## **1. Governing research specification**
 
-I have read the complete 1,439-line [CFA specification](https://github.com/walterniemi/LOBE/blob/main/spec.md?utm_source=chatgpt.com), including all 16 parts and 50 numbered sections. The canonical document is presently stored as `spec.md`, rather than `CFA spec.md`.
+I have read the complete 1,439-line [CFA specification](https://github.com/walterniemi/LOBE/blob/main/docs/reports/spec.md?utm_source=chatgpt.com), including all 16 parts and 50 numbered sections. The canonical document is presently stored as `spec.md`, rather than `CFA spec.md`.
 
 Verified specification blob:
 

@@ -330,6 +330,29 @@ LOBE should help players become measurably more capable, confident and independe
 
 ---
 
+## Repository Map
+
+| Path | Contents |
+| --- | --- |
+| `app/`, `shared/`, `scripts/`, `tests/` | The LOBE teaching application: browser front end, shared board and teaching logic, local development scripts and unit tests. |
+| `docs/` | Product and architecture documentation. Research programme documents are in `docs/research/`; agent and audit reports are in `docs/reports/`. See the [documentation index](docs/README.md). |
+| `engines/` | OCTET experimental engine registry: design records pinned to Stockfish 19. |
+| `research/engine/` | Engine research laboratory: experiment specifications, patches, runners, benchmarks, case files and run records. |
+| `CHARTER.md`, `DECISIONS.md`, `ROADMAP.md` | Project charter, decision log and roadmap. |
+| `CLAUDE.md` | Working rules for AI collaborators. |
+| `THIRD_PARTY.md` | Third-party components and licences. |
+
+## Engine Research
+
+Alongside the teaching application, LOBE runs an engine research programme. It tests small, mathematically motivated changes to Stockfish search against an unmodified Stockfish opponent, using paired, colour-reversed openings. No strength gain is claimed until it has been independently confirmed.
+
+- Research programme: [`docs/research/`](docs/research/)
+- Reports and audits: [`docs/reports/`](docs/reports/)
+- Experiments and tooling: [`research/engine/`](research/engine/)
+- Work in progress lives on `research/*` branches until it is reviewed and merged.
+
+---
+
 ## Project Status
 
 **Phase 0 — Product definition and architectural planning**
