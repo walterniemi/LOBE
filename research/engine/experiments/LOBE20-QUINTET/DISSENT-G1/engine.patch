@@ -1,0 +1,123 @@
+diff --git a/src/search.cpp b/src/search.cpp
+--- a/src/search.cpp
++++ b/src/search.cpp
+@@ -33,6 +33,7 @@
+ #include <string>
+ #include <utility>
+ 
++#include "lobe20.h"
+ #include "bitboard.h"
+ #include "evaluate.h"
+ #include "history.h"
+@@ -269,6 +270,7 @@
+         ponder = UCIEngine::move(bestThread->rootMoves[0].pv[1], rootPos.is_chess960());
+ 
+     auto bestmove = UCIEngine::move(bestThread->rootMoves[0].pv[0], rootPos.is_chess960());
++    Lobe20::report();
+     main_manager()->updates.onBestmove(bestmove, ponder);
+ }
+ 
+@@ -276,6 +278,7 @@
+ // depth until the allocated thinking time has been consumed, the user stops
+ // the search, or the maximum search depth is reached.
+ bool Search::Worker::iterative_deepening() {
++    Lobe20::reset();
+ 
+     SearchManager* mainThread = (is_mainthread() ? main_manager() : nullptr);
+ 
+@@ -734,6 +737,7 @@
+     constexpr bool rootNode = nodeType == Root;
+     const bool     allNode  = !(PvNode || cutNode);
+ 
++    [[maybe_unused]] const auto lobeDose = Lobe20::take();
+     // Dive into quiescence search when the depth reaches zero
+     if (depth <= 0)
+         return qsearch<PvNode ? PV : NonPV>(pos, ss, alpha, beta);
+@@ -877,6 +881,9 @@
+     if (priorReduction >= 2 && depth >= 2 && ss->staticEval + (ss - 1)->staticEval > 166)
+         depth--;
+ 
++    Lobe20::observe(lobeDose, depth, opponentWorsening,
++                    ss->staticEval + (ss - 1)->staticEval > 166);
++
+     // Step 6. At non-PV nodes we check for an early TT cutoff. Note that we
+     //         always check the validity of the TT value because of access races.
+     if (!PvNode && !excludedMove && is_valid(ttData.value)
+@@ -1336,6 +1343,7 @@
+         // Add extension to new depth
+         newDepth += extension;
+ 
++        int lobeRelief = 0;
+         // Step 18. Compute and apply late moves reductions/extensions (LMR)
+ 
+         if (PvNode || depth > 1)
+@@ -1375,10 +1383,24 @@
+                                        [type_of(pos.captured_piece())])
+                   / 128;
+             else
++            {
++                const int g = mainHistory[us][move.raw()];
++                const int c0 = (*contHist[0])[movedPiece][move.to_sq()];
++                const int c1 = (*contHist[1])[movedPiece][move.to_sq()];
++                ss->statScore = Lobe20::score(g,c0,c1);
++                if (Lobe20::enabled && !PvNode && depth >= 4 && moveCount > 1 && !ss->inCheck && !givesCheck
++                    && !ss->ttPv && move != ttData.move && !excludedMove && !seekMate
++                    && !limits.mate && move.type_of() == NORMAL
++                    && !is_decisive(alpha) && !is_decisive(bestValue) && extension == 0)
++                {
++                    Lobe20::add(Lobe20::eligible);
++                    if (Lobe20::dissent(g,c0,c1,ss->statScore))
++                    {
++                        Lobe20::add(Lobe20::predicate);
++                        lobeRelief = 1024;
++                    }
++                }
++            }
+-                ss->statScore = (2236 * mainHistory[us][move.raw()]
+-                                 + 1160 * (*contHist[0])[movedPiece][move.to_sq()]
+-                                 + 1082 * (*contHist[1])[movedPiece][move.to_sq()])
+-                              / 1024;
+ 
+             // Decrease/increase reduction for moves with a good/bad history
+             r -= ss->statScore * 429 / 4096;
+@@ -1405,9 +1427,29 @@
+             Depth d =
+               std::max(1, newDepth + std::min(-r / 1024, ss->ply < 2 * rootDepth ? 2 : 0)) + PvNode;
+ 
++            const Depth dNative = d;
++            const bool lobeApplied = lobeRelief && d >= 2 && d < newDepth;
++            if (lobeApplied)
++            {
++                ++d;
++                Lobe20::add(Lobe20::applied);
++                Lobe20::mark(dNative,newDepth-dNative);
++            }
++#ifdef LOBE20_COUNT
++            const u64 lobeStart = nodes;
++#endif
+             ss->reduction = newDepth - d;
+             value         = -search<NonPV>(pos, ss + 1, -(alpha + 1), -alpha, d, true);
+             ss->reduction = 0;
++            if (lobeApplied && !threads.stop.load(std::memory_order_relaxed))
++            {
++                Lobe20::add(Lobe20::completed);
++                if (value > alpha) Lobe20::add(Lobe20::alpha_raise);
++                if (value >= beta) Lobe20::add(Lobe20::cutoff);
++#ifdef LOBE20_COUNT
++                Lobe20::add(Lobe20::subtree_nodes,u64(nodes)-lobeStart);
++#endif
++            }
+ 
+             // Do a full-depth search when reduced LMR search fails high
+             // (*Scaler) Shallower searches here don't scale well
+@@ -1421,7 +1463,10 @@
+                 newDepth += doDeeperSearch - doShallowerSearch;
+ 
+                 if (newDepth > d)
++                {
++                    if (lobeApplied) Lobe20::add(Lobe20::research);
+                     value = -search<NonPV>(pos, ss + 1, -(alpha + 1), -alpha, newDepth, !cutNode);
++                }
+ 
+                 // Post LMR continuation history updates
+                 update_continuation_histories(ss, movedPiece, move.to_sq(), 1305);
