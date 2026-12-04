@@ -1,0 +1,10 @@
+{
+  "parent": "DEFER-G2I",
+  "parent_blob": "e713edbd3b6d421812ca800633b13cf563f5e179",
+  "change": "release pending FIFO after at most two emitted good quiets; preserve iterator and ordinal accounting",
+  "activation": "successor_changed",
+  "parameters": {
+    "good_quiet_window": 2,
+    "fifo_capacity": 16
+  }
+}
