@@ -29,6 +29,9 @@ def perft(exe):
 def checked_manifest(build):
     p=build/"build-manifest.json";m=json.loads(p.read_text())
     if m["status"]!="verified_builds" or m["source"]!=BASE:raise RuntimeError("Invalid build manifest")
+    expected={"CONTROL"}|{arm+suffix for arm in ARMS[1:] for suffix in ("","-OFF","-COUNT")}
+    if set(m["builds"])!=expected or m["registry_sha256"]!=sha(D/"registry.json") or not m["network_sha256"].startswith("cffaa7088d7d"):
+        raise RuntimeError("Incomplete or inconsistent build manifest")
     for name,a in m["builds"].items():
         exe=build/a["executable"]
         if sha(exe)!=a["sha256"] or sha(exe.parent/NET)!=m["network_sha256"]:
